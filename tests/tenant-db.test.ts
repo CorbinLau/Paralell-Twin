@@ -89,6 +89,13 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
        VALUES ($1, $2, $3, 'A Real Me', '', '', 70, 45, 30, 65, 45, 'low', true)`,
       [`persona-${suffix}`, creatorA, personaKey],
     );
+    await db.query(
+      `INSERT INTO creator_personas
+       (id, creator_id, key, name, tagline, description, warmth, playfulness,
+        flirtation, directness, humour, emoji_level, active)
+       VALUES ($1, $2, $3, 'B Real Me', '', '', 70, 45, 30, 65, 45, 'low', true)`,
+      [`persona-${suffix}-b`, creatorB, personaKey],
+    );
 
     // Advisory locks serialize turns for one relationship across connections.
     // The second acquire must not leak a connection, and releasing permits a
@@ -159,17 +166,32 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     );
 
     const creatorAuth = await requireCreatorForUser(authCreatorA);
+    const creatorAuthB = await requireCreatorForUser(authCreatorB);
     assert.equal(creatorAuth.creatorId, creatorA);
+    assert.equal(creatorAuthB.creatorId, creatorB);
+    const beforeA = await getCreatorCanonStudio(creatorA);
     const beforeB = await getCreatorCanonStudio(creatorB);
     assert.equal(await updateCreatorCanonItem(creatorA, canonB, "A must not edit B", false), null);
     assert.deepEqual((await getCreatorCanonStudio(creatorB)).items, beforeB.items);
+    assert.equal(await updateCreatorCanonItem(creatorB, canonA, "B must not edit A", false), null);
+    assert.deepEqual((await getCreatorCanonStudio(creatorA)).items, beforeA.items);
+    assert.equal(await addCreatorCanonItem(creatorA, canonB, "stable_fact", "collision"), null);
+    assert.equal(await addCreatorCanonItem(creatorB, canonA, "stable_fact", "collision"), null);
+
+    assert.deepEqual((await getCreatorPersonas(creatorAuth.creatorId)).map((persona) => persona.name), ["A Real Me"]);
+    assert.deepEqual((await getCreatorPersonas(creatorAuthB.creatorId)).map((persona) => persona.name), ["B Real Me"]);
 
     const pendingA = await createPendingHumanReply(relationshipA, "What happened in my interview?");
     const pendingB = await createPendingHumanReply(relationshipB, "B private question");
     assert.equal((await getPendingHumanReplies(creatorA)).some((item) => item.id === pendingA), true);
     assert.equal((await getPendingHumanReplies(creatorA)).some((item) => item.id === pendingB), false);
+    assert.equal((await getPendingHumanReplies(creatorB)).some((item) => item.id === pendingB), true);
+    assert.equal((await getPendingHumanReplies(creatorB)).some((item) => item.id === pendingA), false);
     assert.equal(await savePendingHumanReplyDraft(creatorA, pendingB, "cross-owner draft"), null);
     assert.equal(await sendPendingHumanReply(creatorA, pendingB, "cross-owner send"), null);
+    assert.equal(await savePendingHumanReplyDraft(creatorB, pendingA, "cross-owner draft"), null);
+    assert.equal(await sendPendingHumanReply(creatorB, pendingA, "cross-owner send"), null);
+    assert.equal((await getPendingHumanReplies(creatorA)).find((item) => item.id === pendingA)?.status, "pending");
     assert.equal((await getPendingHumanReplies(creatorB)).find((item) => item.id === pendingB)?.status, "pending");
 
     // Route-scoped writes require the subscriber relationship first; a foreign id
@@ -196,6 +218,13 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
       "What happened in my interview?", exactReply,
     ]);
     assert.deepEqual((await getLiveMessages(relationshipB)).map((m) => m.text), []);
+    await persistChatExchange(relationshipB, "B private message", "B private reply", false, randomUUID());
+    assert.deepEqual((await getLiveMessages(relationshipA)).map((m) => m.text), [
+      "What happened in my interview?", exactReply,
+    ]);
+    assert.deepEqual((await getLiveMessages(relationshipB)).map((m) => m.text), [
+      "B private message", "B private reply",
+    ]);
     const canon = await getActiveCreatorCanon(creatorA);
     assert.deepEqual(await getRecentHistory(relationshipA, canon), [
       { role: "user", content: "What happened in my interview?" },
@@ -218,10 +247,7 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     await db.query("UPDATE creator_personas SET active = false WHERE creator_id = $1 AND key = $2", [creatorA, personaKey]);
     assert.equal(await getActivePersona(creatorA, personaKey), null);
     assert.equal((await getCreatorPersonas(creatorA)).find((p) => p.key === personaKey)?.active, false);
-
-    // Ensure the Creator A update path cannot accidentally target B even when
-    // the caller supplies B's item id.
-    assert.equal(await addCreatorCanonItem(creatorA, canonB, "stable_fact", "collision"), null);
+    assert.equal((await getActivePersona(creatorB, personaKey))?.name, "B Real Me");
 
     // A browser request ID is unique within a relationship, not across tenants.
     const sharedRequestId = randomUUID();
