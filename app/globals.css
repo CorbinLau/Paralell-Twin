@@ -114,6 +114,8 @@ textarea { min-height:120px; resize:vertical; }
 input[type="range"] { appearance:none; height:7px; padding:0; border:0; margin:0; background:#eee7ee; }
 input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:18px; border-radius:50%; background:#9675ae; border:3px solid #fff; box-shadow:0 2px 7px rgba(94, 64, 100, .2); }
 .ruleCallout { margin-top:23px; border-left:3px solid #bd9bc7; background:#f4edf6; color:#66556a; padding:13px 15px; border-radius:0 14px 14px 0; font-size:13px; line-height:1.5; }
+.ruleCallout strong { display:block; color:#5e4568; margin-bottom:5px; }
+.continuityRule, .softBoundaryRule { margin-top:14px; }
 .memoryPanel, .gatePanel { margin-top:18px; }
 .memoryGrid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
 .memorySection { border-top:1px solid var(--line); padding-top:15px; }

@@ -2,9 +2,14 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { evaluateMessage, type Evaluation, type RelationshipStage } from "@/lib/relationshipBrain";
-
-type PersonaName = "Real Me" | "Midnight Me" | "Parallel Me";
+import {
+  evaluateMessage,
+  identityContinuityRule,
+  softBoundaryRule,
+  type Evaluation,
+  type PersonaName,
+  type RelationshipStage,
+} from "@/lib/relationshipBrain";
 
 const personaProfiles: Record<PersonaName, {
   warmth: number;
@@ -137,7 +142,7 @@ export default function RelationshipBrainPage() {
     event.preventDefault();
     const message = subscriberMessage.trim();
     if (!message) return;
-    const result = evaluateMessage(message, stage);
+    const result = evaluateMessage(message, stage, persona);
     setEvaluation(result);
     if (result.createsPendingReply && !pendingReplies.includes(message)) {
       setPendingReplies((current) => [...current, message]);
@@ -169,6 +174,8 @@ export default function RelationshipBrainPage() {
             <div className="panelEyebrow">01 · Creator Canon</div>
             <h2>Truth layer</h2>
             <p className="panelIntro">Personas can change expression, but they must never override Canon.</p>
+            <div className="ruleCallout continuityRule"><strong>Identity Continuity</strong>{identityContinuityRule}</div>
+            <div className="ruleCallout softBoundaryRule"><strong>Soft boundaries</strong>{softBoundaryRule}</div>
             <label>Creator name<input value={creatorName} onChange={(event) => setCreatorName(event.target.value)} /></label>
             <h3>Stable facts</h3>
             <EditableList
