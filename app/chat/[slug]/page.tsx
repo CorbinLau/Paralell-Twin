@@ -1,10 +1,7 @@
 "use client";
 
 import Nav from "@/components/Nav";
-import Footer from "@/components/Footer";
-import { FormEvent, KeyboardEvent, useState } from "react";
-
-type ChatMode = "Human" | "Twin" | "Mystery";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = {
   id: number;
@@ -20,17 +17,25 @@ const initialMessages: Message[] = [
   { id: 5, sender: "them", text: "You know both of us can be here. Do you really want me to spoil the mystery?" },
 ];
 
-const mockReplies: Record<ChatMode, string> = {
-  Human: "I’m here. Tell me what happened next.",
-  Twin: "I’m listening. Tell me the part you keep replaying.",
-  Mystery: "I’m here with you. Tell me what happened next.",
+const personaPreviews = {
+  "Real Me": "The familiar side of Emma — thoughtful, warm, and quietly present.",
+  "Midnight Me": "A little more playful, for conversations that stretch into the night.",
+  "Parallel Me": "The curious side that sees a moment from another angle.",
 };
 
-export default function ChatPrototypePage() {
-  const [mode, setMode] = useState<ChatMode>("Mystery");
+type PersonaPreview = keyof typeof personaPreviews;
+
+export default function EmmaChatPage() {
+  const [previewPersona, setPreviewPersona] = useState<PersonaPreview>("Real Me");
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const messagesRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = messagesRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
+  }, [messages, isTyping]);
 
   async function sendMessage() {
     const text = draft.trim();
@@ -51,7 +56,7 @@ export default function ChatPrototypePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          mode,
+          mode: "Mystery",
           history: messages,
         }),
       });
@@ -73,7 +78,7 @@ export default function ChatPrototypePage() {
     } catch {
       setMessages((currentMessages) => [
         ...currentMessages,
-        { id: Date.now() + 1, sender: "them", text: mockReplies[mode] },
+        { id: Date.now() + 1, sender: "them", text: "I’m here with you. Tell me what happened next." },
       ]);
     } finally {
       setIsTyping(false);
@@ -85,8 +90,8 @@ export default function ChatPrototypePage() {
     sendMessage();
   }
 
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") {
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       sendMessage();
     }
@@ -95,61 +100,73 @@ export default function ChatPrototypePage() {
   return (
     <>
       <Nav />
-      <main className="container section">
-        <div className="kicker">A conversation with Emma</div>
-        <h2>Stay close, even in the in-between.</h2>
-        <p className="sectionIntro">Emma may be here herself or through her authorised Twin. Either way, the feeling of the conversation stays continuous.</p>
-        <div className="chatShell">
-          <div className="chatHeader">
+      <main className="chatPage">
+        <div className="chatScene">
+          <div className="chatIntro">
+            <span className="kicker">A space with Emma</span>
+            <h1>Stay a little longer.</h1>
+            <p>A conversation that feels like your own little corner of the world.</p>
+          </div>
+          <section className="chatShell" aria-label="Conversation with Emma">
+            <header className="chatHeader">
             <div className="profile">
               <div className="profilePhoto" aria-label="Emma profile photo placeholder">E</div>
-              <div>
-                <strong>Emma</strong>
-                <div className="profileMeta"><span className="statusDot" /> Here when she can be</div>
+              <div className="profileDetails">
+                <strong className="profileName">Emma</strong>
+                <div className="profileMeta"><span className="statusDot" aria-hidden="true" /> Here, in her own way.</div>
               </div>
             </div>
-            <span className="badge">Conversation open</span>
-          </div>
-          <details className="debugControl">
-            <summary>Prototype controls</summary>
-            <div className="modeControl" aria-label="Prototype mode simulation">
-              <span className="modeLabel">Simulate reply mode</span>
-              <div className="modeOptions" role="group" aria-label="Choose simulated reply mode">
-                {(["Human", "Twin", "Mystery"] as ChatMode[]).map((option) => (
+              <span className="chatHeaderMark" aria-hidden="true">✦</span>
+            </header>
+            <div className="personaSpace">
+              <div className="personaSpaceIntro">
+                <span>Different sides. Same Emma.</span>
+                <p>A glimpse of the moods that make her, her.</p>
+              </div>
+              <div className="personaPreviewOptions" role="group" aria-label="Explore Emma's sides">
+                {(Object.keys(personaPreviews) as PersonaPreview[]).map((option) => (
                   <button
-                    className={`modeButton ${mode === option ? "selected" : ""}`}
+                    className={`personaPreviewButton ${previewPersona === option ? "selected" : ""}`}
                     key={option}
                     type="button"
-                    aria-pressed={mode === option}
-                    onClick={() => setMode(option)}
+                    aria-pressed={previewPersona === option}
+                    onClick={() => setPreviewPersona(option)}
                   >
                     {option}
                   </button>
                 ))}
               </div>
             </div>
-          </details>
-          <div className="messages" aria-live="polite">
-            {messages.map((message) => (
-              <div className={`bubble ${message.sender}`} key={message.id}>{message.text}</div>
-            ))}
-            {isTyping && <div className="bubble them typing" aria-label="Reply is being composed">Typing<span aria-hidden="true">…</span></div>}
-          </div>
-          <form className="chatInput" onSubmit={handleSubmit}>
-            <input
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Message Emma…"
-              aria-label="Message Emma"
-              disabled={isTyping}
-            />
-            <button className="button primary" type="submit" disabled={isTyping || !draft.trim()}>Send</button>
-          </form>
+            <p className="personaPreviewDescription" aria-live="polite">{personaPreviews[previewPersona]}</p>
+            <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
+              <span className="chatDayline">A little moment, just for this conversation</span>
+              {messages.map((message) => (
+                <div className={`bubble ${message.sender}`} key={message.id}>{message.text}</div>
+              ))}
+              {isTyping && (
+                <div className="bubble them typing" role="status" aria-label="Emma is composing a reply">
+                  <span className="typingDots" aria-hidden="true"><i /><i /><i /></span>
+                </div>
+              )}
+            </div>
+            <div className="chatComposer">
+              <form className="chatInput" onSubmit={handleSubmit}>
+                <textarea
+                  rows={1}
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Write to Emma…"
+                  aria-label="Message Emma"
+                  disabled={isTyping}
+                />
+                <button type="submit" disabled={isTyping || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>
+              </form>
+              <p className="chatDisclosure">Emma and her authorised Twin may both be here.</p>
+            </div>
+          </section>
         </div>
-        <p className="notice consentNote">Emma may be present herself or through an authorised Twin. That possibility is always part of the conversation.</p>
       </main>
-      <Footer />
     </>
   );
 }
