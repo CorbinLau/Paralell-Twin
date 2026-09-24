@@ -22,7 +22,7 @@ export default function CreatorDashboardPage() {
   const [pending, setPending] = useState<PendingReply[] | null>(null);
   const [resolved, setResolved] = useState<ResolvedReply[]>([]);
   const [pendingError, setPendingError] = useState<string | null>(null);
-  const [creatorName, setCreatorName] = useState("Emma");
+  const [creatorName, setCreatorName] = useState("Creator");
   const [openReply, setOpenReply] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
@@ -121,7 +121,7 @@ export default function CreatorDashboardPage() {
       setOpenReply(null);
       setSendNotice(result.needsReview
         ? `Sent as ${creatorName}. This answer may conflict with Creator boundaries, so it will not guide the Twin until reviewed.`
-        : `Sent as ${creatorName}. Alex will see your reply when he refreshes.`);
+        : `Sent as ${creatorName}. ${item.subscriberName} will see your reply when they refresh.`);
     } catch (error) {
       setDraftError(error instanceof Error ? error.message : "Reply could not be sent.");
     } finally {
@@ -144,18 +144,17 @@ export default function CreatorDashboardPage() {
 
         <nav className="creatorHomeNav" aria-label="Creator pages">
           <Link href="/creator/dashboard" aria-current="page">Dashboard</Link>
-          <Link href="/chat/emma">{creatorName}’s space <span>↗</span></Link>
           <Link href="/creator/canon">What my Twin knows</Link>
           <Link href="/creator/personas">How my Twin sounds</Link>
           <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
         </nav>
-        <p className="creatorSafetyNote">Prototype only · No creator sign-in yet. Use test information, not real subscriber details.</p>
+        <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
 
         <section className="creatorSummary" aria-label="At a glance">
           <div className="creatorSummaryCard">
             <span>Conversations continued</span>
-            <strong>Alex’s story</strong>
-            <p>One seeded conversation to explore. Not a live count.</p>
+            <strong>Unavailable</strong>
+            <p>Live relationship history is not available here.</p>
           </div>
           <div className="creatorSummaryCard creatorSummaryPriority">
             <span>Pending for you</span>
@@ -164,8 +163,8 @@ export default function CreatorDashboardPage() {
           </div>
           <div className="creatorSummaryCard">
             <span>Recent relationship activity</span>
-            <strong>Interview update</strong>
-            <p>From Alex’s sample conversation, not a live history.</p>
+            <strong>Unavailable</strong>
+            <p>Live relationship activity will appear when available.</p>
           </div>
         </section>
 
@@ -248,7 +247,7 @@ export default function CreatorDashboardPage() {
               {resolved.map((item) => (
                 <article key={item.id}>
                   <small>Sent as {creatorName} · <time dateTime={item.resolvedAt}>{new Date(item.resolvedAt).toLocaleString()}</time>{item.needsReview ? " · Needs Canon review" : ""}</small>
-                  <p><strong>Alex asked:</strong> {item.message}</p>
+                  <p><strong>Subscriber asked:</strong> {item.message}</p>
                   <p><strong>Your answer:</strong> {item.humanReply}</p>
                 </article>
               ))}
@@ -258,24 +257,19 @@ export default function CreatorDashboardPage() {
 
         <div className="creatorLower">
           <section className="creatorDetailCard" aria-labelledby="relationship-title">
-            <div className="creatorDetailTop"><span className="kicker">Sample relationship</span><span>Seeded example</span></div>
-            <h2 id="relationship-title">Alex, lately.</h2>
-            <p className="creatorDetailLead">Familiar. A warm, easy conversation that picked up after his job interview went well.</p>
+            <div className="creatorDetailTop"><span className="kicker">Relationship details</span><span>Live data only</span></div>
+            <h2 id="relationship-title">No relationship selected.</h2>
+            <p className="creatorDetailLead">Relationship details will appear when an authorized subscriber relationship is available.</p>
             <dl className="creatorFacts">
-              <div><dt>Where things are</dt><dd>Getting to know each other, with space for {creatorName} to step in personally.</dd></div>
-              <div><dt>Recent context</dt><dd>Alex’s job interview went well.</dd></div>
-              <div><dt>Things he enjoys</dt><dd>Travel · photography · music</dd></div>
+              <div><dt>Where things are</dt><dd>Unavailable until a linked relationship is selected.</dd></div>
+              <div><dt>Recent context</dt><dd>No live relationship context is available.</dd></div>
+              <div><dt>Subscriber preferences</dt><dd>No live subscriber details are available.</dd></div>
             </dl>
-            <Link className="creatorTextLink" href="/chat/emma">Preview {creatorName}’s space <span aria-hidden="true">↗</span></Link>
           </section>
           <section className="creatorDetailCard" aria-labelledby="activity-title">
-            <div className="creatorDetailTop"><span className="kicker">Twin activity</span><span>Seeded example · not live history</span></div>
-            <h2 id="activity-title">A few moments.</h2>
-            <ol className="creatorActivity">
-              <li><span aria-hidden="true">✦</span><div><strong>Followed up on Alex’s interview</strong><p>Picked up on something he had mentioned earlier.</p></div></li>
-              <li><span aria-hidden="true">✦</span><div><strong>Stayed with his good news</strong><p>He shared that it went well; the conversation continued warmly.</p></div></li>
-            </ol>
-            <p className="creatorActivityNote">These moments come from the sample conversation. Live conversation history isn’t stored here yet.</p>
+            <div className="creatorDetailTop"><span className="kicker">Twin activity</span><span>Live data only</span></div>
+            <h2 id="activity-title">No recent activity.</h2>
+            <p className="creatorActivityNote">Live relationship activity will appear here when it is available.</p>
           </section>
         </div>
       </main>

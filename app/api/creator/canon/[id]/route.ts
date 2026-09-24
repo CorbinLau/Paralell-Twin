@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { updateCreatorCanonItem } from "@/lib/creatorCanon";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
   }
   const { id } = await params;
   if (!/^[a-z0-9-]{1,64}$/i.test(id)) {
@@ -20,7 +26,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Write up to 300 characters and choose whether this detail is active." }, { status: 400 });
   }
   try {
-    const item = await updateCreatorCanonItem(id, body.content.trim(), body.active);
+    const item = await updateCreatorCanonItem(creatorId, id, body.content.trim(), body.active);
     if (!item) return NextResponse.json({ error: "Detail not found." }, { status: 404 });
     return NextResponse.json({ item }, { headers: { "Cache-Control": "no-store" } });
   } catch {

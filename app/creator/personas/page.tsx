@@ -121,7 +121,7 @@ export default function PersonaStudioPage() {
           <span className="creatorHomeBadge">Your voice, your way</span>
         </div>
         <div className="studioLinks"><Link href="/creator/canon">What my Twin knows about me</Link><span aria-current="page">How it sounds like me</span></div>
-        <p className="creatorSafetyNote canonSafety">Prototype only · No creator sign-in yet. Use test information, not private details.</p>
+        <p className="creatorSafetyNote canonSafety">Sign in with a linked Creator account to manage these settings.</p>
         {error && <p className="canonFeedback canonError" role="alert">{error} {personas === null && <button type="button" onClick={() => void load()}>Try again</button>}</p>}
         {notice && <p className="canonFeedback" role="status">{notice}</p>}
         {!personas && !error && <p className="canonLoading" role="status">Gathering your sides…</p>}

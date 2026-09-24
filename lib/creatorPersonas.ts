@@ -69,31 +69,29 @@ export async function ensureCreatorPersonas() {
   );
 }
 
-export async function getCreatorPersonas(): Promise<CreatorPersona[]> {
-  await ensureCreatorPersonas();
+export async function getCreatorPersonas(creatorId: string): Promise<CreatorPersona[]> {
   const result = await getDb().query<Row>(
     `SELECT * FROM creator_personas WHERE creator_id = $1
      ORDER BY CASE key WHEN 'real_me' THEN 1 WHEN 'midnight_me' THEN 2 ELSE 3 END`,
-    [prototypeCreatorId],
+    [creatorId],
   );
   return result.rows.map(format);
 }
 
 // Explicitly requested inactive Personas are rejected, not silently substituted.
-export async function getActivePersona(key?: PersonaKey) {
-  const personas = await getCreatorPersonas();
+export async function getActivePersona(creatorId: string, key?: PersonaKey) {
+  const personas = await getCreatorPersonas(creatorId);
   return key
     ? personas.find((persona) => persona.key === key && persona.active) ?? null
     : personas.find((persona) => persona.active) ?? null;
 }
 
-export async function updateCreatorPersona(key: PersonaKey, edit: PersonaEdit) {
-  await ensureCreatorPersonas();
+export async function updateCreatorPersona(creatorId: string, key: PersonaKey, edit: PersonaEdit) {
   const client: PoolClient = await getDb().connect();
   try {
     await client.query("BEGIN");
     const locked = await client.query<Row>(
-      `SELECT * FROM creator_personas WHERE creator_id = $1 ORDER BY key FOR UPDATE`, [prototypeCreatorId],
+      `SELECT * FROM creator_personas WHERE creator_id = $1 ORDER BY key FOR UPDATE`, [creatorId],
     );
     const current = locked.rows.find((row) => row.key === key);
     if (!current) {
@@ -111,7 +109,7 @@ export async function updateCreatorPersona(key: PersonaKey, edit: PersonaEdit) {
        WHERE creator_id=$11 AND key=$12 RETURNING *`,
       [edit.name, edit.tagline, edit.description, edit.warmth, edit.playfulness,
         edit.flirtation, edit.directness, edit.humour, edit.emojiLevel, edit.active,
-        prototypeCreatorId, key],
+         creatorId, key],
     );
     await client.query("COMMIT");
     return { persona: format(result.rows[0]), error: null };

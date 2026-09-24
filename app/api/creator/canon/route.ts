@@ -3,17 +3,21 @@ import {
   addCreatorCanonItem, canonCategories, getCreatorCanonStudio, updateCreatorProfile,
   type CanonCategory,
 } from "@/lib/creatorCanon";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
 
 export const dynamic = "force-dynamic";
 
-function unavailable() {
-  return NextResponse.json({ error: "Not found." }, { status: 404 });
-}
-
 export async function GET() {
-  if (process.env.NODE_ENV !== "development") return unavailable();
+  let creatorId: string;
   try {
-    const canon = await getCreatorCanonStudio();
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
+  try {
+    const canon = await getCreatorCanonStudio(creatorId);
     return NextResponse.json(canon, { headers: { "Cache-Control": "no-store" } });
   } catch {
     console.error("Could not load Creator Canon.");
@@ -22,7 +26,14 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  if (process.env.NODE_ENV !== "development") return unavailable();
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   let body: { displayName?: unknown; bio?: unknown };
   try {
     body = await request.json();
@@ -34,7 +45,7 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Use a name up to 80 characters and a bio up to 500 characters." }, { status: 400 });
   }
   try {
-    const profile = await updateCreatorProfile(body.displayName.trim(), body.bio.trim());
+    const profile = await updateCreatorProfile(creatorId, body.displayName.trim(), body.bio.trim());
     return NextResponse.json({ profile }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     console.error("Could not save Creator profile.");
@@ -43,7 +54,14 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (process.env.NODE_ENV !== "development") return unavailable();
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
+  }
   let body: { id?: unknown; category?: unknown; content?: unknown };
   try {
     body = await request.json();
@@ -57,7 +75,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a section and write up to 300 characters with a request ID." }, { status: 400 });
   }
   try {
-    const item = await addCreatorCanonItem(body.id, body.category as CanonCategory, body.content.trim());
+    const item = await addCreatorCanonItem(creatorId, body.id, body.category as CanonCategory, body.content.trim());
     if (!item) return NextResponse.json({ error: "Request ID was already used for a different detail." }, { status: 409 });
     return NextResponse.json({ item }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {

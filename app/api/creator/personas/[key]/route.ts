@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { personaKeys, updateCreatorPersona, type EmojiLevel, type PersonaEdit, type PersonaKey } from "@/lib/creatorPersonas";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ key: string }> }) {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
   }
   const { key } = await params;
   if (!personaKeys.includes(key as PersonaKey)) {
@@ -31,7 +37,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ ke
     humour: body.humour as number, emojiLevel: body.emojiLevel as EmojiLevel, active: body.active,
   };
   try {
-    const result = await updateCreatorPersona(key as PersonaKey, edit);
+    const result = await updateCreatorPersona(creatorId, key as PersonaKey, edit);
     if (result.error === "last_active") {
       return NextResponse.json({ error: "Keep at least one side available for conversations." }, { status: 409 });
     }

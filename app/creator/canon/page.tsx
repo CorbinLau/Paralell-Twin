@@ -25,7 +25,7 @@ const sections: { category: Category; title: string; description: string; placeh
 ];
 
 export default function CanonStudioPage() {
-  const [profile, setProfile] = useState<Profile>({ displayName: "Emma", bio: "" });
+  const [profile, setProfile] = useState<Profile>({ displayName: "", bio: "" });
   const [savedProfile, setSavedProfile] = useState<Profile | null>(null);
   const [items, setItems] = useState<CanonItem[] | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -149,7 +149,7 @@ export default function CanonStudioPage() {
           <span className="creatorHomeBadge">Your story, in your words</span>
         </div>
         <div className="studioLinks"><span aria-current="page">What my Twin knows about me</span><Link href="/creator/personas">How it sounds like me</Link></div>
-        <p className="creatorSafetyNote canonSafety">Prototype only · No creator sign-in yet. Use test information, not private details.</p>
+        <p className="creatorSafetyNote canonSafety">Sign in with a linked Creator account to manage these details.</p>
         {error && <p className="canonFeedback canonError" role="alert">{error} {items === null && <button type="button" onClick={() => void loadCanon()}>Try again</button>}</p>}
         {notice && <p className="canonFeedback" role="status">{notice}</p>}
         {items === null && !error && <p className="canonLoading" role="status">Gathering your details…</p>}

@@ -1,0 +1,207 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { getDb } from "../lib/db";
+import { requireCreatorForUser, requireSubscriberRelationshipForUser } from "../lib/actor";
+import {
+  addCreatorCanonItem,
+  getActiveCreatorCanon,
+  getCreatorCanonStudio,
+  updateCreatorCanonItem,
+} from "../lib/creatorCanon";
+import { getActivePersona, getCreatorPersonas } from "../lib/creatorPersonas";
+import {
+  createPendingHumanReply,
+  getPendingHumanReplies,
+  savePendingHumanReplyDraft,
+  sendPendingHumanReply,
+} from "../lib/pendingHumanReplies";
+import {
+  getChatExchangeByRequestId,
+  getLiveMessages,
+  getRecentHistory,
+  getRelevantHumanMemories,
+  persistChatExchange,
+} from "../lib/conversation";
+import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "../lib/chatBudget";
+
+const dbAvailable = Boolean(process.env.DATABASE_URL);
+
+test("tenant database isolation covers canon, personas, handoff, and messages", {
+  skip: !dbAvailable
+    ? "DATABASE_URL is not configured; deterministic database fixture is unavailable"
+    : false,
+}, async () => {
+  const db = getDb();
+  const suffix = randomUUID();
+  const creatorA = `test-creator-a-${suffix}`;
+  const creatorB = `test-creator-b-${suffix}`;
+  const subscriberA = `test-subscriber-a-${suffix}`;
+  const subscriberB = `test-subscriber-b-${suffix}`;
+  const relationshipA = `test-relationship-a-${suffix}`;
+  const relationshipB = `test-relationship-b-${suffix}`;
+  const authCreatorA = `test-auth-creator-a-${suffix}`;
+  const authCreatorB = `test-auth-creator-b-${suffix}`;
+  const authSubscriberA = `test-auth-subscriber-a-${suffix}`;
+  const authSubscriberB = `test-auth-subscriber-b-${suffix}`;
+  const canonA = `test-canon-a-${suffix}`;
+  const canonB = `test-canon-b-${suffix}`;
+  const personaKey = "real_me";
+
+  try {
+    await db.query(
+      `INSERT INTO creators (id, display_name, slug) VALUES
+       ($1, 'Creator A', $3), ($2, 'Creator B', $4)`,
+      [creatorA, creatorB, `creator-a-${suffix}`, `creator-b-${suffix}`],
+    );
+    await db.query(
+      `INSERT INTO creator_profiles (creator_id, bio) VALUES ($1, 'A bio'), ($2, 'B bio')`,
+      [creatorA, creatorB],
+    );
+    await db.query(
+      `INSERT INTO subscribers (id, display_name) VALUES ($1, 'Subscriber A'), ($2, 'Subscriber B')`,
+      [subscriberA, subscriberB],
+    );
+    await db.query(
+      `INSERT INTO account_links (auth_user_id, creator_id) VALUES ($1, $2), ($3, $4)`,
+      [authCreatorA, creatorA, authCreatorB, creatorB],
+    );
+    await db.query(
+      `INSERT INTO account_links (auth_user_id, subscriber_id) VALUES ($1, $2), ($3, $4)`,
+      [authSubscriberA, subscriberA, authSubscriberB, subscriberB],
+    );
+    await db.query(
+      `INSERT INTO relationships (id, creator_id, subscriber_id, stage) VALUES
+       ($1, $2, $3, 'Familiar'), ($4, $5, $6, 'Intimate')`,
+      [relationshipA, creatorA, subscriberA, relationshipB, creatorB, subscriberB],
+    );
+    await db.query(
+      `INSERT INTO creator_canon_items (id, creator_id, category, content)
+       VALUES ($1, $2, 'stable_fact', 'A exact canon wording'),
+              ($3, $4, 'stable_fact', 'B exact canon wording')`,
+      [canonA, creatorA, canonB, creatorB],
+    );
+    await db.query(
+      `INSERT INTO creator_personas
+       (id, creator_id, key, name, tagline, description, warmth, playfulness,
+        flirtation, directness, humour, emoji_level, active)
+       VALUES ($1, $2, $3, 'A Real Me', '', '', 70, 45, 30, 65, 45, 'low', true)`,
+      [`persona-${suffix}`, creatorA, personaKey],
+    );
+
+    // Advisory locks serialize turns for one relationship across connections.
+    // The second acquire must not leak a connection, and releasing permits a
+    // subsequent worker to acquire the same relationship.
+    const firstLock = await acquireChatTurn(relationshipA);
+    assert.ok(firstLock);
+    const duplicateLock = await acquireChatTurn(relationshipA);
+    assert.equal(duplicateLock, null);
+    await releaseChatTurn(firstLock, relationshipA);
+    const reacquiredLock = await acquireChatTurn(relationshipA);
+    assert.ok(reacquiredLock);
+    for (let turn = 0; turn < 8; turn += 1) {
+      assert.equal(await consumeChatBudget(reacquiredLock, relationshipA), true);
+    }
+    assert.equal(await consumeChatBudget(reacquiredLock, relationshipA), false);
+    await releaseChatTurn(reacquiredLock, relationshipA);
+
+    // The stage is selected from the relationship row, not from client input.
+    const authorized = await requireSubscriberRelationshipForUser(
+      authSubscriberA,
+      `creator-a-${suffix}`,
+    );
+    assert.equal(authorized.stage, "Familiar");
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authSubscriberA, `creator-b-${suffix}`),
+      /Conversation not found/,
+    );
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authSubscriberB, `creator-a-${suffix}`),
+      /Conversation not found/,
+    );
+
+    const creatorAuth = await requireCreatorForUser(authCreatorA);
+    assert.equal(creatorAuth.creatorId, creatorA);
+    const beforeB = await getCreatorCanonStudio(creatorB);
+    assert.equal(await updateCreatorCanonItem(creatorA, canonB, "A must not edit B", false), null);
+    assert.deepEqual((await getCreatorCanonStudio(creatorB)).items, beforeB.items);
+
+    const pendingA = await createPendingHumanReply(relationshipA, "What happened in my interview?");
+    const pendingB = await createPendingHumanReply(relationshipB, "B private question");
+    assert.equal((await getPendingHumanReplies(creatorA)).some((item) => item.id === pendingA), true);
+    assert.equal((await getPendingHumanReplies(creatorA)).some((item) => item.id === pendingB), false);
+    assert.equal(await savePendingHumanReplyDraft(creatorA, pendingB, "cross-owner draft"), null);
+    assert.equal(await sendPendingHumanReply(creatorA, pendingB, "cross-owner send"), null);
+    assert.equal((await getPendingHumanReplies(creatorB)).find((item) => item.id === pendingB)?.status, "pending");
+
+    // Route-scoped writes require the subscriber relationship first; a foreign id
+    // is not enough to read or write another subscriber's conversation.
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authSubscriberA, `creator-b-${suffix}`),
+      /Conversation not found/,
+    );
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authSubscriberB, `creator-a-${suffix}`),
+      /Conversation not found/,
+    );
+
+    const exactReply = "It went very well — you thought you might have got it.";
+    const exchange = await persistChatExchange(
+      relationshipA,
+      "What happened in my interview?",
+      exactReply,
+      false,
+      randomUUID(),
+    );
+    assert.equal(exchange.reply, exactReply);
+    assert.deepEqual((await getLiveMessages(relationshipA)).map((m) => m.text), [
+      "What happened in my interview?", exactReply,
+    ]);
+    assert.deepEqual((await getLiveMessages(relationshipB)).map((m) => m.text), []);
+    const canon = await getActiveCreatorCanon(creatorA);
+    assert.deepEqual(await getRecentHistory(relationshipA, canon), [
+      { role: "user", content: "What happened in my interview?" },
+      { role: "assistant", content: exactReply },
+    ]);
+
+    const confirmed = await sendPendingHumanReply(creatorA, pendingA, exactReply);
+    assert.equal(confirmed?.status, "resolved");
+    assert.equal(confirmed?.needsReview, false);
+    const memories = await getRelevantHumanMemories(
+      relationshipA,
+      "Subscriber A",
+      "How did my interview go?",
+      canon,
+    );
+    assert.deepEqual(memories, [
+      `Subscriber A asked: What happened in my interview? Creator A answered: ${exactReply}`,
+    ]);
+
+    await db.query("UPDATE creator_personas SET active = false WHERE creator_id = $1 AND key = $2", [creatorA, personaKey]);
+    assert.equal(await getActivePersona(creatorA, personaKey), null);
+    assert.equal((await getCreatorPersonas(creatorA)).find((p) => p.key === personaKey)?.active, false);
+
+    // Ensure the Creator A update path cannot accidentally target B even when
+    // the caller supplies B's item id.
+    assert.equal(await addCreatorCanonItem(creatorA, canonB, "stable_fact", "collision"), null);
+
+    // A browser request ID is unique within a relationship, not across tenants.
+    const sharedRequestId = randomUUID();
+    await persistChatExchange(relationshipA, "A request", "A reply", false, sharedRequestId);
+    await persistChatExchange(relationshipB, "B request", "B reply", false, sharedRequestId);
+    assert.equal((await getChatExchangeByRequestId(relationshipA, sharedRequestId, "A request"))?.reply, "A reply");
+    assert.equal((await getChatExchangeByRequestId(relationshipB, sharedRequestId, "B request"))?.reply, "B reply");
+  } finally {
+    await db.query("DELETE FROM relationship_memories WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM conversation_messages WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM pending_human_replies WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM chat_usage_events WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM creator_personas WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
+    await db.query("DELETE FROM creator_canon_items WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
+    await db.query("DELETE FROM relationships WHERE id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM account_links WHERE auth_user_id IN ($1, $2, $3, $4)", [authCreatorA, authCreatorB, authSubscriberA, authSubscriberB]);
+    await db.query("DELETE FROM creator_profiles WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
+    await db.query("DELETE FROM subscribers WHERE id IN ($1, $2)", [subscriberA, subscriberB]);
+    await db.query("DELETE FROM creators WHERE id IN ($1, $2)", [creatorA, creatorB]);
+  }
+});

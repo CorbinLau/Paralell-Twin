@@ -23,7 +23,8 @@ export const prototypeRelationshipId = relationshipId;
 export async function ensurePrototypeRelationship() {
   const db = getDb();
   await db.query(
-    "INSERT INTO creators (id, display_name) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
+    `INSERT INTO creators (id, display_name, slug) VALUES ($1, $2, 'emma')
+     ON CONFLICT (id) DO UPDATE SET slug = COALESCE(creators.slug, EXCLUDED.slug)`,
     [creatorId, "Emma"],
   );
   await db.query(
@@ -37,8 +38,7 @@ export async function ensurePrototypeRelationship() {
   );
 }
 
-export async function createPendingHumanReply(message: string, client?: PoolClient) {
-  if (!client) await ensurePrototypeRelationship();
+export async function createPendingHumanReply(relationshipId: string, message: string, client?: PoolClient) {
   const result = await (client ?? getDb()).query<{ id: string }>(
     `INSERT INTO pending_human_replies (id, relationship_id, original_question)
      VALUES ($1, $2, $3)
@@ -61,17 +61,16 @@ type PendingRow = {
   draft_updated_at: Date | null;
 };
 
-export async function getPendingHumanReplies(): Promise<PendingHumanReply[]> {
-  await ensurePrototypeRelationship();
+export async function getPendingHumanReplies(creatorId: string): Promise<PendingHumanReply[]> {
   const result = await getDb().query<PendingRow>(
     `SELECT p.id, s.display_name AS subscriber_name, p.original_question,
             p.created_at, p.status, p.draft_reply, p.draft_updated_at
      FROM pending_human_replies p
      JOIN relationships r ON r.id = p.relationship_id
      JOIN subscribers s ON s.id = r.subscriber_id
-     WHERE r.id = $1 AND p.status IN ('pending', 'drafted')
+      WHERE r.creator_id = $1 AND p.status IN ('pending', 'drafted')
      ORDER BY p.created_at DESC`,
-    [relationshipId],
+    [creatorId],
   );
   return result.rows.map((row) => ({
     id: row.id,
@@ -84,7 +83,7 @@ export async function getPendingHumanReplies(): Promise<PendingHumanReply[]> {
   }));
 }
 
-export async function savePendingHumanReplyDraft(id: string, draftReply: string) {
+export async function savePendingHumanReplyDraft(creatorId: string, id: string, draftReply: string) {
   const result = await getDb().query<{
     id: string;
     status: PendingHumanReply["status"];
@@ -93,9 +92,11 @@ export async function savePendingHumanReplyDraft(id: string, draftReply: string)
   }>(
     `UPDATE pending_human_replies
      SET draft_reply = $1, draft_updated_at = now(), status = 'drafted'
-     WHERE id = $2::uuid AND status IN ('pending', 'drafted')
+      WHERE id = $2::uuid AND relationship_id IN
+        (SELECT id FROM relationships WHERE creator_id = $3)
+        AND status IN ('pending', 'drafted')
      RETURNING id, status, draft_reply, draft_updated_at`,
-    [draftReply, id],
+    [draftReply, id, creatorId],
   );
   const row = result.rows[0];
   if (!row) return null;
@@ -107,18 +108,18 @@ export async function savePendingHumanReplyDraft(id: string, draftReply: string)
   };
 }
 
-export async function getRecentResolvedReplies() {
-  await ensurePrototypeRelationship();
+export async function getRecentResolvedReplies(creatorId: string) {
   const result = await getDb().query<{
     id: string; original_question: string; content: string; resolved_at: Date; review_status: string;
   }>(
     `SELECT p.id, p.original_question, m.content, p.resolved_at, rm.review_status
      FROM pending_human_replies p
-     JOIN conversation_messages m ON m.pending_reply_id = p.id
+      JOIN relationships r ON r.id = p.relationship_id
+      JOIN conversation_messages m ON m.pending_reply_id = p.id
      JOIN relationship_memories rm ON rm.source_message_id = m.id
-     WHERE p.relationship_id = $1 AND p.status = 'resolved'
+      WHERE r.creator_id = $1 AND p.status = 'resolved'
      ORDER BY p.resolved_at DESC LIMIT 5`,
-    [relationshipId],
+    [creatorId],
   );
   return result.rows.map((row) => ({
     id: row.id,
@@ -130,21 +131,22 @@ export async function getRecentResolvedReplies() {
 }
 
 // Lock the pending row so concurrent sends cannot create two messages or memories.
-export async function sendPendingHumanReply(id: string, reply: string) {
-  await ensurePrototypeRelationship();
-  const creatorCanon = await getActiveCreatorCanon();
+export async function sendPendingHumanReply(creatorId: string, id: string, reply: string) {
+  const creatorCanon = await getActiveCreatorCanon(creatorId);
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
-    const pending = await client.query<{ status: string }>(
-      `SELECT status FROM pending_human_replies
-       WHERE id = $1::uuid AND relationship_id = $2 FOR UPDATE`,
-      [id, relationshipId],
+    const pending = await client.query<{ status: string; relationship_id: string }>(
+      `SELECT p.status, p.relationship_id FROM pending_human_replies p
+        JOIN relationships r ON r.id = p.relationship_id
+        WHERE p.id = $1::uuid AND r.creator_id = $2 FOR UPDATE OF p`,
+      [id, creatorId],
     );
     if (!pending.rows[0] || pending.rows[0].status === "resolved") {
       await client.query("ROLLBACK");
       return null;
     }
+    const relationshipId = pending.rows[0].relationship_id;
     const messageId = randomUUID();
     const conflict = hasCanonConflict(reply, creatorCanon);
     await client.query(

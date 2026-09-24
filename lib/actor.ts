@@ -1,0 +1,93 @@
+import { auth } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
+import { getDb } from "./db";
+import type { RelationshipStage } from "./relationshipBrain";
+
+type ActorDatabase = {
+  query: <T = unknown>(text: string, values?: unknown[]) => Promise<{ rows: T[] }>;
+};
+
+export class AccessError extends Error {
+  constructor(public readonly status: 401 | 403 | 404, message: string) {
+    super(message);
+  }
+}
+
+export function accessErrorResponse(error: unknown): NextResponse | null {
+  return error instanceof AccessError
+    ? NextResponse.json({ error: error.message }, { status: error.status })
+    : null;
+}
+
+export async function currentUserId(): Promise<string> {
+  const { userId } = await auth();
+  if (!userId) throw new AccessError(401, "Sign in to continue.");
+  return userId;
+}
+
+/**
+ * Resolve a creator from an already-authenticated Clerk id.
+ *
+ * Keeping this separate from currentUserId makes authorization boundaries
+ * deterministic to test, while requireCreator remains the production auth()
+ * wrapper used by routes.
+ */
+export async function requireCreatorForUser(
+  userId: string,
+  db: ActorDatabase = getDb(),
+): Promise<{ creatorId: string }> {
+  const result = await db.query<{ creator_id: string }>(
+    `SELECT c.id AS creator_id FROM account_links a
+     JOIN creators c ON c.id = a.creator_id
+     WHERE a.auth_user_id = $1`,
+    [userId],
+  );
+  if (!result.rows[0]) throw new AccessError(403, "Creator access is not linked to this account.");
+  return { creatorId: result.rows[0].creator_id };
+}
+
+export async function requireCreator(): Promise<{ creatorId: string }> {
+  return requireCreatorForUser(await currentUserId());
+}
+
+export type AuthorizedRelationship = {
+  id: string;
+  creatorId: string;
+  subscriberId: string;
+  creatorName: string;
+  subscriberName: string;
+  stage: RelationshipStage;
+  slug: string;
+};
+
+export async function requireSubscriberRelationshipForUser(
+  userId: string,
+  slug: string,
+  db: ActorDatabase = getDb(),
+): Promise<AuthorizedRelationship> {
+  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug)) throw new AccessError(404, "Conversation not found.");
+  const result = await db.query<{
+    id: string; creator_id: string; subscriber_id: string; creator_name: string;
+    subscriber_name: string; stage: RelationshipStage; slug: string;
+  }>(
+    `SELECT r.id, r.creator_id, r.subscriber_id, c.display_name AS creator_name,
+            s.display_name AS subscriber_name, r.stage, c.slug
+     FROM account_links a
+     JOIN relationships r ON r.subscriber_id = a.subscriber_id
+     JOIN creators c ON c.id = r.creator_id
+     JOIN subscribers s ON s.id = r.subscriber_id
+     WHERE a.auth_user_id = $1 AND c.slug = $2`,
+    [userId, slug],
+  );
+  const row = result.rows[0];
+  if (!row) throw new AccessError(404, "Conversation not found.");
+  return {
+    id: row.id, creatorId: row.creator_id, subscriberId: row.subscriber_id,
+    creatorName: row.creator_name, subscriberName: row.subscriber_name,
+    stage: row.stage, slug: row.slug,
+  };
+}
+
+export async function requireSubscriberRelationship(slug: string): Promise<AuthorizedRelationship> {
+  return requireSubscriberRelationshipForUser(await currentUserId(), slug);
+}

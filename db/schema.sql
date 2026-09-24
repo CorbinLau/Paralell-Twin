@@ -7,6 +7,10 @@ CREATE TABLE IF NOT EXISTS creators (
   display_name text NOT NULL
 );
 
+ALTER TABLE creators ADD COLUMN IF NOT EXISTS slug text;
+CREATE UNIQUE INDEX IF NOT EXISTS creators_slug_unique ON creators (slug);
+
+
 CREATE TABLE IF NOT EXISTS creator_profiles (
   creator_id text PRIMARY KEY REFERENCES creators(id),
   bio text NOT NULL DEFAULT '',
@@ -49,6 +53,16 @@ CREATE TABLE IF NOT EXISTS subscribers (
   display_name text NOT NULL
 );
 
+-- Provisioned by an operator after verifying the Clerk user, never by public sign-up.
+-- Existing Emma/Alex records remain unclaimed until explicitly linked.
+CREATE TABLE IF NOT EXISTS account_links (
+  auth_user_id text PRIMARY KEY,
+  creator_id text UNIQUE REFERENCES creators(id),
+  subscriber_id text UNIQUE REFERENCES subscribers(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT account_links_one_role CHECK ((creator_id IS NOT NULL) <> (subscriber_id IS NOT NULL))
+);
+
 CREATE TABLE IF NOT EXISTS relationships (
   id text PRIMARY KEY,
   creator_id text NOT NULL REFERENCES creators(id),
@@ -85,13 +99,17 @@ CREATE TABLE IF NOT EXISTS conversation_messages (
   content text NOT NULL CHECK (length(content) > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   pending_reply_id uuid UNIQUE REFERENCES pending_human_replies(id),
-  request_id uuid UNIQUE,
+  request_id uuid,
   reply_to_message_id uuid UNIQUE REFERENCES conversation_messages(id)
 );
 
 ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS message_order bigint GENERATED ALWAYS AS IDENTITY;
-ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS request_id uuid UNIQUE;
+ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS request_id uuid;
 ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS reply_to_message_id uuid UNIQUE REFERENCES conversation_messages(id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS conversation_messages_relationship_request
+  ON conversation_messages (relationship_id, request_id);
+ALTER TABLE conversation_messages DROP CONSTRAINT IF EXISTS conversation_messages_request_id_key;
 
 CREATE INDEX IF NOT EXISTS conversation_messages_relationship_sequence
   ON conversation_messages (relationship_id, message_order);
@@ -105,5 +123,16 @@ CREATE TABLE IF NOT EXISTS relationship_memories (
   review_status text NOT NULL DEFAULT 'clear' CHECK (review_status IN ('clear', 'canon_conflict')),
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Request budgets are relationship-scoped and enforced before model generation.
+CREATE TABLE IF NOT EXISTS chat_usage_events (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  relationship_id text NOT NULL REFERENCES relationships(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS chat_usage_by_relationship_time
+  ON chat_usage_events (relationship_id, created_at DESC);
+
+UPDATE creators SET slug = 'emma' WHERE id = 'creator-emma' AND slug IS NULL;
 
 COMMIT;

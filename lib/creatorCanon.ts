@@ -72,19 +72,18 @@ function formatItem(row: CanonRow): CanonItem {
   };
 }
 
-export async function getCreatorCanonStudio() {
-  await ensureCreatorCanon();
+export async function getCreatorCanonStudio(creatorId: string) {
   const [profile, items] = await Promise.all([
     getDb().query<{ display_name: string; bio: string }>(
       `SELECT c.display_name, p.bio FROM creators c
        JOIN creator_profiles p ON p.creator_id = c.id WHERE c.id = $1`,
-      [prototypeCreatorId],
+      [creatorId],
     ),
     getDb().query<CanonRow>(
       `SELECT id, category, content, active, created_at, updated_at
        FROM creator_canon_items WHERE creator_id = $1
        ORDER BY created_at, id`,
-      [prototypeCreatorId],
+      [creatorId],
     ),
   ]);
   if (!profile.rows[0]) throw new Error("Creator Canon profile is missing.");
@@ -94,8 +93,8 @@ export async function getCreatorCanonStudio() {
   };
 }
 
-export async function getActiveCreatorCanon(): Promise<ActiveCreatorCanon> {
-  const { profile, items } = await getCreatorCanonStudio();
+export async function getActiveCreatorCanon(creatorId: string): Promise<ActiveCreatorCanon> {
+  const { profile, items } = await getCreatorCanonStudio(creatorId);
   const active = (category: CanonCategory) => items
     .filter((item) => item.active && item.category === category)
     .map((item) => item.content);
@@ -106,14 +105,13 @@ export async function getActiveCreatorCanon(): Promise<ActiveCreatorCanon> {
   };
 }
 
-export async function updateCreatorProfile(displayName: string, bio: string) {
-  await ensureCreatorCanon();
+export async function updateCreatorProfile(creatorId: string, displayName: string, bio: string) {
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
-    await client.query("UPDATE creators SET display_name = $1 WHERE id = $2", [displayName, prototypeCreatorId]);
-    await client.query("UPDATE creator_profiles SET bio = $1, updated_at = now() WHERE creator_id = $2", [bio, prototypeCreatorId]);
-    await reconcileHumanMemoryConflicts(client);
+    await client.query("UPDATE creators SET display_name = $1 WHERE id = $2", [displayName, creatorId]);
+    await client.query("UPDATE creator_profiles SET bio = $1, updated_at = now() WHERE creator_id = $2", [bio, creatorId]);
+    await reconcileHumanMemoryConflicts(client, creatorId);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -124,8 +122,7 @@ export async function updateCreatorProfile(displayName: string, bio: string) {
   return { displayName, bio };
 }
 
-export async function addCreatorCanonItem(id: string, category: CanonCategory, content: string) {
-  await ensureCreatorCanon();
+export async function addCreatorCanonItem(creatorId: string, id: string, category: CanonCategory, content: string) {
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
@@ -133,15 +130,15 @@ export async function addCreatorCanonItem(id: string, category: CanonCategory, c
       `INSERT INTO creator_canon_items (id, creator_id, category, content)
        VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING
        RETURNING id, category, content, active, created_at, updated_at`,
-      [id, prototypeCreatorId, category, content],
+      [id, creatorId, category, content],
     );
     let row = inserted.rows[0];
     if (row) {
-      await reconcileHumanMemoryConflicts(client);
+        await reconcileHumanMemoryConflicts(client, creatorId);
     } else {
       const previous = await client.query<CanonRow>(
         `SELECT id, category, content, active, created_at, updated_at FROM creator_canon_items
-         WHERE id = $1 AND creator_id = $2`, [id, prototypeCreatorId],
+          WHERE id = $1 AND creator_id = $2`, [id, creatorId],
       );
       row = previous.rows[0];
       if (!row || row.category !== category || row.content !== content) {
@@ -159,8 +156,7 @@ export async function addCreatorCanonItem(id: string, category: CanonCategory, c
   }
 }
 
-export async function updateCreatorCanonItem(id: string, content: string, active: boolean) {
-  await ensureCreatorCanon();
+export async function updateCreatorCanonItem(creatorId: string, id: string, content: string, active: boolean) {
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
@@ -168,9 +164,9 @@ export async function updateCreatorCanonItem(id: string, content: string, active
       `UPDATE creator_canon_items SET content = $1, active = $2, updated_at = now()
        WHERE id = $3 AND creator_id = $4
        RETURNING id, category, content, active, created_at, updated_at`,
-      [content, active, id, prototypeCreatorId],
+       [content, active, id, creatorId],
     );
-    if (result.rows[0]) await reconcileHumanMemoryConflicts(client);
+    if (result.rows[0]) await reconcileHumanMemoryConflicts(client, creatorId);
     await client.query("COMMIT");
     return result.rows[0] ? formatItem(result.rows[0]) : null;
   } catch (error) {
@@ -181,15 +177,15 @@ export async function updateCreatorCanonItem(id: string, content: string, active
   }
 }
 
-async function reconcileHumanMemoryConflicts(client: PoolClient) {
+async function reconcileHumanMemoryConflicts(client: PoolClient, creatorId: string) {
   const [profile, items] = await Promise.all([
     client.query<{ display_name: string; bio: string }>(
       `SELECT c.display_name, p.bio FROM creators c
-       JOIN creator_profiles p ON p.creator_id = c.id WHERE c.id = $1`, [prototypeCreatorId],
+       JOIN creator_profiles p ON p.creator_id = c.id WHERE c.id = $1`, [creatorId],
     ),
     client.query<{ category: CanonCategory; content: string }>(
       `SELECT category, content FROM creator_canon_items WHERE creator_id = $1 AND active = true`,
-      [prototypeCreatorId],
+      [creatorId],
     ),
   ]);
   const active = (category: CanonCategory) => items.rows.filter((item) => item.category === category).map((item) => item.content);
@@ -202,7 +198,7 @@ async function reconcileHumanMemoryConflicts(client: PoolClient) {
     `SELECT rm.id, rm.content FROM relationship_memories rm
      JOIN relationships r ON r.id = rm.relationship_id
      WHERE r.creator_id = $1 AND rm.review_status = 'clear'`,
-    [prototypeCreatorId],
+    [creatorId],
   );
   for (const memory of memories.rows) {
     if (hasCanonConflict(memory.content, canon)) {

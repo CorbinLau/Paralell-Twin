@@ -31,6 +31,13 @@ const longTermMemory = [
   "Alex responds positively to warm humour.",
 ];
 
+const emptySubscriberProfile = {
+  name: "",
+  preferredName: "",
+  interests: [] as string[],
+  knownContext: [] as string[],
+};
+
 export type RelationshipContext = {
   creatorCanon: ActiveCreatorCanon;
   activePersona: CreatorPersona;
@@ -71,6 +78,8 @@ export function buildRelationshipContext({
   stage = "Familiar",
   humanConfirmedMemories = [],
   creatorCanon,
+  subscriberName,
+  relationshipId,
 }: {
   message: string;
   evaluation: Evaluation;
@@ -78,15 +87,21 @@ export function buildRelationshipContext({
   stage?: RelationshipStage;
   humanConfirmedMemories?: string[];
   creatorCanon: ActiveCreatorCanon;
+  subscriberName: string;
+  relationshipId: string;
 }): RelationshipContext {
+  // Legacy mock context belongs exclusively to the seeded demo relationship.
+  const isDemo = relationshipId === "relationship-emma-alex";
   return {
     creatorCanon,
     activePersona: persona,
-    subscriberProfile,
+    subscriberProfile: isDemo ? subscriberProfile : {
+      ...emptySubscriberProfile, name: subscriberName, preferredName: subscriberName,
+    },
     relationshipState: { stage, trust: 55, warmth: 60, flirtation: 35 },
-    recentContext,
+    recentContext: isDemo ? recentContext : [],
     humanConfirmedMemories,
-    relevantLongTermMemory: relevantMemory(message),
+    relevantLongTermMemory: isDemo ? relevantMemory(message) : [],
     preGate: {
       classification: evaluation.status,
       action: evaluation.action,

@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import { savePendingHumanReplyDraft } from "@/lib/pendingHumanReplies";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
   }
-
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
     return NextResponse.json({ error: "Invalid reply ID." }, { status: 400 });
@@ -23,7 +28,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
 
   try {
-    const reply = await savePendingHumanReplyDraft(id, draftReply);
+    const reply = await savePendingHumanReplyDraft(creatorId, id, draftReply);
     if (!reply) return NextResponse.json({ error: "Pending reply not found." }, { status: 404 });
     return NextResponse.json({ reply }, { headers: { "Cache-Control": "no-store" } });
   } catch {

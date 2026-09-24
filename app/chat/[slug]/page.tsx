@@ -1,42 +1,38 @@
 "use client";
 
 import Nav from "@/components/Nav";
+import { useParams } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = {
   id: string;
   sender: "them" | "me";
   text: string;
+  source?: "human" | "twin";
 };
-
-const initialMessages: Message[] = [
-  { id: "seed-1", sender: "them", text: "You said your interview was today. How did it go?" },
-  { id: "seed-2", sender: "me", text: "Actually really well. I think I got it 😅" },
-  { id: "seed-3", sender: "them", text: "I had a feeling you would. You sounded more ready than you thought." },
-  { id: "seed-4", sender: "me", text: "Wait… is this you or your Twin?" },
-  { id: "seed-5", sender: "them", text: "You know both of us can be here. Do you really want me to spoil the mystery?" },
-];
 
 type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
 type PublicPersona = { key: PersonaKey; name: string; tagline: string };
-const selectionStorageKey = "parallel-twin-selected-persona";
 
-export default function EmmaChatPage() {
+export default function ChatPage() {
+  const params = useParams<{ slug: string }>();
+  const relationshipSlug = params.slug;
+  const selectionStorageKey = `parallel-twin-selected-persona:${relationshipSlug}`;
   const [availablePersonas, setAvailablePersonas] = useState<PublicPersona[]>([]);
   const [selectedPersona, setSelectedPersona] = useState<PersonaKey | null>(null);
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [chatError, setChatError] = useState<string | null>(null);
-  const [creatorName, setCreatorName] = useState("Emma");
+  const [creatorName, setCreatorName] = useState("Creator");
   const messagesRef = useRef<HTMLDivElement>(null);
   const retryRequest = useRef<{ text: string; id: string; personaKey: PersonaKey } | null>(null);
 
   async function refreshMessages() {
     setChatError(null);
     try {
-      const response = await fetch("/api/chat/messages", { cache: "no-store" });
+      const response = await fetch(`/api/chat/messages?relationship=${encodeURIComponent(relationshipSlug)}`, { cache: "no-store" });
       if (!response.ok) throw new Error("Conversation could not be loaded. Please try again.");
       const data = await response.json() as { messages?: Message[]; creatorDisplayName?: string; personas?: PublicPersona[] };
       if (typeof data.creatorDisplayName !== "string" || !data.creatorDisplayName ||
@@ -45,9 +41,10 @@ export default function EmmaChatPage() {
             typeof item.name === "string" && typeof item.tagline === "string") ||
           !Array.isArray(data.messages) || !data.messages.every(
         (item) => typeof item.id === "string" && typeof item.text === "string" &&
-          (item.sender === "me" || item.sender === "them"),
-      )) throw new Error("Conversation could not be loaded. Please try again.");
-      setMessages([...initialMessages, ...data.messages]);
+           (item.sender === "me" || item.sender === "them") &&
+           (item.source === undefined || item.source === "human" || item.source === "twin"),
+       )) throw new Error("Conversation could not be loaded. Please try again.");
+      setMessages(data.messages);
       setCreatorName(data.creatorDisplayName);
       setAvailablePersonas(data.personas);
       const stored = window.sessionStorage.getItem(selectionStorageKey);
@@ -61,7 +58,7 @@ export default function EmmaChatPage() {
     }
   }
 
-  useEffect(() => { void refreshMessages(); }, []);
+  useEffect(() => { void refreshMessages(); }, [relationshipSlug]);
 
   useEffect(() => {
     const container = messagesRef.current;
@@ -91,9 +88,8 @@ export default function EmmaChatPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          mode: "Mystery",
+          relationship: relationshipSlug,
           personaKey: selectedPersona,
-          history: messages,
           requestId,
         }),
       });
@@ -113,7 +109,8 @@ export default function EmmaChatPage() {
       }
       if (!Array.isArray(data.messages) || data.messages.length !== 2 ||
           !data.messages.every((item) => typeof item.id === "string" && typeof item.text === "string" &&
-            (item.sender === "me" || item.sender === "them"))) {
+           (item.sender === "me" || item.sender === "them") &&
+           (item.source === undefined || item.source === "human" || item.source === "twin"))) {
         throw new Error("Could not confirm that your message was saved. Refresh the conversation.");
       }
       const receivedIds = new Set(data.messages.map((item) => item.id));

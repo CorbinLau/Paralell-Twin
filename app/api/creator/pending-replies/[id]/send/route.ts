@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import { sendPendingHumanReply } from "@/lib/pendingHumanReplies";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (process.env.NODE_ENV !== "development") {
-    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    const response = accessErrorResponse(error);
+    if (response) return response;
+    throw error;
   }
   const { id } = await params;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
@@ -19,7 +25,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Reply must be between 1 and 5000 characters." }, { status: 400 });
   }
   try {
-    const result = await sendPendingHumanReply(id, body.reply);
+    const result = await sendPendingHumanReply(creatorId, id, body.reply);
     if (!result) return NextResponse.json({ error: "Already sent or no longer available. Refresh replies." }, { status: 409 });
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch {
