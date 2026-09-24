@@ -71,12 +71,16 @@ export async function POST(request: Request) {
   const context = buildRelationshipContext({ message, evaluation, persona, stage });
 
   if (evaluation.status === "RED") {
-    createPendingHumanReply({
-      message,
-      persona,
-      relationshipStage: stage,
-    });
-    return NextResponse.json({ reply: evaluation.suggestedResponse });
+    try {
+      await createPendingHumanReply(message);
+      return NextResponse.json({ reply: evaluation.suggestedResponse });
+    } catch {
+      console.error("Could not persist the deferred question for the creator.");
+      return NextResponse.json({
+        reply: `${evaluation.suggestedResponse} I couldn't save this for Emma just now. Please try again later.`,
+        handoffSaved: false,
+      });
+    }
   }
 
   const history = sanitizeHistory(body.history);

@@ -5,16 +5,30 @@ import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 
-type PendingReply = { message: string; createdAt: string };
+type PendingReply = {
+  id: string;
+  subscriberName: string;
+  message: string;
+  createdAt: string;
+  status: "pending" | "drafted" | "resolved";
+  draftReply: string | null;
+  draftUpdatedAt: string | null;
+};
+
+type SavedDraft = Pick<PendingReply, "id" | "status" | "draftReply" | "draftUpdatedAt">;
 
 export default function CreatorDashboardPage() {
   const [pending, setPending] = useState<PendingReply[] | null>(null);
   const [pendingError, setPendingError] = useState<string | null>(null);
   const [openReply, setOpenReply] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+  const [draftSaved, setDraftSaved] = useState(false);
 
   const refreshPending = useCallback(async () => {
     setPendingError(null);
+    setPending(null);
     try {
       const response = await fetch("/api/creator/pending-replies", { cache: "no-store" });
       if (!response.ok) {
@@ -24,7 +38,10 @@ export default function CreatorDashboardPage() {
       }
       const data = await response.json() as { replies?: PendingReply[] };
       if (!Array.isArray(data.replies) || !data.replies.every(
-        (item) => typeof item.message === "string" && typeof item.createdAt === "string",
+        (item) => typeof item.id === "string" && typeof item.subscriberName === "string" &&
+          typeof item.message === "string" && typeof item.createdAt === "string" &&
+          (item.status === "pending" || item.status === "drafted") &&
+          (item.draftReply === null || typeof item.draftReply === "string"),
       )) throw new Error("Could not load pending replies. Please try again.");
       setPending(data.replies);
     } catch (error) {
@@ -34,9 +51,37 @@ export default function CreatorDashboardPage() {
 
   useEffect(() => { void refreshPending(); }, [refreshPending]);
 
-  function toggleReply(key: string) {
-    setDraft("");
-    setOpenReply((current) => current === key ? null : key);
+  function toggleReply(item: PendingReply) {
+    setDraft(item.draftReply ?? "");
+    setDraftError(null);
+    setDraftSaved(false);
+    setOpenReply((current) => current === item.id ? null : item.id);
+  }
+
+  async function saveDraft(item: PendingReply) {
+    setSavingDraft(true);
+    setDraftError(null);
+    setDraftSaved(false);
+    try {
+      const response = await fetch(`/api/creator/pending-replies/${item.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draftReply: draft }),
+      });
+      if (!response.ok) throw new Error("Draft could not be saved. Please try again.");
+      const data = await response.json() as { reply?: SavedDraft };
+      if (!data.reply || data.reply.id !== item.id || data.reply.status !== "drafted" ||
+          typeof data.reply.draftReply !== "string" || typeof data.reply.draftUpdatedAt !== "string") {
+        throw new Error("Could not confirm that the draft was saved.");
+      }
+      setPending((current) => current?.map((reply) => reply.id === item.id ? { ...reply, ...data.reply } : reply) ?? null);
+      setDraft(data.reply.draftReply);
+      setDraftSaved(true);
+    } catch (error) {
+      setDraftError(error instanceof Error ? error.message : "Draft could not be saved.");
+    } finally {
+      setSavingDraft(false);
+    }
   }
 
   return (
@@ -57,6 +102,7 @@ export default function CreatorDashboardPage() {
           <Link href="/chat/emma">Emma’s space <span>↗</span></Link>
           <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
         </nav>
+        <p className="creatorSafetyNote">Prototype only · No creator sign-in yet. Use test information, not real subscriber details.</p>
 
         <section className="creatorSummary" aria-label="At a glance">
           <div className="creatorSummaryCard">
@@ -67,7 +113,7 @@ export default function CreatorDashboardPage() {
           <div className="creatorSummaryCard creatorSummaryPriority">
             <span>Pending for you</span>
             <strong>{pendingError ? "Unavailable" : pending === null ? "Checking…" : pending.length}</strong>
-            <p>{pendingError ? "Live queue could not be shown." : "Questions waiting for you in this session."}</p>
+            <p>{pendingError ? "Live queue could not be shown." : "Questions waiting in your creator inbox."}</p>
           </div>
           <div className="creatorSummaryCard">
             <span>Recent relationship activity</span>
@@ -88,41 +134,53 @@ export default function CreatorDashboardPage() {
           {pendingError && <p className="creatorEmpty" role="alert">{pendingError}</p>}
           {!pendingError && pending === null && <p className="creatorEmpty" role="status">Checking for questions waiting for you…</p>}
           {!pendingError && pending?.length === 0 && (
-            <p className="creatorEmpty">Nothing needs your answer right now. New questions will appear here while this prototype is running.</p>
+            <p className="creatorEmpty">Nothing needs your answer right now. New questions will appear here when they are deferred to you.</p>
           )}
           {!pendingError && pending && pending.length > 0 && (
             <div className="creatorPendingList">
-              {[...pending].reverse().map((item, index) => {
-                const key = `${item.createdAt}-${index}`;
-                const isOpen = openReply === key;
+              {pending.map((item) => {
+                const isOpen = openReply === item.id;
                 return (
-                  <article className="creatorPendingItem" key={key}>
+                  <article className="creatorPendingItem" key={item.id}>
                     <div className="creatorPendingMeta">
-                      <span className="creatorPendingAvatar" aria-hidden="true">?</span>
-                      <div><strong>Subscriber</strong><small>Name not recorded in this prototype</small></div>
+                      <span className="creatorPendingAvatar" aria-hidden="true">{item.subscriberName.charAt(0)}</span>
+                      <div><strong>{item.subscriberName}</strong><small>{item.status === "drafted" ? "Saved draft · not sent" : "Needs your answer"}</small></div>
                       <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
                     </div>
                     <blockquote>“{item.message}”</blockquote>
-                    <p><strong>Needs your answer.</strong> The Twin kept the conversation open without answering this for you.</p>
+                    <p><strong>{item.status === "drafted" ? "Your draft is waiting." : "Needs your answer."}</strong> The Twin kept the conversation open without answering this for you.</p>
                     <button
                       type="button"
                       className="creatorReplyButton"
                       aria-expanded={isOpen}
-                      aria-controls={`reply-draft-${index}`}
-                      onClick={() => toggleReply(key)}
+                      aria-controls={`reply-draft-${item.id}`}
+                      onClick={() => toggleReply(item)}
+                      disabled={savingDraft}
                     >
-                      {isOpen ? "Close draft" : "Reply as Emma"} <span aria-hidden="true">↗</span>
+                      {isOpen ? "Close draft" : item.status === "drafted" ? "Continue draft" : "Reply as Emma"} <span aria-hidden="true">↗</span>
                     </button>
                     {isOpen && (
-                      <div className="creatorReplyDraft" id={`reply-draft-${index}`}>
-                        <label htmlFor={`reply-text-${index}`}>Your reply to this question</label>
+                      <div className="creatorReplyDraft" id={`reply-draft-${item.id}`}>
+                        <label htmlFor={`reply-text-${item.id}`}>Your reply to {item.subscriberName}</label>
                         <textarea
-                          id={`reply-text-${index}`}
+                          id={`reply-text-${item.id}`}
                           value={draft}
-                          onChange={(event) => setDraft(event.target.value)}
+                          onChange={(event) => { setDraft(event.target.value); setDraftSaved(false); }}
                           placeholder="Write what you’d like to say…"
+                          maxLength={5000}
+                          disabled={savingDraft}
                         />
-                        <p>Draft only. Nothing here is saved or sent to the subscriber.</p>
+                        <div className="creatorDraftActions">
+                          <button
+                            type="button"
+                            className="creatorReplyButton"
+                            onClick={() => void saveDraft(item)}
+                            disabled={savingDraft || !draft.trim() || draft.trim() === item.draftReply}
+                          >{savingDraft ? "Saving…" : "Save draft"}</button>
+                          <span>{draftSaved ? "Saved. Not sent." : item.status === "drafted" && draft === item.draftReply ? "Saved draft · not sent" : item.status === "drafted" ? "Unsaved changes · not sent" : "Draft only · not sent"}</span>
+                        </div>
+                        {draftError && <p role="alert">{draftError}</p>}
+                        {item.draftUpdatedAt && <p>Last saved <time dateTime={item.draftUpdatedAt}>{new Date(item.draftUpdatedAt).toLocaleString()}</time>.</p>}
                       </div>
                     )}
                   </article>

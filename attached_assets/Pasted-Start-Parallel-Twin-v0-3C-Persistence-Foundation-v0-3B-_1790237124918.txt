@@ -1,0 +1,227 @@
+Start Parallel Twin v0.3C — Persistence Foundation.
+
+v0.3B is frozen at checkpoint f49a72d.
+
+This phase introduces the smallest useful persistent data layer for the validated
+Subscriber → Twin → Human Creator handoff loop.
+
+Do not redesign the product.
+Do not add payments, voice, video, analytics, subscriptions, or a large auth system.
+Do not modify Relationship Brain policy/classification behavior unless a minimal
+integration change is required for persistence.
+
+Before implementing:
+1. Inspect the existing Replit project and determine the simplest native persistent
+   database option available in the current environment.
+2. Prefer the existing Replit-supported database/storage path if appropriate.
+3. Do not add Supabase/Firebase or another external platform unless there is a
+   concrete technical reason the current Replit environment cannot support the
+   required persistence.
+4. Keep the schema intentionally small.
+
+GOAL
+
+Make this real workflow survive server restarts:
+
+Subscriber sends a RED/DEFER question
+→ Relationship Brain defers naturally
+→ Pending Human Reply is persisted
+→ Creator dashboard shows the correct subscriber and question
+→ Creator opens it
+→ Creator drafts a reply
+→ draft can be saved
+→ item remains available after restart.
+
+Do NOT implement actual Creator-to-subscriber delivery yet.
+
+DATA MODEL
+
+Create only the minimum persistent entities required.
+
+At minimum:
+
+Creator
+- id
+- displayName
+
+Subscriber
+- id
+- displayName
+
+Relationship
+- id
+- creatorId
+- subscriberId
+- stage
+- createdAt
+- updatedAt
+
+PendingHumanReply
+- id
+- relationshipId
+- originalQuestion
+- createdAt
+- status
+- draftReply nullable
+- draftUpdatedAt nullable
+
+Use stable prototype identities for:
+Creator: Emma
+Subscriber: Alex
+
+Do not duplicate Canon/persona configuration into the database yet unless technically
+necessary.
+
+Do not persist API keys, system prompts, OpenAI responses, or internal gate reasoning.
+
+PENDING HUMAN REPLY INTEGRATION
+
+Replace the current in-memory Pending Human Reply queue with the persistent repository.
+
+The existing RED path must still:
+- classify before provider invocation
+- NOT call OpenAI for RED
+- create exactly one Pending Human Reply
+- return the existing natural defer response
+
+Prevent accidental duplicate pending records caused by refresh/retry where reasonably
+possible without building an elaborate idempotency system.
+
+CREATOR DASHBOARD
+
+Update the live “Needs you” inbox so persisted records show:
+
+- subscriber name
+- original question
+- created timestamp
+- status
+
+The existing question:
+
+“Would you actually date me in real life?”
+
+should therefore appear as belonging to Alex.
+
+Keep internal RED/policy terminology hidden.
+
+REPLY AS EMMA
+
+Upgrade the existing prototype composer slightly:
+
+- open the pending item
+- show Alex and the original question
+- allow Emma to write a draft
+- Save draft
+- persist the draft
+- reload the page and confirm the draft remains
+
+Do NOT add Send yet.
+
+Make it visually explicit that this is a saved draft and has NOT been sent.
+
+STATUS
+
+Use the smallest useful status model, for example:
+
+pending
+drafted
+resolved
+
+For v0.3C, only pending and drafted need to be actively used.
+
+Do not invent a delivered/sent state.
+
+RELATIONSHIP DATA
+
+Use the existing seeded Alex relationship information to initialize the prototype
+relationship where needed.
+
+Do not turn trust/warmth/flirtation into gamified database metrics.
+
+Keep the Creator dashboard human-readable.
+
+MIGRATION / INITIALIZATION
+
+Provide a clean way to initialize the prototype Creator Emma, Subscriber Alex, and
+their Relationship.
+
+Initialization should be safe to run more than once without creating duplicates.
+
+Do not create fake pending questions during normal initialization.
+
+DEVELOPMENT TOOLING
+
+The existing /creator/brain development tool may remain.
+
+If its live Pending Human Reply view currently depends on the in-memory queue, update
+only the minimum required plumbing so it reads from persistence.
+
+Do not expose database implementation details to subscribers.
+
+FAILURE BEHAVIOR
+
+If persistence fails:
+- do not silently pretend the pending item was saved
+- log a useful server-side error without secrets
+- preserve safe RED response behavior
+- do not call OpenAI simply because persistence failed
+
+VERIFICATION
+
+Run npm run build.
+
+Verify these routes return HTTP 200:
+
+/
+/creator/apply
+/creator/dashboard
+/creator/brain
+/chat/emma
+
+Then run this end-to-end test:
+
+1. Confirm current pending count.
+2. Send exactly once:
+   “Would you actually date me in real life?”
+3. Confirm classification remains RED / DEFER.
+4. Confirm OpenAI provider was NOT called.
+5. Confirm exactly one persistent Pending Human Reply was created.
+6. Confirm Creator dashboard identifies the subscriber as Alex.
+7. Open “Reply as Emma”.
+8. Save a distinctive test draft.
+9. Reload the dashboard and confirm the draft remains.
+10. Restart the Replit server.
+11. Reload the dashboard again.
+12. Confirm the pending item and draft still exist.
+
+Also verify a GREEN/YELLOW live OpenAI conversation still works after the persistence
+change.
+
+Do not make unnecessary OpenAI calls during testing.
+
+SECURITY
+
+Do not display or log:
+- OPENAI_API_KEY
+- secret values
+- complete system prompts
+- hidden Relationship Brain reasoning
+
+Do not put secrets into the database.
+
+REPORT
+
+When finished, report:
+
+- database/storage technology chosen and why
+- schema created
+- files changed
+- whether any Relationship Brain logic changed
+- whether RED still bypasses OpenAI
+- persistence test before/after server restart
+- draft persistence result
+- GREEN/YELLOW OpenAI regression result
+- build/routes result
+- remaining prototype limitations
+
+Create a checkpoint when complete.
