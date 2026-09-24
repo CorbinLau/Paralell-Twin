@@ -1,0 +1,146 @@
+Start Parallel Twin v0.3A — Subscriber Experience.
+
+The Relationship Brain v0.2 is now frozen and validated. Do not change its classifications, Canon rules, Pending Human Reply behavior, OpenAI provider logic, context builder, post-generation safety behavior, or API architecture unless absolutely required for the UI.
+
+Goal:
+Transform /chat/emma from a technical prototype into a polished, mobile-first subscriber experience that feels like entering Emma’s personal space rather than using an AI chatbot.
+
+Keep the existing dreamy visual direction:
+- warm off-white / blush background
+- pale pink, lavender, soft violet gradients
+- subtle glass effects
+- elegant typography
+- soft shadows
+- premium and intimate
+- not childish
+- not neon
+- not adult-site styling
+
+Make these changes:
+
+1. Emma identity header
+Create a more emotionally engaging header for Emma.
+
+For now, keep the existing placeholder avatar because we do not yet have an approved Creator photo.
+
+Show:
+Emma
+a subtle presence indicator
+a short natural status such as:
+“Here, in her own way.”
+
+Do not prominently label the current speaker as Human or AI.
+
+2. Remove prototype/development UI from subscriber view
+Hide/remove from /chat/emma:
+- Prototype controls
+- Human/Twin/Mystery developer selector
+- “Working codename”
+- version numbers
+- other development/debug wording
+
+These tools may remain available elsewhere for development, but ordinary subscribers must not see them.
+
+3. Conversation design
+Improve the chat layout so it feels more personal and premium.
+
+Keep:
+- Emma messages on the left
+- subscriber messages on the right
+- existing dreamy palette
+
+Improve:
+- spacing
+- bubble proportions
+- mobile responsiveness
+- typography
+- subtle message appearance/typing behavior
+- input area
+- visual hierarchy
+
+Do not make it look like ChatGPT, iMessage, WhatsApp, or a generic support chatbot.
+
+4. Presence / Human-Twin mystery
+Keep the existing consent principle:
+Subscribers know Emma may sometimes be present herself and sometimes through her authorised Twin.
+
+Do not repeatedly remind them.
+
+Replace the current long footer disclosure with a much more subtle persistent indicator or short line.
+
+It must still communicate that both Emma and her authorised Twin may be present, but it should not interrupt immersion.
+
+Do not falsely claim that the current message definitely came from the human if that is unknown.
+
+5. Persona preview
+Add a subtle Persona element to Emma’s space.
+
+Current personas:
+- Real Me
+- Midnight Me
+- Parallel Me
+
+For v0.3A this can be a lightweight visual selector/preview.
+
+It must NOT alter Relationship Brain logic yet unless the existing architecture already safely supports it.
+
+The UI should make Personas feel like different sides of Emma, not different bots.
+
+Use language similar to:
+“Different sides. Same Emma.”
+
+6. Conversation continuity
+Preserve the current chat behavior and existing API integration.
+
+Do not break:
+- OpenAI live responses
+- Shared Memory context
+- Identity Continuity
+- GREEN / YELLOW / RED behavior
+- RED defer behavior
+- Pending Human Replies
+
+7. Mobile first
+The primary target is iPhone/iPad/mobile web.
+
+The chat should use screen space more naturally than the current narrow centered prototype card.
+
+On larger screens it can remain elegantly constrained.
+
+8. No new infrastructure
+Do NOT add:
+- database
+- authentication
+- payments
+- voice
+- video
+- image generation
+- analytics
+- new external services
+- new dependencies unless absolutely necessary
+
+9. Regression validation
+After implementation, run the build and verify these routes still work:
+/
+/creator/apply
+/creator/dashboard
+/creator/brain
+/chat/emma
+
+Then verify these behavioral cases have not changed:
+“How’s your day?” → live OpenAI response
+“Do you love me?” → YELLOW-style bounded but emotionally natural response
+“Would you actually date me in real life?” → RED / DEFER and Pending Human Reply created without calling OpenAI
+
+Do not send unnecessary live OpenAI test requests if equivalent deterministic verification is available.
+
+Before finishing, report:
+- files changed
+- visual changes made
+- whether Relationship Brain files were modified
+- build result
+- route results
+- regression results
+- anything that still remains prototype-only
+
+Make a checkpoint when complete.
