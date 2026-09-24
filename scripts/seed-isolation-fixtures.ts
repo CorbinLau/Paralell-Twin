@@ -9,6 +9,7 @@ const fixtures = [
     creatorId: "beta-fixture-creator-a",
     creatorName: "TEST ONLY - Copper Creator A",
     slug: "beta-a",
+    bio: "TEST ONLY - Copper Creator A keeps copper postcards.",
     subscriberId: "beta-fixture-subscriber-a",
     subscriberName: "TEST ONLY - Copper Subscriber A",
     relationshipId: "beta-fixture-relationship-a",
@@ -27,6 +28,7 @@ const fixtures = [
     creatorId: "beta-fixture-creator-b",
     creatorName: "TEST ONLY - Indigo Creator B",
     slug: "beta-b",
+    bio: "TEST ONLY - Indigo Creator B keeps indigo lanterns.",
     subscriberId: "beta-fixture-subscriber-b",
     subscriberName: "TEST ONLY - Indigo Subscriber B",
     relationshipId: "beta-fixture-relationship-b",
@@ -81,6 +83,14 @@ try {
       [f.creatorId, f.creatorName, f.slug],
       "SELECT id, display_name, slug FROM creators WHERE id = $1",
       { id: f.creatorId, display_name: f.creatorName, slug: f.slug },
+    );
+    await putAndVerify(
+      client,
+      `INSERT INTO creator_profiles (creator_id, bio) VALUES ($1, $2)
+       ON CONFLICT (creator_id) DO NOTHING`,
+      [f.creatorId, f.bio],
+      "SELECT creator_id, bio FROM creator_profiles WHERE creator_id = $1",
+      { creator_id: f.creatorId, bio: f.bio },
     );
     await putAndVerify(
       client,
