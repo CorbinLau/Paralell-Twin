@@ -1,0 +1,153 @@
+Start Parallel Twin v0.3B — Creator Experience.
+
+v0.3A is frozen at checkpoint db2db30.
+Do not modify the subscriber chat experience unless absolutely necessary.
+Do not modify Relationship Brain classifications, Canon rules, OpenAI provider logic, context builder, post-generation consistency behavior, or RED defer behavior.
+
+Goal:
+Turn /creator/dashboard into the first useful Creator command center.
+
+The Creator should be able to return after being away and quickly understand:
+- what happened while the Twin was present
+- which subscriber relationships need attention
+- which questions require the Creator personally
+- where to continue the relationship
+
+This is still a prototype. Do not add a database, auth, payments, voice, video, analytics, or new external services.
+
+1. Creator dashboard
+
+Redesign /creator/dashboard around Emma.
+
+Use the same premium dreamy visual language as the subscriber experience, but make the Creator side slightly more operational and information-dense.
+
+The first screen should communicate:
+“While you were away”
+
+Show prototype summary cards such as:
+- Conversations continued
+- Pending for you
+- Recent relationship activity
+
+Avoid generic SaaS analytics styling.
+This should feel like a personal relationship inbox, not a business dashboard.
+
+2. Needs you
+
+Make Pending Human Replies the most important actionable area.
+
+Use the existing in-memory Pending Human Reply source.
+
+For each pending item show:
+- subscriber name if known
+- original subscriber question
+- timestamp
+- why it needs the Creator, expressed in natural product language rather than internal RED/policy terminology
+
+Example:
+Alex
+“Would you actually date me in real life?”
+Needs your answer
+The Twin kept the conversation open without answering this for you.
+
+Do not expose:
+- RED / YELLOW / GREEN labels
+- system prompts
+- Canon internals
+- safety rules
+- API details
+
+3. Relationship snapshot
+
+Add a prototype relationship card for Alex using the existing seeded relationship data.
+
+Show useful human-readable information such as:
+- relationship stage: Familiar
+- recent context: job interview went well
+- interests: travel, photography, music
+- a concise “where things are” summary
+
+Trust/warmth/flirtation numbers may exist internally but do not make the Creator experience feel like a game or CRM scorecard.
+
+4. Twin activity
+
+Add a small section showing recent Twin activity in human terms.
+
+Examples:
+- Continued conversation about Alex’s interview
+- Kept Emma’s nightclub preference consistent
+- Deferred a real-life dating question for Emma
+
+This can use prototype/seeded data where necessary.
+
+Do not fabricate persistent historical data that the current architecture does not actually store. Clearly keep seeded/demo activity separate from live Pending Human Replies.
+
+5. Take over / Reply
+
+For v0.3B, add a clear prototype action on a Pending Human Reply such as:
+“Reply as Emma”
+
+It does not need full message delivery yet.
+
+The action may open a lightweight reply composer or prototype panel containing the subscriber’s original question.
+
+Do not pretend the reply has been delivered if no delivery mechanism exists.
+
+The purpose is to demonstrate the human handoff workflow.
+
+6. Relationship Brain
+
+Keep /creator/brain available as a development/internal tool.
+
+Do not make ordinary Creator users interact with gate classifications or technical evaluator terminology from the main dashboard.
+
+7. Navigation
+
+Create a simple coherent Creator navigation between:
+- Dashboard
+- Relationship Brain / internal prototype tool where appropriate
+- Subscriber preview / Emma space
+
+Do not build a large navigation system.
+
+8. Preserve v0.3A
+
+/chat/emma must retain:
+- current dreamy design
+- “Here, when I can be.”
+- Persona previews
+- subtle Human/Twin disclosure
+- live OpenAI behavior
+- Shared Memory
+- Identity Continuity
+- GREEN/YELLOW/RED behavior
+- Pending Human Reply creation
+
+9. Verification
+
+Run npm run build.
+
+Verify:
+/ 
+/creator/apply
+/creator/dashboard
+/creator/brain
+/chat/emma
+
+all return HTTP 200.
+
+Then verify the existing Pending Human Reply can appear on the Creator dashboard.
+
+If the server restart clears the in-memory queue, create one through the existing RED test flow and confirm it appears.
+
+Do not make unnecessary live OpenAI calls for RED testing.
+
+Report:
+- files changed
+- dashboard sections created
+- whether any Relationship Brain/API files changed
+- whether live Pending Human Replies appear
+- what remains prototype-only
+- build and route results
+
+Create a checkpoint when complete.
