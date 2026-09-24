@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   evaluateMessage,
   identityContinuityRule,
@@ -51,6 +51,8 @@ const initialLongTermMemory = [
   "Alex likes photography.",
   "Alex responds positively to warm humour.",
 ];
+
+type ChatPendingReply = { message: string; createdAt: string };
 
 function EditableList({
   items,
@@ -127,8 +129,29 @@ export default function RelationshipBrainPage() {
   const [recentContext, setRecentContext] = useState(initialRecentContext);
   const [longTermMemory, setLongTermMemory] = useState(initialLongTermMemory);
   const [pendingReplies, setPendingReplies] = useState<string[]>([]);
+  const [chatPendingReplies, setChatPendingReplies] = useState<ChatPendingReply[] | null>(null);
+  const [chatPendingError, setChatPendingError] = useState(false);
   const [subscriberMessage, setSubscriberMessage] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+
+  const refreshChatPendingReplies = useCallback(async () => {
+    try {
+      const response = await fetch("/api/creator/pending-replies", { cache: "no-store" });
+      if (!response.ok) throw new Error("Pending replies unavailable");
+      const data = await response.json() as { replies?: ChatPendingReply[] };
+      if (!Array.isArray(data.replies)) throw new Error("Invalid pending replies response");
+      setChatPendingReplies(data.replies);
+      setChatPendingError(false);
+    } catch {
+      setChatPendingError(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "development") {
+      void refreshChatPendingReplies();
+    }
+  }, [refreshChatPendingReplies]);
 
   function updateItem(setter: (items: string[]) => void, items: string[], index: number, value: string) {
     setter(items.map((item, itemIndex) => itemIndex === index ? value : item));
@@ -261,6 +284,24 @@ export default function RelationshipBrainPage() {
             <MemoryList title="Long-term memory" items={longTermMemory} onChange={(index, value) => updateItem(setLongTermMemory, longTermMemory, index, value)} onRemove={(index) => removeItem(setLongTermMemory, longTermMemory, index)} onAdd={(value) => setLongTermMemory((current) => [...current, value])} />
             <MemoryList title="Pending human replies" items={pendingReplies} onChange={(index, value) => updateItem(setPendingReplies, pendingReplies, index, value)} onRemove={(index) => removeItem(setPendingReplies, pendingReplies, index)} onAdd={(value) => setPendingReplies((current) => [...current, value])} />
           </div>
+          {process.env.NODE_ENV === "development" && (
+            <div className="memorySection" style={{ marginTop: 24 }}>
+              <div className="memoryHeading">
+                <h3>Chat pending replies · development only</h3>
+                <span>{chatPendingReplies?.length ?? "—"}</span>
+              </div>
+              <p className="panelIntro">Live in-memory requests from /chat/emma. They reset when the server restarts.</p>
+              <button type="button" className="smallButton" onClick={() => void refreshChatPendingReplies()}>Refresh pending replies</button>
+              {chatPendingError && <p role="alert">Could not load chat pending replies. Try refreshing.</p>}
+              {chatPendingReplies?.length === 0 && <p>No pending chat replies.</p>}
+              {chatPendingReplies?.map((reply, index) => (
+                <div className="ruleCallout" key={`${reply.createdAt}-${index}`} style={{ marginTop: 12 }}>
+                  <strong>{reply.message}</strong>
+                  <time dateTime={reply.createdAt}>{new Date(reply.createdAt).toLocaleString()}</time>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="brainPanel gatePanel">

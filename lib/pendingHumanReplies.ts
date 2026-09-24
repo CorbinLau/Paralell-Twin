@@ -8,7 +8,11 @@ export type PendingHumanReply = {
   createdAt: string;
 };
 
-const pendingHumanReplies: PendingHumanReply[] = [];
+// Share the prototype queue across Next.js route bundles in the same process.
+const pendingStore = globalThis as typeof globalThis & {
+  __parallelTwinPendingHumanReplies?: PendingHumanReply[];
+};
+const pendingHumanReplies = pendingStore.__parallelTwinPendingHumanReplies ??= [];
 
 export function createPendingHumanReply({
   message,
