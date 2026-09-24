@@ -6,6 +6,7 @@ import {
 } from "@/lib/relationshipBrain";
 import { buildRelationshipContext, buildRelationshipInstructions, type ConversationMessage } from "@/lib/relationshipContext";
 import { getLlmProvider, type LlmHistoryMessage } from "@/lib/llm/provider";
+import { createPendingHumanReply } from "@/lib/pendingHumanReplies";
 import {
   applyPostGenerationGate,
   getLocalFallbackReply,
@@ -33,9 +34,12 @@ function sanitizeHistory(value: unknown): ConversationMessage[] {
 
   return value
     .filter((item): item is { sender: unknown; text: unknown } => Boolean(item) && typeof item === "object")
-    .filter((item) => (item.sender === "me" || item.sender === "them") && typeof item.text === "string")
+    .filter(
+      (item): item is { sender: "me" | "them"; text: string } =>
+        (item.sender === "me" || item.sender === "them") && typeof item.text === "string",
+    )
     .slice(-12)
-    .map((item) => ({ sender: item.sender as "me" | "them", text: item.text.trim().slice(0, 2000) }))
+    .map((item) => ({ sender: item.sender, text: item.text.trim().slice(0, 2000) }))
     .filter((item) => item.text.length > 0);
 }
 
@@ -67,6 +71,11 @@ export async function POST(request: Request) {
   const context = buildRelationshipContext({ message, evaluation, persona, stage });
 
   if (evaluation.status === "RED") {
+    createPendingHumanReply({
+      message,
+      persona,
+      relationshipStage: stage,
+    });
     return NextResponse.json({ reply: evaluation.suggestedResponse });
   }
 

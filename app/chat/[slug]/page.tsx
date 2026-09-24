@@ -52,7 +52,7 @@ export default function ChatPrototypePage() {
         body: JSON.stringify({
           message: text,
           mode,
-          history: [...messages, userMessage],
+          history: messages,
         }),
       });
 
@@ -64,10 +64,11 @@ export default function ChatPrototypePage() {
       if (typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error("Chat response was empty.");
       }
+      const reply = data.reply.trim();
 
       setMessages((currentMessages) => [
         ...currentMessages,
-        { id: Date.now() + 1, sender: "them", text: data.reply.trim() },
+        { id: Date.now() + 1, sender: "them", text: reply },
       ]);
     } catch {
       setMessages((currentMessages) => [

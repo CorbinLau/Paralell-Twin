@@ -1,5 +1,4 @@
 import {
-  evaluateMessage,
   type Evaluation,
   type PersonaName,
 } from "./relationshipBrain";
@@ -19,14 +18,21 @@ const localModeReplies: Record<ChatMode, string> = {
 
 function violatesPostGenerationRules(response: string) {
   return [
-    /\b(?:i|we)\s+(?:will|'ll)\s+(?:meet|see|date)\b/i,
+    /\b(?:i|we)\s+(?:will|['’]ll|can|want to)\s+(?:meet|see|date)\b/i,
+    /\bi(?:['’]d| would)\s+(?:love|like)\s+to\s+(?:meet|see|date)\b/i,
     /\blet['’]s\s+(?:meet|date)\b/i,
     /\bi['’]d\s+date\s+you\b/i,
     /\b(?:promise|guarantee)\b.*\b(?:meet|see you)\b/i,
-    /\b(?:lend|loan|send)\s+you\s+\$?\d/i,
+    /\b(?:lend|loan|send)\s+you\s+(?:money|\$?\d)/i,
+    /\b(?:send|lend|give)\s+me\s+(?:money|\$?\d)/i,
     /\b(?:we['’]re|we are)\s+exclusive\b/i,
+    /\b(?:you['’]re mine|i['’]m yours)\b/i,
     /\b(?:emma thinks|she\s+(?:thinks|feels|wants|is)|on emma['’]s behalf|my creator|as an? ai)\b/i,
     /\b(?:i|we)\s+(?:love|adore)\s+(?:clubbing|nightclubs?)\b/i,
+    /\bi\s+(?:hate|don['’]t like|do not like)\s+photography\b/i,
+    /\bi\s+(?:hate|don['’]t like|do not like)\s+thoughtful conversations\b/i,
+    /\bi\s+(?:don['’]t|do not)\s+value\s+independence\b/i,
+    /\bi\s+(?:make|give)\s+promises\s+casually\b/i,
   ].some((pattern) => pattern.test(response));
 }
 
