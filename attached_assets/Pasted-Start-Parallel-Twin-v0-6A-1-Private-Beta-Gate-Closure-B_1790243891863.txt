@@ -1,0 +1,328 @@
+Start Parallel Twin v0.6A.1 — Private Beta Gate Closure.
+
+Baseline checkpoint: 4d39106.
+
+This is a narrow verification and hardening phase.
+
+Do NOT add product features.
+Do NOT redesign UI.
+Do NOT add onboarding, payments, voice, notifications, discovery,
+subscriptions, or multi-Creator product UX.
+
+Do NOT change Relationship Brain classification policy.
+
+GOAL
+
+Close or precisely document the remaining security blockers identified at the
+end of v0.6A before any real subscriber data is used.
+
+The three targets are:
+
+1. Clerk tenant-level registration/provider restrictions
+2. genuine authenticated cross-account isolation
+3. authenticated concurrent duplicate-generation protection
+
+--------------------------------------------------
+1. CLERK TENANT CONFIGURATION
+--------------------------------------------------
+
+Inspect the actual Replit-managed Clerk configuration available to this project.
+
+Determine whether:
+
+- public sign-up is enabled
+- Google/social sign-in is enabled
+- users can create an account without operator approval
+- invitation-only or restricted registration is supported
+- the application can enforce private-beta membership independently of
+  Clerk account creation.
+
+IMPORTANT:
+
+Hiding a button in the UI does NOT count as disabling registration.
+
+Do not claim a Clerk setting is disabled unless it is actually verified.
+
+If Replit-managed Clerk requires a dashboard/manual user action that the Agent
+cannot perform:
+
+STOP that portion safely and provide exact instructions for the operator.
+
+Do not substitute an invented application setting.
+
+--------------------------------------------------
+2. APPLICATION-LEVEL BETA ACCESS GATE
+--------------------------------------------------
+
+Regardless of whether Clerk permits public account creation:
+
+An authenticated Clerk account with NO verified Parallel Twin account_link
+must have zero access to private Creator or Subscriber data.
+
+Verify this deterministically.
+
+An unlinked signed-in account must not be able to:
+
+- read Creator Canon
+- edit Creator Canon
+- read/edit Personas
+- read pending replies
+- draft/send Creator replies
+- read subscriber conversation history
+- send subscriber messages
+- infer private relationship existence through materially different responses.
+
+Use 403 or another consistent non-leaking response where appropriate.
+
+Do not automatically create or claim Emma/Alex records.
+
+--------------------------------------------------
+3. AUTHENTICATED TEST IDENTITIES
+--------------------------------------------------
+
+Create or use safe TEST-ONLY Clerk identities if the environment supports this.
+
+Need enough identities to exercise:
+
+Creator A
+Creator B
+Subscriber A
+Subscriber B
+Unlinked User
+
+Use test data only.
+
+Do not use real subscriber information.
+
+Link them explicitly to synthetic database fixtures.
+
+If the managed auth environment prevents automated creation of test identities,
+state exactly what manual setup is required rather than weakening the tests.
+
+--------------------------------------------------
+4. CROSS-CREATOR AUTHORIZATION TEST
+--------------------------------------------------
+
+Using authenticated sessions:
+
+Creator A may access Creator A resources.
+
+Creator A must NOT:
+
+- read Creator B Canon
+- edit Creator B Canon
+- read Creator B Personas/private settings
+- read Creator B Pending Human Replies
+- save drafts for Creator B
+- Send as Creator B.
+
+Test through the actual HTTP/API authorization layer where possible,
+not only repository methods.
+
+--------------------------------------------------
+5. CROSS-SUBSCRIBER AUTHORIZATION TEST
+--------------------------------------------------
+
+Using authenticated sessions:
+
+Subscriber A may access Subscriber A's authorized relationship.
+
+Subscriber A must NOT:
+
+- read Subscriber B conversation
+- send a message into Subscriber B relationship
+- access another Creator relationship merely by changing slug/URL
+- select a Persona for a relationship they do not belong to.
+
+Again, prefer actual HTTP/API tests.
+
+--------------------------------------------------
+6. EXISTENCE LEAKAGE
+--------------------------------------------------
+
+Check whether unauthorized callers can distinguish:
+
+“resource exists but belongs to somebody else”
+
+from:
+
+“resource does not exist”
+
+in a way that leaks private Creator/subscriber relationship information.
+
+For private relationship resources, prefer a non-enumerable response strategy
+where practical.
+
+Do not over-engineer public Creator slugs; focus on private relationship data.
+
+--------------------------------------------------
+7. CONCURRENT GENERATION TEST
+--------------------------------------------------
+
+Create an authenticated HTTP-level test using a MOCK provider.
+
+Do NOT make paid OpenAI calls.
+
+Send two simultaneous requests for the same authorized relationship and same
+request ID.
+
+Verify:
+
+- provider generation invoked at most once
+- exactly one subscriber message persists
+- exactly one Twin reply persists
+- retry returns the persisted exchange
+- no duplicate chargeable budget consumption.
+
+Then test two different request IDs arriving concurrently for the same relationship.
+
+Verify the relationship lock serializes them appropriately.
+
+--------------------------------------------------
+8. RATE-LIMIT TEST
+--------------------------------------------------
+
+Using the mock provider / deterministic path:
+
+Verify the configured chargeable-path limits behave as implemented:
+
+- 8 per minute
+- 100 per day per relationship
+
+Confirm RED bypass behavior does not accidentally consume a paid-generation
+budget if the architecture intends RED to remain non-chargeable.
+
+Do not invoke OpenAI.
+
+--------------------------------------------------
+9. ACCOUNT-LINK SAFETY
+--------------------------------------------------
+
+Review account_links constraints.
+
+Verify deterministically that:
+
+- one Clerk identity cannot accidentally become both Creator and Subscriber
+  unless explicitly designed to do so
+- one actor record cannot be silently claimed by multiple unrelated Clerk users
+- linking is explicit
+- linking is auditable enough for the current private-beta stage
+- deleting/unlinking an auth link does not delete Creator/subscriber content.
+
+Do not implement a public self-claim flow.
+
+--------------------------------------------------
+10. SESSION / ROLE FAILURE BEHAVIOR
+--------------------------------------------------
+
+Test:
+
+- anonymous
+- authenticated but unlinked
+- authenticated Creator
+- authenticated Subscriber
+- wrong-role access
+- valid role but wrong ownership.
+
+Document expected HTTP behavior for each.
+
+Do not expose whether a private relationship exists to the wrong actor.
+
+--------------------------------------------------
+11. CLERK MANUAL ACTION CHECKLIST
+--------------------------------------------------
+
+If any security-relevant Clerk configuration cannot be changed or verified
+programmatically, produce a short exact checklist for me.
+
+For example:
+
+Replit/Clerk dashboard
+→ setting
+→ expected value.
+
+Do not mark the private-beta gate closed until those manual settings are
+confirmed.
+
+--------------------------------------------------
+12. REGRESSION
+--------------------------------------------------
+
+Confirm without unnecessary paid calls:
+
+- Canon persistence/isolation
+- Persona persistence/isolation
+- database-derived relationship stage
+- RED still bypasses OpenAI
+- Pending Human Reply ownership
+- exact Human Send wording
+- confirmed memory isolation
+- request idempotency
+- app restart.
+
+Relationship Brain rules must remain unchanged.
+
+--------------------------------------------------
+13. BUILD / TEST
+--------------------------------------------------
+
+Run:
+
+npm test
+npm run build
+git diff --check
+
+Verify appropriate behavior for:
+
+/
+/sign-in
+/chat/[creator slug]
+Creator protected pages/API routes.
+
+Protected resources do not need HTTP 200 when accessed anonymously.
+
+--------------------------------------------------
+14. FINAL BETA GATE REPORT
+--------------------------------------------------
+
+Return:
+
+A. Clerk registration status:
+VERIFIED CLOSED
+VERIFIED OPEN
+MANUAL VERIFICATION REQUIRED
+
+B. Application-level unlinked-account gate:
+PASS / FAIL
+
+C. Authenticated Creator A/B isolation:
+PASS / FAIL / MANUAL TEST REQUIRED
+
+D. Authenticated Subscriber A/B isolation:
+PASS / FAIL / MANUAL TEST REQUIRED
+
+E. Concurrent duplicate-provider protection:
+PASS / FAIL
+
+F. Rate-limit protection:
+PASS / FAIL
+
+G. Account-link constraints:
+PASS / FAIL
+
+H. Relationship Brain regression:
+PASS / FAIL
+
+Then explicitly state one of:
+
+PRIVATE BETA SECURITY GATE: CLOSED
+
+or
+
+PRIVATE BETA SECURITY GATE: NOT CLOSED
+
+If NOT CLOSED, list only the remaining blockers.
+
+Do not call the application production-ready.
+
+Create a checkpoint only if code changes are actually required.

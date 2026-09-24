@@ -1,0 +1,233 @@
+Perform a read-only Architecture & Product Audit of Parallel Twin at checkpoint 8199c0e.
+
+IMPORTANT:
+Do not modify any code.
+Do not install packages.
+Do not change the database.
+Do not run migrations.
+Do not create new features.
+Do not create a checkpoint.
+
+This is an audit only.
+
+The product has now reached the end of the v0.5B prototype milestone.
+
+I need a factual map of the current system before deciding the next development phase.
+
+AUDIT 1 — CURRENT PRODUCT LOOP
+
+Document the actual implemented flow for:
+
+Subscriber
+→ conversation
+→ selected Persona
+→ Relationship Brain
+→ Creator Canon
+→ relationship/shared memory
+→ OpenAI
+→ post-generation checks
+→ persisted Twin response
+→ RED human handoff
+→ Creator reply
+→ human-confirmed memory
+→ future Twin continuity.
+
+For every step identify:
+- file/module responsible
+- database tables involved
+- whether deterministic or LLM-driven
+- failure/fallback behavior.
+
+AUDIT 2 — AUTHORITY MODEL
+
+Document the current implemented authority hierarchy.
+
+Verify whether the code actually enforces the intended order:
+
+Creator Canon
+→ explicit Creator boundaries
+→ human-confirmed relationship memory
+→ relationship/shared memory
+→ Persona
+→ model inference.
+
+Identify any location where lower-authority information could accidentally override
+higher-authority information.
+
+Do not speculate without pointing to the relevant implementation.
+
+AUDIT 3 — DATABASE
+
+List every current database table and its purpose.
+
+For each table identify:
+- primary key strategy
+- important relationships
+- uniqueness/idempotency protections
+- timestamps
+- current prototype assumptions.
+
+Identify:
+- data that is still in memory
+- data that is hard-coded
+- presentation-only seeded data
+- persistent production-like data.
+
+AUDIT 4 — IDENTITY ASSUMPTIONS
+
+Find every place where the application currently assumes:
+- Creator = Emma
+- Subscriber = Alex
+- only one Creator
+- only one subscriber relationship
+- one active relationship
+- development-only access.
+
+List the exact files/modules where these assumptions exist.
+
+This is important for future multi-Creator onboarding.
+
+AUDIT 5 — SECURITY / PRIVACY
+
+Review the current prototype for:
+
+- unauthenticated Creator endpoints
+- unauthenticated subscriber endpoints
+- IDOR-style risks
+- secret exposure
+- API-key handling
+- prompt/internal-policy exposure
+- database access boundaries
+- development endpoints
+- Creator Canon mutation access
+- Persona mutation access
+- Pending Human Reply access
+- human-send access.
+
+Do not perform destructive security testing.
+
+Classify findings only as:
+Critical
+High
+Medium
+Low
+Prototype limitation
+
+Explain why.
+
+AUDIT 6 — LLM COST / CALL PATHS
+
+Map every path that can invoke OpenAI.
+
+For each identify:
+- trigger
+- model configuration source
+- whether RED bypasses it
+- retry behavior
+- duplicate-call protection
+- fallback behavior
+- whether an unnecessary model call could occur.
+
+Do not make paid API calls for this audit.
+
+AUDIT 7 — RELATIONSHIP MEMORY
+
+Document exactly what currently counts as:
+- recent conversation context
+- shared memory
+- human-confirmed memory
+- Creator Canon
+- Persona.
+
+Explain how each enters model context.
+
+Identify potential future problems with:
+- context growth
+- stale memories
+- contradictory memories
+- privacy/deletion
+- relevance selection.
+
+Do not implement solutions yet.
+
+AUDIT 8 — HUMAN/TWIN IDENTITY
+
+Document how message source is represented internally.
+
+Verify:
+- human messages preserve exact Creator wording
+- Twin messages are distinguishable internally
+- subscriber UI does not falsely label uncertain messages as human
+- identity continuity remains first-person
+- Persona switching does not create separate identities.
+
+Identify any ambiguity that could become dangerous once real Creators use the product.
+
+AUDIT 9 — PROTOTYPE DEBT
+
+Create a concise inventory grouped into:
+
+Must fix before private beta
+Should fix during private beta
+Can wait
+
+Include at minimum:
+- authentication
+- authorization
+- fixed Emma/Alex identities
+- multi-Creator isolation
+- persistent conversation history
+- real-time delivery
+- memory lifecycle
+- Creator onboarding
+- consent records
+- AI Twin authorization
+- voice authorization if voice is added later
+- observability
+- rate limiting
+- abuse controls
+- account/data deletion
+- payments
+- notification system.
+
+Do not rank optional product features as security blockers unless they truly are.
+
+AUDIT 10 — NEXT-PHASE OPTIONS
+
+Do NOT choose the next phase.
+
+Instead compare the architectural implications of these three possible directions:
+
+A. Authentication + multi-Creator onboarding
+B. Creator voice / Presence
+C. Private beta with a very small controlled user group
+
+For each describe:
+- prerequisites
+- current blockers
+- schema impact
+- security impact
+- approximate implementation scope
+- what product hypothesis it would test.
+
+Do not implement any of them.
+
+FINAL OUTPUT
+
+Return one structured audit report containing:
+
+1. Current architecture map
+2. Authority hierarchy
+3. Database map
+4. Hard-coded identity assumptions
+5. Security/privacy findings
+6. OpenAI call/cost map
+7. Memory architecture
+8. Human/Twin identity handling
+9. Prototype debt
+10. Three next-phase options
+
+Finish with:
+“Code changes made: NONE”
+“Database changes made: NONE”
+“Paid OpenAI calls made: NONE”

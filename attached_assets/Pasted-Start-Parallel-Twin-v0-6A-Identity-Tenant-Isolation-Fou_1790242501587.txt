@@ -1,0 +1,348 @@
+Start Parallel Twin v0.6A — Identity & Tenant Isolation Foundation.
+
+Baseline checkpoint: 8199c0e.
+The read-only architecture audit has been completed.
+
+This phase is NOT primarily a login UI project.
+Its purpose is to remove the single-Emma/single-Alex trust assumptions from
+security-sensitive application paths and establish real ownership boundaries.
+
+Do not add payments, voice, video, notifications, subscriptions, discovery,
+social login, or public registration.
+
+Do not change Relationship Brain classification policy.
+
+CORE SECURITY PRINCIPLE
+
+Never trust the browser to decide:
+
+- who the Creator is
+- who the Subscriber is
+- which relationship they belong to
+- relationship stage
+- ownership of Canon
+- ownership of Personas
+- ownership of Pending Human Replies.
+
+Server-side authenticated identity and database relationships must determine these.
+
+--------------------------------------------------
+1. AUTHENTICATION APPROACH
+--------------------------------------------------
+
+Inspect the existing project and Replit environment first.
+
+Choose the smallest production-capable authentication approach that integrates
+cleanly with the current Next.js application.
+
+Prefer an existing Replit-supported/native authentication capability if it is
+appropriate and production-capable.
+
+Do not add a large external identity platform unless technically necessary.
+
+Before implementation, document briefly:
+- authentication mechanism chosen
+- why
+- session mechanism
+- how Creator vs Subscriber roles will be represented.
+
+Do not implement passwords yourself.
+
+--------------------------------------------------
+2. USER / ACCOUNT MODEL
+--------------------------------------------------
+
+Add the minimum account linkage needed to associate authenticated users with:
+
+Creator
+or
+Subscriber.
+
+Do not destroy the existing creators/subscribers/relationships model.
+
+The database must be capable of supporting:
+
+Creator Emma
+Subscriber Alex
+
+without relying on fixed runtime constants.
+
+Preserve existing prototype data through a safe migration/linking strategy.
+
+--------------------------------------------------
+3. SERVER-SIDE ACTOR RESOLUTION
+--------------------------------------------------
+
+Create a central server-side helper/service for:
+
+current authenticated user
+→ actor role
+→ creator/subscriber record
+→ authorized relationships.
+
+Security-sensitive routes must use this instead of Emma/Alex constants.
+
+Do not scatter session parsing across routes.
+
+--------------------------------------------------
+4. CREATOR AUTHORIZATION
+--------------------------------------------------
+
+Protect Creator operations.
+
+Only the authenticated Creator who owns the resource may:
+
+- read/edit Creator profile
+- read/add/edit/deactivate Canon
+- read/edit/deactivate Personas
+- view Pending Human Replies
+- save reply drafts
+- Send as Creator
+- view Creator relationship information.
+
+Remove NODE_ENV=development as the primary authorization mechanism.
+
+Development mode may still support test tooling, but development mode itself is
+not identity.
+
+--------------------------------------------------
+5. SUBSCRIBER AUTHORIZATION
+--------------------------------------------------
+
+Protect subscriber conversation access.
+
+An authenticated Subscriber may only:
+
+- read messages for relationships they belong to
+- send messages into relationships they belong to
+- select an available Persona belonging to that relationship's Creator.
+
+GET /api/chat/messages must no longer mean:
+“return Emma/Alex messages.”
+
+It must mean:
+“return messages for this authenticated subscriber's authorized relationship.”
+
+--------------------------------------------------
+6. RELATIONSHIP IDENTIFICATION
+--------------------------------------------------
+
+Stop treating /chat/[slug] as cosmetic.
+
+Resolve the requested Creator/relationship server-side.
+
+Do not allow a subscriber to change a URL or request parameter and read another
+relationship's messages.
+
+Use opaque/stable identifiers or safe Creator slugs where appropriate, but
+authorization must still be checked independently.
+
+--------------------------------------------------
+7. REMOVE CLIENT AUTHORITY
+--------------------------------------------------
+
+The client must no longer be authoritative for relationship stage.
+
+Remove or ignore client-supplied stage for security/safety decisions.
+
+Load stage from the authenticated relationship record.
+
+Likewise, do not trust client-supplied Creator identity or Subscriber identity.
+
+Review client-supplied mode/history.
+
+Persisted server-side conversation history should be authoritative once a
+relationship exists.
+
+Do not allow arbitrary browser-supplied history to silently become trusted
+relationship history.
+
+--------------------------------------------------
+8. MESSAGE PROVENANCE
+--------------------------------------------------
+
+Preserve internal:
+
+source=human
+source=twin
+
+Do NOT collapse provenance in the server/domain model.
+
+For v0.6A, subscriber UI may remain visually subtle.
+
+However, the API/data model must retain enough provenance to truthfully represent
+the source later.
+
+Do not falsely label Twin output as human.
+
+Do not redesign the mystery experience yet.
+
+--------------------------------------------------
+9. RATE LIMIT / COST GUARD
+--------------------------------------------------
+
+Add a minimal server-side abuse/cost guard to the OpenAI-backed chat endpoint.
+
+Goal:
+prevent trivial repeated unauthenticated/concurrent calls from generating
+unbounded API cost.
+
+Use the simplest appropriate approach for the current architecture.
+
+Also address the audit finding where concurrent requests sharing the same
+request ID can both reach OpenAI before persistence resolves duplication.
+
+Do not build a complex billing/quota product.
+
+--------------------------------------------------
+10. CREATOR CANON / PERSONA ISOLATION
+--------------------------------------------------
+
+Remove fixed Emma IDs from runtime Canon and Persona reads/writes used by normal
+product flows.
+
+All normal operations must resolve the Creator from the authenticated actor or
+authorized relationship.
+
+Seed functions may retain explicit prototype IDs if clearly isolated as seed or
+migration code.
+
+--------------------------------------------------
+11. CONVERSATION / MEMORY ISOLATION
+--------------------------------------------------
+
+Update:
+
+conversation reads
+message writes
+Pending Human Replies
+human-confirmed memories
+context building
+
+so they operate on an explicit, authorized relationship rather than a global
+prototype relationship.
+
+Alex-specific hard-coded Shared Memory must NOT accidentally appear in another
+relationship.
+
+If replacing the remaining fake Shared Memory requires a later phase, isolate it
+so it is used only for the seeded prototype relationship and clearly mark it as
+demo data.
+
+--------------------------------------------------
+12. ACCESS TESTS
+--------------------------------------------------
+
+Create deterministic tests for at least:
+
+Creator A cannot edit Creator B Canon.
+Creator A cannot read Creator B pending replies.
+Creator A cannot send Creator B human reply.
+
+Subscriber A cannot read Subscriber B conversation.
+Subscriber A cannot write into Subscriber B relationship.
+Subscriber A cannot select an inactive Persona.
+Subscriber cannot alter relationship stage through the request.
+Unauthenticated user cannot access protected Creator operations.
+Unauthenticated user cannot read private conversation history.
+
+Use test fixtures/accounts.
+Do not use real user information.
+
+--------------------------------------------------
+13. EXISTING PRODUCT REGRESSION
+--------------------------------------------------
+
+For the authorized Emma/Alex test relationship confirm:
+
+- Canon Studio works
+- Persona Studio works
+- Persona selection works
+- normal GREEN OpenAI conversation works
+- YELLOW remains bounded
+- RED bypasses OpenAI
+- Pending Human Reply reaches Emma
+- Emma can save draft
+- Emma can Send as Emma
+- exact human wording persists
+- human-confirmed memory remains available
+- conversation survives restart.
+
+Do not make unnecessary paid model calls.
+
+--------------------------------------------------
+14. SECURITY REVIEW
+--------------------------------------------------
+
+After implementation, specifically verify the audit findings:
+
+- unauthenticated Creator mutation
+- unauthenticated chat history
+- fixed relationship routing
+- client-controlled stage
+- concurrent duplicate OpenAI calls
+- fixed Emma Canon/Persona runtime reads.
+
+Report each as:
+FIXED
+PARTIALLY FIXED
+NOT FIXED
+
+Do not claim FIXED without a deterministic test.
+
+--------------------------------------------------
+15. BUILD / ROUTES
+--------------------------------------------------
+
+Run npm run build.
+
+Verify the relevant public/auth routes load correctly.
+
+Protected routes may redirect or return 401/403 when unauthenticated; do NOT
+require HTTP 200 for a route that should now be protected.
+
+--------------------------------------------------
+16. DO NOT DO YET
+--------------------------------------------------
+
+Do not add:
+
+- public Creator signup
+- public subscriber signup
+- Creator discovery
+- payments
+- voice
+- Creator verification
+- follower systems
+- subscriptions
+- notifications
+- email campaigns
+- social feeds.
+
+Those come after the identity boundary is trustworthy.
+
+--------------------------------------------------
+17. REPORT
+--------------------------------------------------
+
+When complete report:
+
+- authentication technology chosen
+- schema changes
+- session/actor-resolution architecture
+- files changed
+- hard-coded identity assumptions removed
+- hard-coded assumptions remaining
+- Creator authorization tests
+- Subscriber authorization tests
+- client-stage test
+- rate-limit/cost protection
+- duplicate OpenAI-call protection
+- Canon/Persona isolation result
+- conversation/memory isolation result
+- existing Relationship Brain regression
+- build result
+- each audited security finding as FIXED / PARTIALLY FIXED / NOT FIXED
+- remaining blockers before real-data private beta
+
+Create a checkpoint when complete.
