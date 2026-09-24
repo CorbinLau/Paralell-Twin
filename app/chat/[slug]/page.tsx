@@ -23,7 +23,7 @@ const initialMessages: Message[] = [
 const mockReplies: Record<ChatMode, string> = {
   Human: "I’m here. Tell me what happened next.",
   Twin: "I’m listening. Tell me the part you keep replaying.",
-  Mystery: "A reply arrives from the other side. Tell me what happened next.",
+  Mystery: "I’m here with you. Tell me what happened next.",
 };
 
 export default function ChatPrototypePage() {
@@ -32,7 +32,7 @@ export default function ChatPrototypePage() {
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
-  function sendMessage() {
+  async function sendMessage() {
     const text = draft.trim();
     if (!text || isTyping) return;
 
@@ -41,19 +41,42 @@ export default function ChatPrototypePage() {
       sender: "me",
       text,
     };
-    const replyMode = mode;
-
     setMessages((currentMessages) => [...currentMessages, userMessage]);
     setDraft("");
     setIsTyping(true);
 
-    window.setTimeout(() => {
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: text,
+          mode,
+          history: [...messages, userMessage],
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Chat request failed.");
+      }
+
+      const data = await response.json() as { reply?: unknown };
+      if (typeof data.reply !== "string" || !data.reply.trim()) {
+        throw new Error("Chat response was empty.");
+      }
+
       setMessages((currentMessages) => [
         ...currentMessages,
-        { id: Date.now() + 1, sender: "them", text: mockReplies[replyMode] },
+        { id: Date.now() + 1, sender: "them", text: data.reply.trim() },
       ]);
+    } catch {
+      setMessages((currentMessages) => [
+        ...currentMessages,
+        { id: Date.now() + 1, sender: "them", text: mockReplies[mode] },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 1400);
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {

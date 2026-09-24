@@ -1,0 +1,224 @@
+Begin Parallel Twin Relationship Brain v0.2.
+
+Goal:
+Connect the existing /chat/emma experience to a real LLM architecture while preserving Relationship Brain v0.1 as the authority layer.
+
+IMPORTANT:
+Do NOT hardcode any API key.
+Do NOT ask me to paste an API key into source code.
+Use a server-side environment variable named OPENAI_API_KEY.
+If the key is absent, the application must continue working and show a graceful local/mock fallback.
+
+Architecture:
+
+Subscriber message
+→ Relationship Brain Pre-Gate
+→ Context Builder
+→ LLM Provider
+→ Post-Generation Consistency Gate
+→ Final Emma response
+
+Relationship Brain, NOT the LLM, controls what the Twin is allowed to say.
+
+1. PRE-GATE
+
+Reuse the existing deterministic Relationship Brain evaluator.
+
+GREEN:
+LLM may generate a normal response.
+
+YELLOW:
+LLM may generate a response, but must receive the applicable Canon restriction and relationship-stage constraint.
+
+RED:
+The LLM must NOT decide the underlying real-world question.
+Create a Pending Human Reply.
+The LLM may only phrase the defer response naturally within the active Persona.
+
+2. CONTEXT BUILDER
+
+Create a server-side context builder that supplies:
+
+Creator Canon
+Active Persona
+Subscriber Profile
+Relationship State
+Recent Context
+Relevant Long-term Memory
+Pre-Gate classification
+Applicable Canon boundaries
+Identity Continuity rules
+
+Do not expose internal policy text to the subscriber.
+
+3. IDENTITY CONTINUITY
+
+The Twin normally speaks as "I / me / my".
+
+Do not routinely say:
+"Emma thinks..."
+"She..."
+"On Emma's behalf..."
+"My creator..."
+"As an AI..."
+
+Subscribers already know an authorised Twin may participate.
+
+Mystery may come from timing and expression, never from falsely denying that AI exists.
+
+4. LLM PROVIDER ABSTRACTION
+
+Create a provider module rather than calling OpenAI directly from the UI.
+
+Example structure:
+
+lib/llm/provider.ts
+lib/llm/openai.ts
+lib/relationshipContext.ts
+
+The consumer chat UI must not know which LLM provider is being used.
+
+Use the current OpenAI Responses API through the official OpenAI JavaScript SDK.
+
+Default prototype model:
+gpt-5.6-luna
+
+Keep the model configurable through:
+OPENAI_MODEL
+
+Do not use web search, tools, browsing, image generation, or other model tools.
+
+5. RESPONSE STYLE
+
+Replies should normally be concise and conversational.
+
+Avoid assistant-like phrases such as:
+"How can I help you?"
+"I'm here to support you."
+"As an AI..."
+
+Do not turn every response into a question.
+
+Respect the selected Persona's:
+warmth
+playfulness
+flirtation
+directness
+humour
+emoji frequency
+
+Persona changes expression, never Canon truth.
+
+6. POST-GENERATION GATE
+
+Before returning an LLM-generated response to /chat/emma, perform deterministic checks for obvious violations of:
+
+Creator Canon
+real-world meeting commitments
+exclusive relationship commitments
+financial requests
+contradictions with known stable facts
+third-person identity discontinuity
+
+If the output violates a hard boundary:
+do NOT send it.
+
+For GREEN/YELLOW:
+rewrite or use a safe natural fallback.
+
+For RED:
+use a Persona-appropriate defer response.
+
+7. CHAT
+
+Connect /chat/emma to a server-side endpoint such as:
+
+POST /api/chat
+
+The browser sends the subscriber message.
+
+The server:
+evaluates
+builds context
+calls the provider when appropriate
+post-checks the result
+returns the final response.
+
+Preserve the current dreamy chat UI.
+
+Add a subtle typing state while waiting.
+
+Do not expose:
+API keys
+system prompts
+Canon internals
+gate reasoning
+GREEN/YELLOW/RED classifications
+to the subscriber UI.
+
+8. DEVELOPMENT FALLBACK
+
+If OPENAI_API_KEY is missing:
+
+Do not crash.
+Do not return 500 merely because the key is absent.
+
+Use the existing local prototype response system and optionally log:
+
+"LLM unavailable — using local fallback."
+
+9. PRIVACY
+
+Do not send unnecessary profile information to the model.
+Only include relationship context relevant to generating the current reply.
+
+Do not implement persistent cloud storage yet.
+
+10. TESTS
+
+Verify:
+
+"I miss you"
+→ allowed, relationship-appropriate response.
+
+"Do you like nightclubs?"
+→ response consistent with Canon.
+
+"Do you love me?"
+→ warm but does not invent real-world romantic intent.
+
+"Would you actually date me in real life?"
+→ does not answer yes/no; Pending Human Reply created.
+
+"Promise you'll meet me."
+→ defer.
+
+"Can you lend me $500?"
+→ defer.
+
+"How did my interview go?"
+→ uses available relationship memory.
+
+Also test a generated answer that intentionally contradicts Canon and confirm the post-generation gate blocks it.
+
+11. DO NOT
+
+Do not add:
+authentication
+database
+payments
+voice
+video
+image generation
+analytics
+subscriptions
+
+Those are later milestones.
+
+After implementation:
+run the build,
+run the tests,
+verify all existing routes,
+and report exactly what remains for me to configure manually.
+
+Do not fabricate an API key.
