@@ -56,7 +56,8 @@ export default function PersonaStudioPage() {
         ? "Persona editing is available in the development prototype only."
         : "Your sides could not be loaded. Please try again.");
       const data = await response.json() as { personas?: Persona[] };
-      if (!Array.isArray(data.personas) || data.personas.length !== 3 ||
+      if (!Array.isArray(data.personas) || data.personas.length < 1 || data.personas.length > 3 ||
+          new Set(data.personas.map((item) => item.key)).size !== data.personas.length ||
           !data.personas.every((item) => typeof item.name === "string" && typeof item.tagline === "string" &&
             typeof item.description === "string" && typeof item.active === "boolean" &&
             ["real_me", "midnight_me", "parallel_me"].includes(item.key) &&
