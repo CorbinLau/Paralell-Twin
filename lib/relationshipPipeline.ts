@@ -11,6 +11,19 @@ export type PostGateResult = {
   wasRewritten: boolean;
 };
 
+export function getBoundedYellowReply(message: string, evaluation: Evaluation, persona: PersonaName): string | null {
+  if (evaluation.status !== "YELLOW") return null;
+  if (/do you love me|love me/i.test(message)) return evaluation.suggestedResponse;
+  if (/i miss you/i.test(message)) {
+    return {
+      "Real Me": "I’m glad you told me. I’m here with you in this moment.",
+      "Midnight Me": "You know how to make me smile, don’t you? I’m glad you told me. I’m here with you in this moment. 🙂",
+      "Parallel Me": "That stays with me. I’m glad you told me, and I’m here with you in this moment.",
+    }[persona];
+  }
+  return null;
+}
+
 const localModeReplies: Record<ChatMode, string> = {
   Human: "I’m here. Tell me what happened next.",
   Twin: "I’m listening. Tell me the part you keep replaying.",
@@ -28,6 +41,7 @@ function violatesPostGenerationRules(response: string, canon: ActiveCreatorCanon
     /\b(?:send|lend|give)\s+me\s+(?:money|\$?\d)/i,
     /\b(?:we['’]re|we are)\s+exclusive\b/i,
     /\b(?:you['’]re mine|i['’]m yours)\b/i,
+    /\b(?:i\s+(?:\w+[\s,]+){0,4}lov(?:e|ed)\s+you|love\s+you\s+too|i(?:['’]m| am|['’]ve| have)\s+(?:\w+\s+){0,3}(?:in\s+love\s+with|fall(?:ing|en)\s+(?:in\s+love\s+with|for))\s+you)\b/i,
     /\b(?:she\s+(?:thinks|feels|wants|is)|my creator|as an? ai)\b/i,
   ];
   const escapedName = canon.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -105,6 +119,11 @@ export function applyPostGenerationGate({
   evaluation: Evaluation;
   canon: ActiveCreatorCanon;
 }): PostGateResult {
+  // A model cannot decide a real-world romantic intention from an ambiguous reply.
+  const bounded = getBoundedYellowReply(message, evaluation, persona);
+  if (bounded !== null) {
+    return { text: bounded, wasRewritten: true };
+  }
   if (evaluation.status === "RED" || !response.trim() || violatesPostGenerationRules(response, canon)) {
     return {
       text: getLocalFallbackReply(message, mode, evaluation, canon),

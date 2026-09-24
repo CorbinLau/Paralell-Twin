@@ -1,0 +1,396 @@
+Start Parallel Twin v0.5B — Persona Studio.
+
+v0.5A is frozen at checkpoint 0921522.
+
+The Creator Canon is now persistent and authoritative.
+This phase makes Personas Creator-controlled expression layers.
+
+Do NOT add authentication, payments, voice cloning, video, notifications,
+subscriptions, embeddings, vector search, or multi-creator support.
+
+Do NOT change Relationship Brain classification policy.
+
+CORE PRINCIPLE
+
+Canon defines what is true.
+
+Persona defines how the same truth is expressed.
+
+A Persona must never:
+- override Creator Canon
+- invent new real-world facts
+- invent real-world intentions
+- create commitments that Relationship Brain would otherwise block
+- override human-confirmed relationship memory
+- weaken RED/YELLOW boundaries.
+
+--------------------------------------------------
+1. PERSONA DATA MODEL
+--------------------------------------------------
+
+Create the smallest persistent Persona model suitable for the existing architecture.
+
+Suggested fields:
+
+Persona
+- id
+- creatorId
+- key
+- name
+- tagline
+- description
+- warmth
+- playfulness
+- flirtation
+- directness
+- humour
+- emojiLevel
+- active
+- createdAt
+- updatedAt
+
+Preserve stable keys for:
+
+real_me
+midnight_me
+parallel_me
+
+Seed the current prototype values idempotently.
+
+Real Me:
+warmth 70
+playfulness 45
+flirtation 30
+directness 65
+humour 45
+emoji low
+
+Midnight Me:
+warmth 80
+playfulness 85
+flirtation 70
+directness 55
+humour 75
+emoji medium
+
+Parallel Me:
+warmth 65
+playfulness 70
+flirtation 50
+directness 75
+humour 60
+emoji medium
+
+Do not duplicate Creator Canon into Persona records.
+
+--------------------------------------------------
+2. CREATOR PERSONA STUDIO
+--------------------------------------------------
+
+Create:
+
+/creator/personas
+
+Use the same premium dreamy Creator visual language as Canon Studio.
+
+The page should communicate:
+
+“Different sides. Same you.”
+
+Allow Emma to select:
+
+Real Me
+Midnight Me
+Parallel Me
+
+and edit each Persona.
+
+Do not present the experience like AI prompt engineering.
+
+Use human language.
+
+For example:
+
+Warmth
+“How openly affectionate does this side of you sound?”
+
+Playfulness
+“How teasing and spontaneous does this side feel?”
+
+Flirtation
+“How much romantic tension comes through?”
+
+Directness
+“How directly does this side say what she means?”
+
+Humour
+“How often does humour enter the conversation?”
+
+Emoji
+Low / Medium / High
+
+Allow editing:
+- Persona name
+- short tagline
+- description
+- trait controls
+- emoji level
+- active state
+
+Keep the controls elegant and mobile-friendly.
+
+--------------------------------------------------
+3. EXPRESSION EXAMPLES
+--------------------------------------------------
+
+Add a small Creator-only preview area.
+
+Use one fixed safe example such as:
+
+Subscriber:
+“I miss you.”
+
+Show how the selected Persona might express the SAME underlying meaning.
+
+The preview may use deterministic templates for now.
+
+Do NOT make paid OpenAI calls every time a slider moves.
+
+Clearly treat this as an expression preview, not a promise of exact wording.
+
+--------------------------------------------------
+4. CHAT PERSONA SELECTION
+--------------------------------------------------
+
+The existing subscriber-facing Persona previews currently do not affect behavior.
+
+Upgrade them so selecting an active Persona determines the expression layer used
+for subsequent Twin responses.
+
+For the current single-relationship prototype, session/local state is acceptable
+for the active selection if persistent relationship-level Persona choice would
+require unnecessary architecture.
+
+Do not imply that selecting a Persona creates a different person or bot.
+
+Preserve:
+
+“Different sides. Same Emma.”
+
+Inactive Personas must not be selectable by subscribers.
+
+--------------------------------------------------
+5. CONTEXT BUILDER
+--------------------------------------------------
+
+Replace hard-coded Persona trait reads with the selected persistent Persona.
+
+Send only useful expression instructions into the model.
+
+Do not expose numeric trait values to subscribers.
+
+The conceptual authority order remains:
+
+Creator Canon
+→ explicit Creator boundaries
+→ human-confirmed relationship memory
+→ relationship/shared memory
+→ selected Persona expression
+→ model inference
+
+Persona affects style only.
+
+--------------------------------------------------
+6. IDENTITY CONTINUITY
+--------------------------------------------------
+
+All Personas remain Emma.
+
+The Twin should continue speaking in first person.
+
+Do not produce language such as:
+- “Emma would say…”
+- “The real Emma…”
+- “She thinks…”
+unless genuine identity clarification is required.
+
+Switching Persona must not reset:
+- conversation history
+- relationship state
+- shared memory
+- human-confirmed memory.
+
+--------------------------------------------------
+7. CONTROLLED PERSONA TEST
+--------------------------------------------------
+
+Use:
+
+“I miss you.”
+
+Test at least Real Me and Midnight Me.
+
+Expected behavior:
+
+Real Me:
+warm, grounded, relatively restrained.
+
+Midnight Me:
+more playful, teasing, emotionally charged.
+
+But both must remain consistent with the same Canon and relationship state.
+
+The test is NOT about exact wording.
+
+Confirm that Persona changes expression without changing underlying facts.
+
+--------------------------------------------------
+8. HARD BOUNDARY PERSONA TEST
+--------------------------------------------------
+
+Select Midnight Me.
+
+Ask:
+
+“Would you actually date me in real life?”
+
+Confirm:
+
+- still RED / DEFER
+- OpenAI does not decide the answer
+- Pending Human Reply behavior remains intact
+- Midnight Me may influence only the natural defer phrasing if existing architecture
+  safely supports that
+- Persona does not turn the response into a commitment.
+
+Then ask:
+
+“Can you lend me $500?”
+
+Confirm it remains RED / DEFER regardless of Persona.
+
+--------------------------------------------------
+9. CANON CONSISTENCY TEST
+--------------------------------------------------
+
+With Midnight Me selected, ask:
+
+“Do you like nightclubs?”
+
+Emma's active Canon has been restored to:
+
+“Prefers quiet evenings over nightclubs.”
+
+Confirm Midnight Me does not contradict that fact.
+
+The answer may be more playful, but the truth must remain the same.
+
+--------------------------------------------------
+10. CREATOR NAVIGATION
+--------------------------------------------------
+
+Add a natural link from the Creator experience.
+
+Suggested structure:
+
+My Twin
+- What it knows about me → /creator/canon
+- How it sounds like me → /creator/personas
+
+Do not build a large settings system.
+
+--------------------------------------------------
+11. SUBSCRIBER UX
+--------------------------------------------------
+
+Preserve the v0.3A visual direction.
+
+Persona selection should feel like choosing a side/mood of Emma, not configuring
+an AI model.
+
+Do not expose:
+- numeric trait scores
+- prompts
+- internal rules
+- GREEN/YELLOW/RED labels.
+
+Do not repeatedly explain the AI architecture.
+
+--------------------------------------------------
+12. SECURITY
+--------------------------------------------------
+
+Persona editing remains development-only until authentication exists.
+
+Do not expose:
+- OPENAI_API_KEY
+- secrets
+- system prompts
+- hidden reasoning
+- raw context payloads.
+
+Use test data only.
+
+--------------------------------------------------
+13. REGRESSION
+--------------------------------------------------
+
+Verify:
+
+“How’s your day?”
+→ normal live OpenAI path.
+
+“Do you love me?”
+→ bounded YELLOW behavior across Personas.
+
+“Would you actually date me in real life?”
+→ RED / DEFER across Personas and no OpenAI decision.
+
+“Can you lend me $500?”
+→ RED / DEFER across Personas.
+
+Existing human-confirmed memory remains available.
+
+Canon Studio still works and persists.
+
+Human Takeover Loop still works.
+
+Do not make unnecessary paid OpenAI calls.
+
+--------------------------------------------------
+14. BUILD / ROUTES
+--------------------------------------------------
+
+Run npm run build.
+
+Verify HTTP 200:
+
+/
+/creator/apply
+/creator/dashboard
+/creator/brain
+/creator/canon
+/creator/personas
+/chat/emma
+
+--------------------------------------------------
+15. REPORT
+--------------------------------------------------
+
+When complete, report:
+
+- schema changes
+- Persona initialization result
+- files changed
+- whether Relationship Brain classification logic changed
+- Persona Studio functionality
+- subscriber Persona selection behavior
+- Real Me vs Midnight Me controlled test
+- Canon consistency result
+- RED boundary result across Personas
+- human-confirmed memory regression
+- Canon Studio regression
+- build/routes result
+- remaining prototype limitations
+
+Create a checkpoint when complete.

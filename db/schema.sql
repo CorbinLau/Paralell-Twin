@@ -25,6 +25,25 @@ CREATE TABLE IF NOT EXISTS creator_canon_items (
 
 CREATE INDEX IF NOT EXISTS creator_canon_items_by_creator ON creator_canon_items (creator_id, category, active);
 
+CREATE TABLE IF NOT EXISTS creator_personas (
+  id text PRIMARY KEY,
+  creator_id text NOT NULL REFERENCES creators(id),
+  key text NOT NULL CHECK (key IN ('real_me', 'midnight_me', 'parallel_me')),
+  name text NOT NULL CHECK (length(trim(name)) > 0),
+  tagline text NOT NULL DEFAULT '',
+  description text NOT NULL DEFAULT '',
+  warmth integer NOT NULL CHECK (warmth BETWEEN 0 AND 100),
+  playfulness integer NOT NULL CHECK (playfulness BETWEEN 0 AND 100),
+  flirtation integer NOT NULL CHECK (flirtation BETWEEN 0 AND 100),
+  directness integer NOT NULL CHECK (directness BETWEEN 0 AND 100),
+  humour integer NOT NULL CHECK (humour BETWEEN 0 AND 100),
+  emoji_level text NOT NULL CHECK (emoji_level IN ('low', 'medium', 'high')),
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (creator_id, key)
+);
+
 CREATE TABLE IF NOT EXISTS subscribers (
   id text PRIMARY KEY,
   display_name text NOT NULL

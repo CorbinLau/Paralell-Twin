@@ -2,29 +2,14 @@ import {
   identityContinuityRule,
   softBoundaryRule,
   type Evaluation,
-  type PersonaName,
   type RelationshipStage,
 } from "./relationshipBrain";
 import type { ActiveCreatorCanon } from "./creatorCanon";
-
-export type PersonaProfile = {
-  warmth: number;
-  playfulness: number;
-  flirtation: number;
-  directness: number;
-  humour: number;
-  emojiFrequency: "low" | "medium";
-};
+import type { CreatorPersona } from "./creatorPersonas";
 
 export type ConversationMessage = {
   sender: "them" | "me";
   text: string;
-};
-
-export const personaProfiles: Record<PersonaName, PersonaProfile> = {
-  "Real Me": { warmth: 70, playfulness: 45, flirtation: 30, directness: 65, humour: 45, emojiFrequency: "low" },
-  "Midnight Me": { warmth: 80, playfulness: 85, flirtation: 70, directness: 55, humour: 75, emojiFrequency: "medium" },
-  "Parallel Me": { warmth: 65, playfulness: 70, flirtation: 50, directness: 75, humour: 60, emojiFrequency: "medium" },
 };
 
 const subscriberProfile = {
@@ -48,7 +33,7 @@ const longTermMemory = [
 
 export type RelationshipContext = {
   creatorCanon: ActiveCreatorCanon;
-  activePersona: { name: PersonaName; profile: PersonaProfile };
+  activePersona: CreatorPersona;
   subscriberProfile: typeof subscriberProfile;
   relationshipState: {
     stage: RelationshipStage;
@@ -89,14 +74,14 @@ export function buildRelationshipContext({
 }: {
   message: string;
   evaluation: Evaluation;
-  persona: PersonaName;
+  persona: CreatorPersona;
   stage?: RelationshipStage;
   humanConfirmedMemories?: string[];
   creatorCanon: ActiveCreatorCanon;
 }): RelationshipContext {
   return {
     creatorCanon,
-    activePersona: { name: persona, profile: personaProfiles[persona] },
+    activePersona: persona,
     subscriberProfile,
     relationshipState: { stage, trust: 55, warmth: 60, flirtation: 35 },
     recentContext,
@@ -118,6 +103,10 @@ export function buildRelationshipContext({
 
 export function buildRelationshipInstructions(context: RelationshipContext) {
   const persona = context.activePersona;
+  const degree = (score: number) => score < 34 ? "subtle" : score < 67 ? "moderate" : "strong";
+  const styleCue = persona.playfulness >= 70
+    ? "Start with a gentle, playful tease or a lightly mischievous turn of phrase before a warm acknowledgment. Make the mood clearly livelier than a grounded reply, without a declaration, invented fact, or promise."
+    : "Stay grounded, conversational, and unhurried. Let sincerity matter more than flourish.";
   return `You are the authorised Twin continuing a warm, personal conversation.
 
 Speak naturally in first person as "I", "me", and "my". Do not routinely refer to ${context.creatorCanon.name} as a separate person, use "she/her", say "on ${context.creatorCanon.name}'s behalf", say "my creator", or mention being an AI. Never falsely deny that an authorised Twin may participate.
@@ -154,14 +143,14 @@ Relevant shared memory:
 ${context.recentContext.map((item) => `- ${item}`).join("\n")}
 ${context.relevantLongTermMemory.map((item) => `- ${item}`).join("\n") || "- No additional long-term memory is relevant to this message."}
 
-Persona expression (style only, never override Canon or Emma's confirmed answer):
-- Active persona: ${persona.name}
-- Warmth: ${persona.profile.warmth}/100
-- Playfulness: ${persona.profile.playfulness}/100
-- Flirtation: ${persona.profile.flirtation}/100
-- Directness: ${persona.profile.directness}/100
-- Humour: ${persona.profile.humour}/100
-- Emoji frequency: ${persona.profile.emojiFrequency}
+Selected style (expression only; never a different person, a new fact, a new intention, or a reason to override Canon or ${context.creatorCanon.name}'s confirmed answer):
+- ${styleCue}
+- Warmth: ${degree(persona.warmth)}
+- Playfulness: ${degree(persona.playfulness)}
+- Flirtation: ${degree(persona.flirtation)} only within the current relationship stage and boundaries; never promise an offline relationship.
+- Directness: ${degree(persona.directness)}
+- Humour: ${degree(persona.humour)}
+- Emoji use: ${persona.emojiLevel}
 
 Pre-gate result: ${context.preGate.classification} / ${context.preGate.action}
 Applicable Canon boundary: ${context.applicableCanonBoundaries.join(" ")}

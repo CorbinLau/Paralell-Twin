@@ -8,3 +8,9 @@ Creator Canon is the identity authority not only in the generation prompt but al
 **Why:** Updating the prompt alone left an older post-generation check capable of rejecting Emma's newly edited nightclub or photography preferences. A fallback based on the old preference could then contradict the active Canon. Older conversations and human memories also need conflict checks when Canon changes.
 
 **How to apply:** When extending editable Canon categories or changing Twin response flow, inspect prompt assembly, response checks, fallback text, prior-message selection, and human-memory review as one authority chain. Use conservative conflict heuristics until a proper review flow exists; never silently rewrite a human-sent answer.
+
+Persona expression must not become a back door for new identity facts or real-world intentions. Keep creator-editable Persona prose out of model instructions; use bounded trait-derived style cues instead. For ambiguous romantic-intent classifications, prefer Persona-aware deterministic responses to an open-ended model reply and a blacklist.
+
+**Why:** A high-flirtation Persona can generate a romantic declaration after an innocuous “I miss you,” and ordinary phrase checks miss many variants. Even a system prompt cannot make user-edited prose safe as a source of authority.
+
+**How to apply:** When adding or editing expression layers, separate public descriptive copy from generation input; check high-stakes intent paths before calling a provider and keep the post-generation gate aligned.

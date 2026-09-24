@@ -216,6 +216,39 @@ textarea { min-height:120px; resize:vertical; }
 .canonFeedback button { border:0; background:transparent; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
 .canonLoading, .canonFootnote { color:#8b7b8d; font-size:13px; line-height:1.6; }
 .canonFootnote { margin:25px 0 0; text-align:center; }
+.studioLinks { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 25px; }
+.studioLinks a, .studioLinks span { padding:10px 15px; border:1px solid #e6dbe6; border-radius:999px; background:rgba(255,255,255,.55); color:#796b7c; font-size:12px; }
+.studioLinks a:hover, .studioLinks a:focus-visible, .studioLinks [aria-current="page"] { background:#eee3ee; color:#5c4665; }
+.personaStudioTabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 17px; }
+.personaStudioTabs button { min-width:0; min-height:100px; padding:20px; border:1px solid #e6dae5; border-radius:20px; background:rgba(255,255,255,.57); color:#715f76; text-align:left; cursor:pointer; }
+.personaStudioTabs button.selected { border-color:#b996c0; background:linear-gradient(135deg,#fcf5fa,#f3e9f5); box-shadow:0 12px 30px rgba(104,74,94,.09); }
+.personaStudioTabs button > span { display:block; margin-bottom:7px; color:#55435d; font-family:Georgia,"Times New Roman",serif; font-size:23px; }
+.personaStudioTabs small { display:block; color:#927e94; line-height:1.45; }
+.personaStudioGrid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(270px,1fr); align-items:start; gap:17px; }
+.personaStudioFields { display:grid; gap:14px; }
+.personaStudioFields label { display:block; color:#66566b; font-size:12px; font-weight:600; }
+.personaStudioFields input, .personaStudioFields textarea { margin-top:8px; border:1px solid #e5d7e4; border-radius:13px; background:rgba(255,255,255,.75); color:#524354; font:inherit; font-size:14px; }
+.personaStudioFields textarea { min-height:85px; resize:vertical; }
+.personaSliders { display:grid; gap:19px; margin:29px 0; }
+.personaSliders label { display:grid; grid-template-columns:minmax(0,1fr) minmax(130px,180px); align-items:center; gap:20px; }
+.personaSliders strong, .personaSliders small { display:block; }
+.personaSliders strong { color:#5d4b62; font-size:14px; }
+.personaSliders small { margin-top:4px; color:#9a899b; font-size:11px; line-height:1.4; }
+.personaSliders input { width:100%; accent-color:#806389; cursor:pointer; }
+.personaStudioBottom { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; padding-top:18px; border-top:1px solid #eee4eb; }
+.personaStudioBottom fieldset { padding:0; border:0; }
+.personaStudioBottom legend { margin-bottom:10px; color:#66566b; font-size:12px; font-weight:600; }
+.personaEmojiChoices { display:flex; gap:12px; }
+.personaEmojiChoices label, .personaActive { display:inline-flex; align-items:center; gap:6px; color:#766578; font-size:12px; cursor:pointer; }
+.personaEmojiChoices input, .personaActive input { accent-color:#806389; }
+.personaExample { background:linear-gradient(155deg,#fbf4f8,#f4edf9); }
+.personaExampleChat { display:grid; justify-items:start; gap:15px; padding:17px; border:1px solid #e9dce7; border-radius:20px; background:rgba(255,255,255,.64); }
+.personaExampleSubscriber, .personaExampleReply { max-width:90%; padding:13px 17px; border-radius:17px; font-size:14px; line-height:1.5; }
+.personaExampleSubscriber { justify-self:end; border-bottom-right-radius:5px; background:#e9deea; color:#594960; }
+.personaExampleReply { border-bottom-left-radius:5px; background:#fff; color:#554657; }
+.personaExample > p { margin:17px 0 0; color:#8a7a8c; font-size:12px; line-height:1.55; }
+.personaPreviewButton:disabled { opacity:.6; cursor:not-allowed; }
+.personaPreviewDescription span { color:#a28ea1; }
 .backLink { display:inline-block; color:#806886; font-size:14px; margin-bottom:24px; }
 .brainPage { padding-top:42px; }
 .brainTopbar { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:42px; }
@@ -283,6 +316,12 @@ input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:
   .canonSections, .canonProfileFields { grid-template-columns:1fr; }
   .canonSections .canonCard:last-child { grid-column:auto; }
   .canonCard { padding:20px; }
+  .personaStudioGrid { grid-template-columns:1fr; }
+  .personaStudioTabs { gap:7px; }
+  .personaStudioTabs button { min-height:85px; padding:12px; }
+  .personaStudioTabs button > span { font-size:18px; }
+  .personaStudioTabs small { font-size:10px; }
+  .personaSliders label { grid-template-columns:1fr; gap:7px; }
   .grid, .dashboardGrid { grid-template-columns:1fr; }
   .creatorHome { padding:26px 0 55px; }
   .creatorHomeTop { display:block; }

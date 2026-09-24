@@ -148,6 +148,7 @@ export default function CanonStudioPage() {
           </div>
           <span className="creatorHomeBadge">Your story, in your words</span>
         </div>
+        <div className="studioLinks"><span aria-current="page">What my Twin knows about me</span><Link href="/creator/personas">How it sounds like me</Link></div>
         <p className="creatorSafetyNote canonSafety">Prototype only · No creator sign-in yet. Use test information, not private details.</p>
         {error && <p className="canonFeedback canonError" role="alert">{error} {items === null && <button type="button" onClick={() => void loadCanon()}>Try again</button>}</p>}
         {notice && <p className="canonFeedback" role="status">{notice}</p>}

@@ -24,3 +24,10 @@ Its original Emma facts, values and boundaries are seeded only when missing;
 repeated initialization never reverts edits or reactivates paused items.
 Only active entries are used for Twin generation. Canon editing endpoints
 remain development-only until creator access exists.
+
+`creator_personas` holds three fixed-key expression layers. They seed only if
+missing; edited settings and inactive states survive restarts. Creator editing
+is development-only. Subscriber chat sees only active names and taglines and
+keeps its selected side in the browser session; the server checks that the
+requested side is still active for each new message. Classification still uses
+the three original fixed names and rules, not editable Persona display names.

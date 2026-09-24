@@ -17,16 +17,13 @@ const initialMessages: Message[] = [
   { id: "seed-5", sender: "them", text: "You know both of us can be here. Do you really want me to spoil the mystery?" },
 ];
 
-const personaPreviews = {
-  "Real Me": "The side of me that stays close and takes my time.",
-  "Midnight Me": "A little more playful when the night stretches on.",
-  "Parallel Me": "Sometimes I see the same moment from another angle.",
-};
-
-type PersonaPreview = keyof typeof personaPreviews;
+type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
+type PublicPersona = { key: PersonaKey; name: string; tagline: string };
+const selectionStorageKey = "parallel-twin-selected-persona";
 
 export default function EmmaChatPage() {
-  const [previewPersona, setPreviewPersona] = useState<PersonaPreview>("Real Me");
+  const [availablePersonas, setAvailablePersonas] = useState<PublicPersona[]>([]);
+  const [selectedPersona, setSelectedPersona] = useState<PersonaKey | null>(null);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -34,21 +31,29 @@ export default function EmmaChatPage() {
   const [chatError, setChatError] = useState<string | null>(null);
   const [creatorName, setCreatorName] = useState("Emma");
   const messagesRef = useRef<HTMLDivElement>(null);
-  const retryRequest = useRef<{ text: string; id: string } | null>(null);
+  const retryRequest = useRef<{ text: string; id: string; personaKey: PersonaKey } | null>(null);
 
   async function refreshMessages() {
     setChatError(null);
     try {
       const response = await fetch("/api/chat/messages", { cache: "no-store" });
       if (!response.ok) throw new Error("Conversation could not be loaded. Please try again.");
-      const data = await response.json() as { messages?: Message[]; creatorDisplayName?: string };
+      const data = await response.json() as { messages?: Message[]; creatorDisplayName?: string; personas?: PublicPersona[] };
       if (typeof data.creatorDisplayName !== "string" || !data.creatorDisplayName ||
+          !Array.isArray(data.personas) || data.personas.length === 0 ||
+          !data.personas.every((item) => ["real_me", "midnight_me", "parallel_me"].includes(item.key) &&
+            typeof item.name === "string" && typeof item.tagline === "string") ||
           !Array.isArray(data.messages) || !data.messages.every(
         (item) => typeof item.id === "string" && typeof item.text === "string" &&
           (item.sender === "me" || item.sender === "them"),
       )) throw new Error("Conversation could not be loaded. Please try again.");
       setMessages([...initialMessages, ...data.messages]);
       setCreatorName(data.creatorDisplayName);
+      setAvailablePersonas(data.personas);
+      const stored = window.sessionStorage.getItem(selectionStorageKey);
+      const next = data.personas.find((item) => item.key === stored)?.key ?? data.personas[0].key;
+      setSelectedPersona(next);
+      window.sessionStorage.setItem(selectionStorageKey, next);
     } catch (error) {
       setChatError(error instanceof Error ? error.message : "Conversation could not be loaded.");
     } finally {
@@ -65,9 +70,10 @@ export default function EmmaChatPage() {
 
   async function sendMessage() {
     const text = draft.trim();
-    if (!text || isTyping || loadingHistory || chatError) return;
-    const requestId = retryRequest.current?.text === text ? retryRequest.current.id : crypto.randomUUID();
-    retryRequest.current = { text, id: requestId };
+    if (!text || !selectedPersona || isTyping || loadingHistory || chatError) return;
+    const requestId = retryRequest.current?.text === text &&
+      retryRequest.current?.personaKey === selectedPersona ? retryRequest.current.id : crypto.randomUUID();
+    retryRequest.current = { text, id: requestId, personaKey: selectedPersona };
 
     const userMessage: Message = {
       id: `local-${crypto.randomUUID()}`,
@@ -86,6 +92,7 @@ export default function EmmaChatPage() {
         body: JSON.stringify({
           message: text,
           mode: "Mystery",
+          personaKey: selectedPersona,
           history: messages,
           requestId,
         }),
@@ -109,7 +116,11 @@ export default function EmmaChatPage() {
             (item.sender === "me" || item.sender === "them"))) {
         throw new Error("Could not confirm that your message was saved. Refresh the conversation.");
       }
-      setMessages((current) => [...current.filter((item) => item.id !== userMessage.id), ...data.messages!]);
+      const receivedIds = new Set(data.messages.map((item) => item.id));
+      setMessages((current) => [
+        ...current.filter((item) => item.id !== userMessage.id && !receivedIds.has(item.id)),
+        ...data.messages!,
+      ]);
       retryRequest.current = null;
     } catch (error) {
       setMessages((current) => current.filter((item) => item.id !== userMessage.id));
@@ -158,21 +169,25 @@ export default function EmmaChatPage() {
                 <span>Different sides. Same {creatorName}.</span>
                 <p>A glimpse of my moods, depending on the moment.</p>
               </div>
-              <div className="personaPreviewOptions" role="group" aria-label="Explore Emma's sides (preview only)">
-                {(Object.keys(personaPreviews) as PersonaPreview[]).map((option) => (
+              <div className="personaPreviewOptions" role="group" aria-label={`Choose a side of ${creatorName} for the next reply`}>
+                {availablePersonas.map((option) => (
                   <button
-                    className={`personaPreviewButton ${previewPersona === option ? "selected" : ""}`}
-                    key={option}
+                    className={`personaPreviewButton ${selectedPersona === option.key ? "selected" : ""}`}
+                    key={option.key}
                     type="button"
-                    aria-pressed={previewPersona === option}
-                    onClick={() => setPreviewPersona(option)}
+                    aria-pressed={selectedPersona === option.key}
+                    disabled={isTyping || loadingHistory}
+                    onClick={() => {
+                      setSelectedPersona(option.key);
+                      window.sessionStorage.setItem(selectionStorageKey, option.key);
+                    }}
                   >
-                    {option}
+                    {option.name}
                   </button>
                 ))}
               </div>
             </div>
-            <p className="personaPreviewDescription" aria-live="polite">{personaPreviews[previewPersona]}</p>
+            <p className="personaPreviewDescription" aria-live="polite">{availablePersonas.find((item) => item.key === selectedPersona)?.tagline ?? "The same person, with a different mood."} <span>· For the next reply</span></p>
             <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
               <span className="chatDayline">A little moment, just for this conversation</span>
               <button type="button" className="chatRefresh" onClick={() => void refreshMessages()} disabled={loadingHistory || isTyping}>Refresh conversation</button>
@@ -195,9 +210,9 @@ export default function EmmaChatPage() {
                   onKeyDown={handleKeyDown}
                   placeholder={`Write to ${creatorName}…`}
                   aria-label={`Message ${creatorName}`}
-                  disabled={isTyping || loadingHistory || Boolean(chatError)}
+                  disabled={isTyping || loadingHistory || !selectedPersona || Boolean(chatError)}
                 />
-                <button type="submit" disabled={isTyping || loadingHistory || Boolean(chatError) || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>
+                <button type="submit" disabled={isTyping || loadingHistory || !selectedPersona || Boolean(chatError) || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>
               </form>
               {chatError && <p className="chatError" role="alert">{chatError} <button type="button" onClick={() => void refreshMessages()}>Retry loading</button></p>}
               <p className="chatDisclosure">{creatorName} and her authorised Twin may both be here.</p>

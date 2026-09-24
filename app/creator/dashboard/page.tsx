@@ -145,7 +145,8 @@ export default function CreatorDashboardPage() {
         <nav className="creatorHomeNav" aria-label="Creator pages">
           <Link href="/creator/dashboard" aria-current="page">Dashboard</Link>
           <Link href="/chat/emma">{creatorName}’s space <span>↗</span></Link>
-          <Link href="/creator/canon">My Twin</Link>
+          <Link href="/creator/canon">What my Twin knows</Link>
+          <Link href="/creator/personas">How my Twin sounds</Link>
           <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
         </nav>
         <p className="creatorSafetyNote">Prototype only · No creator sign-in yet. Use test information, not real subscriber details.</p>

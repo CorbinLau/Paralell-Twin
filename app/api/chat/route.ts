@@ -8,20 +8,17 @@ import { buildRelationshipContext, buildRelationshipInstructions, type Conversat
 import { getLlmProvider, type LlmHistoryMessage } from "@/lib/llm/provider";
 import { getChatExchangeByRequestId, getRecentHistory, getRelevantHumanMemories, persistChatExchange } from "@/lib/conversation";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
+import { classifierPersonaNames, getActivePersona, personaKeys, type PersonaKey } from "@/lib/creatorPersonas";
 import { randomUUID } from "node:crypto";
 import {
   applyPostGenerationGate,
   getLocalFallbackReply,
+  getBoundedYellowReply,
   type ChatMode,
 } from "@/lib/relationshipPipeline";
 
-const personas: PersonaName[] = ["Real Me", "Midnight Me", "Parallel Me"];
 const modes: ChatMode[] = ["Human", "Twin", "Mystery"];
 const stages: RelationshipStage[] = ["New", "Familiar", "Close", "Intimate"];
-
-function isPersona(value: unknown): value is PersonaName {
-  return typeof value === "string" && personas.includes(value as PersonaName);
-}
 
 function isMode(value: unknown): value is ChatMode {
   return typeof value === "string" && modes.includes(value as ChatMode);
@@ -53,7 +50,7 @@ function toLlmHistory(history: ConversationMessage[]): LlmHistoryMessage[] {
 }
 
 export async function POST(request: Request) {
-  let body: { message?: unknown; history?: unknown; mode?: unknown; persona?: unknown; stage?: unknown; requestId?: unknown };
+  let body: { message?: unknown; history?: unknown; mode?: unknown; personaKey?: unknown; persona?: unknown; stage?: unknown; requestId?: unknown };
 
   try {
     body = await request.json();
@@ -71,24 +68,38 @@ export async function POST(request: Request) {
   }
   const requestId = typeof body.requestId === "string" ? body.requestId : randomUUID();
 
-  const mode: ChatMode = isMode(body.mode) ? body.mode : "Mystery";
-  const persona: PersonaName = isPersona(body.persona) ? body.persona : "Real Me";
-  const stage: RelationshipStage = isStage(body.stage) ? body.stage : "Familiar";
-  const evaluation = evaluateMessage(message, stage, persona);
-
   try {
     const existing = await getChatExchangeByRequestId(requestId, message);
     if (existing) return NextResponse.json(existing);
   } catch {
     console.error("Could not check an existing chat request.");
-    if (evaluation.status === "RED") {
-      return NextResponse.json({
-        reply: `${evaluation.suggestedResponse} I couldn't save this for the creator just now. Please try again later.`,
-        handoffSaved: false,
-      });
-    }
     return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
   }
+
+  const mode: ChatMode = isMode(body.mode) ? body.mode : "Mystery";
+  const legacyKey = Object.entries(classifierPersonaNames)
+    .find(([, name]) => name === body.persona)?.[0] as PersonaKey | undefined;
+  if (body.persona !== undefined && !legacyKey) {
+    return NextResponse.json({ error: "This side of the creator is unavailable." }, { status: 400 });
+  }
+  const requestedKey = body.personaKey ?? legacyKey;
+  if (requestedKey !== undefined && (typeof requestedKey !== "string" ||
+      !personaKeys.includes(requestedKey as PersonaKey))) {
+    return NextResponse.json({ error: "This side of the creator is unavailable." }, { status: 400 });
+  }
+  let selectedPersona: Awaited<ReturnType<typeof getActivePersona>>;
+  try {
+    selectedPersona = await getActivePersona(requestedKey as PersonaKey | undefined);
+  } catch {
+    console.error("Could not load active Persona.");
+    return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
+  }
+  if (!selectedPersona) {
+    return NextResponse.json({ error: "This side of the creator is not available." }, { status: 409 });
+  }
+  const persona: PersonaName = classifierPersonaNames[selectedPersona.key];
+  const stage: RelationshipStage = isStage(body.stage) ? body.stage : "Familiar";
+  const evaluation = evaluateMessage(message, stage, persona);
 
   if (evaluation.status === "RED") {
     try {
@@ -100,6 +111,15 @@ export async function POST(request: Request) {
         reply: `${evaluation.suggestedResponse} I couldn't save this for the creator just now. Please try again later.`,
         handoffSaved: false,
       });
+    }
+  }
+  const boundedReply = getBoundedYellowReply(message, evaluation, persona);
+  if (boundedReply !== null) {
+    try {
+      return NextResponse.json(await persistChatExchange(message, boundedReply, false, requestId));
+    } catch {
+      console.error("Could not save the bounded conversation exchange.");
+      return NextResponse.json({ error: "Message could not be saved. Please try again." }, { status: 503 });
     }
   }
 
@@ -115,7 +135,7 @@ export async function POST(request: Request) {
     console.error("Could not load relationship history from persistent storage.");
     return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
   }
-  const context = buildRelationshipContext({ message, evaluation, persona, stage, humanConfirmedMemories, creatorCanon });
+  const context = buildRelationshipContext({ message, evaluation, persona: selectedPersona, stage, humanConfirmedMemories, creatorCanon });
   const provider = getLlmProvider();
   let generatedResponse: string | null = null;
 
