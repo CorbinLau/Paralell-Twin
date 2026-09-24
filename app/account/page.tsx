@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import SubscriberALinkOperatorFlow from "@/components/SubscriberALinkOperatorFlow";
+import SubscriberBLinkOperatorFlow from "@/components/SubscriberBLinkOperatorFlow";
+import { identityFingerprint } from "@/lib/subscriberALinkPreflight";
 
 export default async function AccountPage() {
   const { userId } = await auth();
@@ -13,8 +15,13 @@ export default async function AccountPage() {
       <main className="container" style={{ padding: "5rem 0" }}>
         <h1>Account access</h1>
         <p>Only an operator can link your account to a Creator or Subscriber record.</p>
-        <p>Your account ID: <code>{userId}</code></p>
-        {process.env.NODE_ENV === "development" && <SubscriberALinkOperatorFlow />}
+        <p>Authenticated identity fingerprint: <code>{identityFingerprint(userId)}</code></p>
+        {process.env.NODE_ENV === "development" && (
+          <>
+            <SubscriberALinkOperatorFlow />
+            <SubscriberBLinkOperatorFlow />
+          </>
+        )}
         <p><Link href="/">Back to Parallel Twin</Link></p>
       </main>
     </>
