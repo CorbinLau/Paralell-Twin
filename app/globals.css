@@ -73,11 +73,12 @@ textarea { min-height:120px; resize:vertical; }
 .personaSpace { flex:none; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:19px 30px 6px; }
 .personaSpaceIntro span { display:block; color:#5e4b60; font-family:Georgia, "Times New Roman", serif; font-size:17px; }
 .personaSpaceIntro p { margin:3px 0 0; color:#8e7e90; font-size:12px; }
-.personaPreviewOptions { display:flex; flex-wrap:nowrap; gap:7px; overflow-x:auto; scrollbar-width:none; }
+.personaPreviewOptions { display:flex; flex-wrap:nowrap; align-items:center; gap:18px; overflow-x:auto; scrollbar-width:none; }
 .personaPreviewOptions::-webkit-scrollbar { display:none; }
-.personaPreviewButton { flex:none; padding:8px 12px; border:1px solid #e9dfe8; border-radius:999px; background:rgba(255,255,255,.72); color:#776579; font:inherit; font-size:12px; cursor:pointer; transition:background .2s ease, border-color .2s ease, color .2s ease; }
-.personaPreviewButton:hover, .personaPreviewButton:focus-visible { border-color:#bb9dc4; }
-.personaPreviewButton.selected { background:#f1e7f1; border-color:#d7bfdb; color:#634c6a; }
+.personaPreviewButton { flex:none; padding:5px 1px 7px; border:0; border-bottom:1px solid transparent; border-radius:0; background:transparent; color:#8e7e90; font-family:Georgia, "Times New Roman", serif; font-size:14px; font-style:italic; cursor:pointer; transition:border-color .2s ease, color .2s ease; }
+.personaPreviewButton:hover { color:#654c6b; }
+.personaPreviewButton:focus-visible { outline:2px solid #8d6b97; outline-offset:3px; }
+.personaPreviewButton.selected { border-bottom-color:#ae8eb6; color:#604766; }
 .personaPreviewDescription { flex:none; margin:0; padding:0 30px 16px; color:#958695; font-size:12px; line-height:1.4; }
 .chatShell .messages { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px 30px 30px; display:flex; flex-direction:column; align-items:flex-start; gap:14px; background:radial-gradient(circle at 75% 5%, rgba(231,220,244,.38), transparent 52%), linear-gradient(180deg, rgba(251,245,246,.58), rgba(249,245,249,.48)); scrollbar-color:#d9c5da transparent; }
 .chatDayline { display:block; align-self:center; margin:0 0 6px; color:#a294a3; font-size:11px; letter-spacing:.04em; text-align:center; }
@@ -190,7 +191,8 @@ input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:
   .twoFields, .evaluateForm { grid-template-columns:1fr; }
 }
 @media (max-width: 380px) {
-  .personaPreviewButton { padding:7px 9px; font-size:11px; }
+  .personaPreviewOptions { gap:13px; }
+  .personaPreviewButton { font-size:13px; }
   .chatShell .bubble { max-width:91%; }
 }
 @media (prefers-reduced-motion: reduce) {

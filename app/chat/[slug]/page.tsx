@@ -18,9 +18,9 @@ const initialMessages: Message[] = [
 ];
 
 const personaPreviews = {
-  "Real Me": "The familiar side of Emma — thoughtful, warm, and quietly present.",
-  "Midnight Me": "A little more playful, for conversations that stretch into the night.",
-  "Parallel Me": "The curious side that sees a moment from another angle.",
+  "Real Me": "The side of me that stays close and takes my time.",
+  "Midnight Me": "A little more playful when the night stretches on.",
+  "Parallel Me": "Sometimes I see the same moment from another angle.",
 };
 
 type PersonaPreview = keyof typeof personaPreviews;
@@ -113,7 +113,7 @@ export default function EmmaChatPage() {
               <div className="profilePhoto" aria-label="Emma profile photo placeholder">E</div>
               <div className="profileDetails">
                 <strong className="profileName">Emma</strong>
-                <div className="profileMeta"><span className="statusDot" aria-hidden="true" /> Here, in her own way.</div>
+                <div className="profileMeta"><span className="statusDot" aria-hidden="true" /> Here, when I can be.</div>
               </div>
             </div>
               <span className="chatHeaderMark" aria-hidden="true">✦</span>
@@ -121,9 +121,9 @@ export default function EmmaChatPage() {
             <div className="personaSpace">
               <div className="personaSpaceIntro">
                 <span>Different sides. Same Emma.</span>
-                <p>A glimpse of the moods that make her, her.</p>
+                <p>A glimpse of my moods, depending on the moment.</p>
               </div>
-              <div className="personaPreviewOptions" role="group" aria-label="Explore Emma's sides">
+              <div className="personaPreviewOptions" role="group" aria-label="Explore Emma's sides (preview only)">
                 {(Object.keys(personaPreviews) as PersonaPreview[]).map((option) => (
                   <button
                     className={`personaPreviewButton ${previewPersona === option ? "selected" : ""}`}
