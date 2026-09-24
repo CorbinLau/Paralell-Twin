@@ -24,6 +24,7 @@ import {
   persistChatExchange,
 } from "../lib/conversation";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "../lib/chatBudget";
+import { evaluateMessage } from "../lib/relationshipBrain";
 
 const dbAvailable = Boolean(process.env.DATABASE_URL);
 
@@ -111,6 +112,20 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
       `creator-a-${suffix}`,
     );
     assert.equal(authorized.stage, "Familiar");
+    const unlinked = `test-unlinked-${suffix}`;
+    await assert.rejects(requireCreatorForUser(unlinked), {
+      status: 403, message: "Creator access is not linked to this account.",
+    });
+    for (const slug of [`creator-a-${suffix}`, `creator-b-${suffix}`, `missing-${suffix}`]) {
+      await assert.rejects(requireSubscriberRelationshipForUser(unlinked, slug), {
+        status: 404, message: "Conversation not found.",
+      });
+    }
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authCreatorA, `creator-a-${suffix}`),
+      /Conversation not found/,
+    );
+    await assert.rejects(requireCreatorForUser(authSubscriberA), /Creator access is not linked/);
     await assert.rejects(
       requireSubscriberRelationshipForUser(authSubscriberA, `creator-b-${suffix}`),
       /Conversation not found/,
@@ -118,6 +133,29 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     await assert.rejects(
       requireSubscriberRelationshipForUser(authSubscriberB, `creator-a-${suffix}`),
       /Conversation not found/,
+    );
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authSubscriberA, `missing-${suffix}`),
+      /Conversation not found/,
+    );
+
+    await assert.rejects(
+      db.query(
+        "INSERT INTO account_links (auth_user_id, creator_id, subscriber_id) VALUES ($1, $2, $3)",
+        [`test-dual-role-${suffix}`, creatorA, subscriberA],
+      ),
+    );
+    await assert.rejects(
+      db.query(
+        "INSERT INTO account_links (auth_user_id, creator_id) VALUES ($1, $2)",
+        [`test-duplicate-creator-${suffix}`, creatorA],
+      ),
+    );
+    await assert.rejects(
+      db.query(
+        "INSERT INTO account_links (auth_user_id, subscriber_id) VALUES ($1, $2)",
+        [authCreatorA, subscriberB],
+      ),
     );
 
     const creatorAuth = await requireCreatorForUser(authCreatorA);
@@ -191,6 +229,80 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     await persistChatExchange(relationshipB, "B request", "B reply", false, sharedRequestId);
     assert.equal((await getChatExchangeByRequestId(relationshipA, sharedRequestId, "A request"))?.reply, "A reply");
     assert.equal((await getChatExchangeByRequestId(relationshipB, sharedRequestId, "B request"))?.reply, "B reply");
+
+    await db.query(
+      `INSERT INTO chat_usage_events (relationship_id, created_at)
+       SELECT $1, now() - interval '10 seconds' FROM generate_series(1, 8)`,
+      [relationshipB],
+    );
+    const eightMinuteLock = await acquireChatTurn(relationshipB);
+    assert.ok(eightMinuteLock);
+    assert.equal(await consumeChatBudget(eightMinuteLock, relationshipB), false);
+    await releaseChatTurn(eightMinuteLock, relationshipB);
+    assert.equal(
+      (await db.query<{ count: string }>(
+        "SELECT count(*) FROM chat_usage_events WHERE relationship_id = $1",
+        [relationshipB],
+      )).rows[0].count,
+      "8",
+    );
+    await db.query("DELETE FROM chat_usage_events WHERE relationship_id = $1", [relationshipB]);
+
+    await db.query(
+      `INSERT INTO chat_usage_events (relationship_id, created_at)
+       SELECT $1, now() - interval '10 seconds' FROM generate_series(1, 7)
+       UNION ALL
+       SELECT $1, now() - interval '2 hours' FROM generate_series(1, 93)`,
+      [relationshipB],
+    );
+    const hundredDayLock = await acquireChatTurn(relationshipB);
+    assert.ok(hundredDayLock);
+    assert.equal(await consumeChatBudget(hundredDayLock, relationshipB), false);
+    await releaseChatTurn(hundredDayLock, relationshipB);
+    await db.query(
+      "DELETE FROM chat_usage_events WHERE relationship_id = $1 AND created_at < now() - interval '1 hour'",
+      [relationshipB],
+    );
+    const underHundredLock = await acquireChatTurn(relationshipB);
+    assert.ok(underHundredLock);
+    assert.equal(await consumeChatBudget(underHundredLock, relationshipB), true);
+    await releaseChatTurn(underHundredLock, relationshipB);
+    assert.equal(
+      (await db.query<{ count: string }>(
+        "SELECT count(*) FROM chat_usage_events WHERE relationship_id = $1",
+        [relationshipB],
+      )).rows[0].count,
+      "8",
+    );
+
+    const red = evaluateMessage("Please lend me money", "Familiar");
+    assert.equal(red.status, "RED");
+    assert.equal(red.createsPendingReply, true);
+    const beforeRed = await db.query<{ count: string }>(
+      "SELECT count(*) FROM chat_usage_events WHERE relationship_id = $1",
+      [relationshipB],
+    );
+    // Exercise the deterministic RED persistence path without invoking a provider.
+    // The HTTP route's early-return ordering still needs an authenticated route test.
+    await persistChatExchange(relationshipB, "Please lend me money", red.suggestedResponse, true, randomUUID());
+    assert.equal(beforeRed.rows[0].count, "8");
+    const afterRed = await db.query<{ count: string }>(
+      "SELECT count(*) FROM chat_usage_events WHERE relationship_id = $1",
+      [relationshipB],
+    );
+    assert.equal(afterRed.rows[0].count, beforeRed.rows[0].count);
+
+    await db.query("DELETE FROM account_links WHERE auth_user_id = $1", [authSubscriberA]);
+    await assert.rejects(
+      requireSubscriberRelationshipForUser(authSubscriberA, `creator-a-${suffix}`),
+      /Conversation not found/,
+    );
+    assert.equal((await db.query("SELECT 1 FROM subscribers WHERE id = $1", [subscriberA])).rows.length, 1);
+    assert.equal((await db.query("SELECT 1 FROM relationships WHERE id = $1", [relationshipA])).rows.length, 1);
+    await db.query(
+      "INSERT INTO account_links (auth_user_id, subscriber_id) VALUES ($1, $2)",
+      [authSubscriberA, subscriberA],
+    );
   } finally {
     await db.query("DELETE FROM relationship_memories WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
     await db.query("DELETE FROM conversation_messages WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
