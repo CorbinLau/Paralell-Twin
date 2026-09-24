@@ -81,10 +81,71 @@ textarea { min-height:120px; resize:vertical; }
 .consentNote { max-width:760px; margin:0 auto; text-align:center; }
 .dashboardGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
 .metric { font-size:36px; font-weight:800; letter-spacing:-.04em; margin:8px 0 0; color:#6b5271; }
+.backLink { display:inline-block; color:#806886; font-size:14px; margin-bottom:24px; }
+.brainPage { padding-top:42px; }
+.brainTopbar { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:42px; }
+.brainTitle { font-size:clamp(44px, 6vw, 72px); margin:10px 0 12px; }
+.brainBadge { border:1px solid #e0d3e1; background:rgba(255,255,255,.55); border-radius:999px; color:#806886; padding:10px 14px; font-size:13px; white-space:nowrap; }
+.brainGrid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:18px; }
+.brainPanel { border:1px solid rgba(225, 211, 218, .95); border-radius:26px; padding:25px; background:rgba(255,255,255,.64); box-shadow:0 18px 44px rgba(104, 74, 94, .07); backdrop-filter:blur(16px); }
+.brainPanel h2 { font-size:32px; margin:7px 0 9px; }
+.brainPanel h3 { font-size:18px; margin:24px 0 10px; }
+.panelEyebrow { color:var(--accent2); font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+.panelIntro { color:var(--muted); line-height:1.5; margin:0 0 20px; }
+.brainPanel label { display:block; margin-top:14px; }
+.editableList { display:grid; gap:8px; }
+.editableRow, .addRow { display:flex; align-items:center; gap:7px; }
+.editableRow input, .addRow input { margin-top:0; min-width:0; padding:10px 11px; font-size:13px; }
+.iconButton { flex:0 0 31px; width:31px; height:31px; border:1px solid #eadde4; background:rgba(255,255,255,.62); color:#987f94; border-radius:50%; font-size:19px; line-height:1; cursor:pointer; }
+.smallButton { border:1px solid #d9c7dd; background:#eee5f3; color:#62486c; border-radius:12px; padding:9px 12px; font:inherit; font-size:13px; cursor:pointer; }
+.personaSelector, .stageOptions { display:flex; flex-wrap:wrap; gap:8px; margin:21px 0 15px; }
+.personaButton, .stageButton { border:1px solid #e1d5e2; background:rgba(255,255,255,.5); color:#746176; border-radius:999px; padding:10px 13px; font:inherit; font-size:13px; cursor:pointer; }
+.personaButton.selected, .stageButton.selected { background:#e9def0; color:#5c4266; border-color:#c9afd1; box-shadow:0 4px 10px rgba(113, 81, 117, .08); }
+.personaNotice { background:linear-gradient(135deg, rgba(244,225,226,.75), rgba(232,224,244,.8)); border:1px solid #ead8e1; border-radius:14px; color:#624f64; padding:12px 14px; font-size:13px; }
+.traitList { display:grid; gap:13px; margin-top:22px; }
+.trait > div:first-child, .trait { display:flex; justify-content:space-between; gap:12px; color:var(--muted); font-size:13px; }
+.trait strong, .rangeRow strong { color:#654e6c; }
+.traitTrack { height:7px; border-radius:999px; background:#eee7ee; overflow:hidden; margin-top:7px; }
+.traitTrack span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, #d8b4c4, #aa91c8); }
+.emojiTrait { border-top:1px solid var(--line); padding-top:13px; }
+.twoFields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.rangeList { display:grid; gap:16px; margin-top:25px; }
+.rangeRow > span { display:flex; justify-content:space-between; margin-bottom:7px; }
+input[type="range"] { appearance:none; height:7px; padding:0; border:0; margin:0; background:#eee7ee; }
+input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:18px; border-radius:50%; background:#9675ae; border:3px solid #fff; box-shadow:0 2px 7px rgba(94, 64, 100, .2); }
+.ruleCallout { margin-top:23px; border-left:3px solid #bd9bc7; background:#f4edf6; color:#66556a; padding:13px 15px; border-radius:0 14px 14px 0; font-size:13px; line-height:1.5; }
+.memoryPanel, .gatePanel { margin-top:18px; }
+.memoryGrid { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+.memorySection { border-top:1px solid var(--line); padding-top:15px; }
+.memoryHeading { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.memoryHeading h3 { margin:0; font-size:18px; }
+.memoryHeading span { display:grid; place-items:center; min-width:25px; height:25px; border-radius:50%; background:#f0e6f1; color:#775b7d; font-size:12px; }
+.evaluateForm { display:grid; grid-template-columns:1fr auto; align-items:end; gap:12px; }
+.evaluateForm label { margin:0; }
+.evaluateForm .button { margin-bottom:0; }
+.evaluateForm button:disabled { cursor:not-allowed; opacity:.55; transform:none; box-shadow:none; }
+.evaluationResult { margin-top:25px; border:1px solid; border-radius:20px; padding:18px; }
+.result-green { background:#f2f8f2; border-color:#cfe5d2; }
+.result-yellow { background:#fcf8ed; border-color:#ebdfb9; }
+.result-red { background:#fdf1f1; border-color:#eed0d0; }
+.evaluationHeader { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid rgba(106, 80, 100, .12); }
+.evaluationHeader > div { display:flex; align-items:center; gap:8px; }
+.resultDot { width:10px; height:10px; border-radius:50%; background:#76a97e; }
+.result-yellow .resultDot { background:#c69d43; }
+.result-red .resultDot { background:#c97878; }
+.actionLabel, .pendingLabel { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.pendingLabel { color:#a86060; }
+.evaluationGrid { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding-top:16px; }
+.evaluationGrid > div > span { color:#8a7186; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+.evaluationGrid p { color:#655968; line-height:1.5; margin:6px 0 0; font-size:14px; }
+.suggestedResponse { font-family:Georgia, "Times New Roman", serif; font-size:17px !important; color:#554254 !important; }
 @media (max-width: 760px) {
   .grid, .dashboardGrid { grid-template-columns:1fr; }
   .hero { padding-top:50px; }
   .section { padding:52px 0; }
   .chatHeader { align-items:flex-start; flex-direction:column; }
   .modeControl { align-items:flex-start; flex-direction:column; }
+  .brainTopbar { flex-direction:column; }
+  .brainGrid, .memoryGrid, .evaluationGrid { grid-template-columns:1fr; }
+  .twoFields, .evaluateForm { grid-template-columns:1fr; }
 }

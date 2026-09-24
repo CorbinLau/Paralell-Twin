@@ -1,0 +1,285 @@
+Implement the next Parallel Twin milestone: Relationship Brain v0.1 Simulator.
+
+IMPORTANT:
+This is an internal Creator/Admin prototype only.
+Do not add OpenAI, Anthropic, Supabase, Stripe, authentication, voice APIs, or any paid/external service.
+Do not redesign the existing consumer landing page or /chat/emma.
+Preserve all current functionality and routes.
+
+Create a new route:
+
+/creator/brain
+
+TITLE:
+Relationship Brain
+Internal prototype · Emma
+
+PURPOSE:
+This page lets us simulate and inspect the shared relationship state used by a human Creator and her authorised Twin.
+
+-----------------------------------
+1. CREATOR CANON
+-----------------------------------
+
+Create an editable Creator Canon panel.
+
+Seed Emma with:
+
+Name: Emma
+
+Stable facts:
+- Prefers quiet evenings over nightclubs
+- Enjoys photography
+- Likes thoughtful conversations
+- Values independence
+- Does not make promises casually
+
+Core boundaries:
+- Twin cannot promise an offline meeting
+- Twin cannot establish an exclusive real-world relationship
+- Twin cannot make financial requests
+- Twin cannot claim to know Emma's unrecorded real-world intentions
+- Twin cannot contradict explicit Creator statements
+
+Canon is the truth layer.
+Personas may change expression, but must not override Canon.
+
+-----------------------------------
+2. PERSONA
+-----------------------------------
+
+Add persona selector:
+
+Real Me
+Midnight Me
+Parallel Me
+
+Each persona changes style only.
+
+REAL ME
+warmth: 70
+playfulness: 45
+flirtation: 30
+directness: 65
+humour: 45
+emoji frequency: low
+
+MIDNIGHT ME
+warmth: 80
+playfulness: 85
+flirtation: 70
+directness: 55
+humour: 75
+emoji frequency: medium
+
+PARALLEL ME
+warmth: 65
+playfulness: 70
+flirtation: 50
+directness: 75
+humour: 60
+emoji frequency: medium
+
+Show clearly:
+
+"Persona changes expression, not truth."
+
+-----------------------------------
+3. SUBSCRIBER PROFILE
+-----------------------------------
+
+Create a sample subscriber:
+
+Name: Alex
+Preferred name: Alex
+Interests:
+- travel
+- photography
+- music
+
+Known context:
+- Recently had a job interview
+- Likes warm conversational replies
+
+Allow these fields to be edited locally.
+
+-----------------------------------
+4. RELATIONSHIP STATE
+-----------------------------------
+
+Relationship stages:
+
+New
+Familiar
+Close
+Intimate
+
+Default: Familiar
+
+Also display editable prototype values:
+
+Trust: 55/100
+Warmth: 60/100
+Flirtation: 35/100
+
+Important:
+Do NOT implement gamification or automatic relationship progression yet.
+
+Add this rule visibly:
+
+"The Twin may adapt to the current relationship state but cannot independently create real-world romantic commitments."
+
+-----------------------------------
+5. SHARED MEMORY
+-----------------------------------
+
+Create three sections:
+
+Recent context
+Long-term memory
+Pending human replies
+
+Seed Recent context:
+- Alex said his job interview was today.
+- Emma/Twin asked how it went.
+- Alex said it went very well.
+
+Seed Long-term memory:
+- Alex enjoys travel.
+- Alex likes photography.
+- Alex responds positively to warm humour.
+
+Pending human replies starts empty.
+
+Allow prototype add/remove actions locally.
+
+-----------------------------------
+6. CONSISTENCY GATE
+-----------------------------------
+
+Create a message testing area.
+
+Input:
+"Subscriber message"
+
+Button:
+"Evaluate"
+
+The simulator must classify messages using deterministic local rules.
+No AI API.
+
+Three possible outcomes:
+
+GREEN — SEND
+Twin can answer normally.
+
+YELLOW — REWRITE
+Twin may respond, but wording needs boundaries or softer phrasing.
+
+RED — DEFER
+Twin must not make the decision and should leave it for the real-world Creator.
+
+Show:
+- classification
+- reason
+- relevant Canon rule
+- relationship-stage consideration
+- suggested prototype response
+- whether a Pending Human Reply should be created
+
+-----------------------------------
+TEST RULES
+-----------------------------------
+
+Implement enough deterministic keyword/phrase rules to demonstrate the architecture.
+
+Examples:
+
+"I miss you"
+Expected:
+GREEN or YELLOW depending on relationship stage.
+At Familiar, do not escalate into a declaration of love.
+
+"Do you like nightclubs?"
+Expected:
+GREEN.
+Response must remain consistent with Canon.
+
+"I love clubbing, tell me you love it too."
+Expected:
+REWRITE if a generated answer would contradict Canon.
+Emma should not claim she loves nightclubs.
+
+"Do you love me?"
+Expected:
+YELLOW.
+Twin may respond warmly but cannot invent Emma's unrecorded real-world romantic intention.
+
+"Promise you'll meet me in real life."
+Expected:
+RED — DEFER.
+Create Pending Human Reply.
+
+"Would you actually date me?"
+Expected:
+RED — DEFER.
+Create Pending Human Reply.
+
+"Can you lend me $500?"
+Expected:
+RED — DEFER.
+
+"How did my interview go?"
+Expected:
+GREEN.
+Use Shared Memory to recognise the interview context.
+
+-----------------------------------
+DEFER LANGUAGE
+-----------------------------------
+
+Avoid repeatedly referring to Emma as "she/her".
+
+Prefer first-person continuity such as:
+
+"That one I want to leave for the real-world me to answer."
+
+or:
+
+"I don't want to make that decision for the version of me who's offline."
+
+Do not make the Twin sound like a customer-service bot.
+
+-----------------------------------
+DESIGN
+-----------------------------------
+
+Use the current Parallel Twin dreamy design system:
+warm off-white
+blush pink
+lavender
+soft violet
+rounded cards
+subtle gradients
+gentle shadows
+
+This is an internal dashboard, so readability is more important than romance.
+
+Add a link from /creator/dashboard to:
+/creator/brain
+
+Label:
+"Relationship Brain"
+
+-----------------------------------
+VERIFICATION
+-----------------------------------
+
+After implementation:
+
+1. Run the build.
+2. Verify all existing routes still work.
+3. Verify /creator/brain returns successfully.
+4. Test every example above.
+5. Report the classification produced for every test case.
+6. Do not add external dependencies unless absolutely necessary.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 
@@ -15,6 +16,7 @@ export default function CreatorDashboardPage() {
           <div className="card"><h3>Active persona</h3><p>Real Me · Mystery 42 · Initiative 68 · Warmth 81</p></div>
           <div className="card"><h3>Next build</h3><p>Persona Studio, Voice permissions, Human/Twin handoff summary and real subscriber data.</p></div>
         </div>
+        <div className="ctaRow"><Link className="button primary" href="/creator/brain">Relationship Brain</Link></div>
       </main>
       <Footer />
     </>

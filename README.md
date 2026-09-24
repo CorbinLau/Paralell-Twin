@@ -19,6 +19,7 @@ Working codename for the Human + AI Creator Relationship Platform.
 - `/` landing page
 - `/creator/apply` creator application
 - `/creator/dashboard` dashboard mock
+- `/creator/brain` internal Relationship Brain simulator
 - `/chat/emma` Mystery Handoff chat mock
 
 ## Important
