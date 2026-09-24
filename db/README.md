@@ -13,4 +13,8 @@ This initialization is idempotent and never seeds a pending question.
 
 Creator inbox read/write endpoints are restricted to the development prototype
 because this app has no creator authentication. Use test data only until creator
-access is protected; drafts are saved but never delivered.
+access is protected. New live messages are stored, but the older sample
+conversation remains a visual seed rather than migrated data. Sending an answer
+explicitly creates one human message and one confirmed memory in a transaction;
+drafts alone are never delivered. Canon-conflicting human answers are sent
+verbatim but flagged for review and excluded from future Twin context.

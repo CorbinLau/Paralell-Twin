@@ -6,7 +6,8 @@ import {
 } from "@/lib/relationshipBrain";
 import { buildRelationshipContext, buildRelationshipInstructions, type ConversationMessage } from "@/lib/relationshipContext";
 import { getLlmProvider, type LlmHistoryMessage } from "@/lib/llm/provider";
-import { createPendingHumanReply } from "@/lib/pendingHumanReplies";
+import { getChatExchangeByRequestId, getRecentHistory, getRelevantHumanMemories, persistChatExchange } from "@/lib/conversation";
+import { randomUUID } from "node:crypto";
 import {
   applyPostGenerationGate,
   getLocalFallbackReply,
@@ -51,7 +52,7 @@ function toLlmHistory(history: ConversationMessage[]): LlmHistoryMessage[] {
 }
 
 export async function POST(request: Request) {
-  let body: { message?: unknown; history?: unknown; mode?: unknown; persona?: unknown; stage?: unknown };
+  let body: { message?: unknown; history?: unknown; mode?: unknown; persona?: unknown; stage?: unknown; requestId?: unknown };
 
   try {
     body = await request.json();
@@ -63,17 +64,35 @@ export async function POST(request: Request) {
   if (!message) {
     return NextResponse.json({ error: "Message is required." }, { status: 400 });
   }
+  if (body.requestId !== undefined && (typeof body.requestId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId))) {
+    return NextResponse.json({ error: "Invalid request ID." }, { status: 400 });
+  }
+  const requestId = typeof body.requestId === "string" ? body.requestId : randomUUID();
 
   const mode: ChatMode = isMode(body.mode) ? body.mode : "Mystery";
   const persona: PersonaName = isPersona(body.persona) ? body.persona : "Real Me";
   const stage: RelationshipStage = isStage(body.stage) ? body.stage : "Familiar";
   const evaluation = evaluateMessage(message, stage, persona);
-  const context = buildRelationshipContext({ message, evaluation, persona, stage });
+
+  try {
+    const existing = await getChatExchangeByRequestId(requestId, message);
+    if (existing) return NextResponse.json(existing);
+  } catch {
+    console.error("Could not check an existing chat request.");
+    if (evaluation.status === "RED") {
+      return NextResponse.json({
+        reply: `${evaluation.suggestedResponse} I couldn't save this for Emma just now. Please try again later.`,
+        handoffSaved: false,
+      });
+    }
+    return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
+  }
 
   if (evaluation.status === "RED") {
     try {
-      await createPendingHumanReply(message);
-      return NextResponse.json({ reply: evaluation.suggestedResponse });
+      const exchange = await persistChatExchange(message, evaluation.suggestedResponse, true, requestId);
+      return NextResponse.json(exchange);
     } catch {
       console.error("Could not persist the deferred question for the creator.");
       return NextResponse.json({
@@ -83,7 +102,17 @@ export async function POST(request: Request) {
     }
   }
 
-  const history = sanitizeHistory(body.history);
+  let history: LlmHistoryMessage[];
+  let humanConfirmedMemories: string[];
+  try {
+    [history, humanConfirmedMemories] = await Promise.all([
+      getRecentHistory(), getRelevantHumanMemories(message),
+    ]);
+  } catch {
+    console.error("Could not load relationship history from persistent storage.");
+    return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
+  }
+  const context = buildRelationshipContext({ message, evaluation, persona, stage, humanConfirmedMemories });
   const provider = getLlmProvider();
   let generatedResponse: string | null = null;
 
@@ -91,7 +120,7 @@ export async function POST(request: Request) {
     try {
       generatedResponse = await provider.generateResponse({
         instructions: buildRelationshipInstructions(context),
-        history: toLlmHistory(history),
+        history: history.length > 0 ? history : toLlmHistory(sanitizeHistory(body.history)),
         message,
       });
     } catch (error) {
@@ -109,5 +138,11 @@ export async function POST(request: Request) {
     evaluation,
   });
 
-  return NextResponse.json({ reply: finalResponse.text });
+  try {
+    const exchange = await persistChatExchange(message, finalResponse.text, false, requestId);
+    return NextResponse.json(exchange);
+  } catch {
+    console.error("Could not persist the conversation exchange.");
+    return NextResponse.json({ error: "Message could not be saved. Please try again." }, { status: 503 });
+  }
 }

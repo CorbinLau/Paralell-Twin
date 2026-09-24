@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { getDb } from "./db";
+import { hasCanonConflict } from "./humanMemory";
 
 export type PendingHumanReply = {
   id: string;
@@ -14,6 +16,7 @@ export type PendingHumanReply = {
 const creatorId = "creator-emma";
 const subscriberId = "subscriber-alex";
 const relationshipId = "relationship-emma-alex";
+export const prototypeRelationshipId = relationshipId;
 
 // Safe to call after a restart or from either route. No pending questions are seeded.
 export async function ensurePrototypeRelationship() {
@@ -33,9 +36,9 @@ export async function ensurePrototypeRelationship() {
   );
 }
 
-export async function createPendingHumanReply(message: string) {
-  await ensurePrototypeRelationship();
-  const result = await getDb().query<{ id: string }>(
+export async function createPendingHumanReply(message: string, client?: PoolClient) {
+  if (!client) await ensurePrototypeRelationship();
+  const result = await (client ?? getDb()).query<{ id: string }>(
     `INSERT INTO pending_human_replies (id, relationship_id, original_question)
      VALUES ($1, $2, $3)
      ON CONFLICT (relationship_id, original_question)
@@ -101,4 +104,69 @@ export async function savePendingHumanReplyDraft(id: string, draftReply: string)
     draftReply: row.draft_reply,
     draftUpdatedAt: row.draft_updated_at.toISOString(),
   };
+}
+
+export async function getRecentResolvedReplies() {
+  await ensurePrototypeRelationship();
+  const result = await getDb().query<{
+    id: string; original_question: string; content: string; resolved_at: Date; review_status: string;
+  }>(
+    `SELECT p.id, p.original_question, m.content, p.resolved_at, rm.review_status
+     FROM pending_human_replies p
+     JOIN conversation_messages m ON m.pending_reply_id = p.id
+     JOIN relationship_memories rm ON rm.source_message_id = m.id
+     WHERE p.relationship_id = $1 AND p.status = 'resolved'
+     ORDER BY p.resolved_at DESC LIMIT 5`,
+    [relationshipId],
+  );
+  return result.rows.map((row) => ({
+    id: row.id,
+    message: row.original_question,
+    humanReply: row.content,
+    resolvedAt: row.resolved_at.toISOString(),
+    needsReview: row.review_status === "canon_conflict",
+  }));
+}
+
+// Lock the pending row so concurrent sends cannot create two messages or memories.
+export async function sendPendingHumanReply(id: string, reply: string) {
+  await ensurePrototypeRelationship();
+  const client = await getDb().connect();
+  try {
+    await client.query("BEGIN");
+    const pending = await client.query<{ status: string }>(
+      `SELECT status FROM pending_human_replies
+       WHERE id = $1::uuid AND relationship_id = $2 FOR UPDATE`,
+      [id, relationshipId],
+    );
+    if (!pending.rows[0] || pending.rows[0].status === "resolved") {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    const messageId = randomUUID();
+    const conflict = hasCanonConflict(reply);
+    await client.query(
+      `INSERT INTO conversation_messages (id, relationship_id, role, source, content, pending_reply_id)
+       VALUES ($1, $2, 'creator', 'human', $3, $4::uuid)`,
+      [messageId, relationshipId, reply, id],
+    );
+    await client.query(
+      `INSERT INTO relationship_memories (id, relationship_id, source_message_id, content, authority, review_status)
+       VALUES ($1, $2, $3::uuid, $4, 'human_confirmed', $5)`,
+      [randomUUID(), relationshipId, messageId, reply, conflict ? "canon_conflict" : "clear"],
+    );
+    const updated = await client.query<{ resolved_at: Date }>(
+      `UPDATE pending_human_replies
+       SET status = 'resolved', resolved_at = now(), draft_reply = $1, draft_updated_at = now()
+       WHERE id = $2::uuid RETURNING resolved_at`,
+      [reply, id],
+    );
+    await client.query("COMMIT");
+    return { id, status: "resolved" as const, resolvedAt: updated.rows[0].resolved_at.toISOString(), needsReview: conflict };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

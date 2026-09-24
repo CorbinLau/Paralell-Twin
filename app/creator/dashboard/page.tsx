@@ -16,13 +16,17 @@ type PendingReply = {
 };
 
 type SavedDraft = Pick<PendingReply, "id" | "status" | "draftReply" | "draftUpdatedAt">;
+type ResolvedReply = { id: string; message: string; humanReply: string; resolvedAt: string; needsReview: boolean };
 
 export default function CreatorDashboardPage() {
   const [pending, setPending] = useState<PendingReply[] | null>(null);
+  const [resolved, setResolved] = useState<ResolvedReply[]>([]);
   const [pendingError, setPendingError] = useState<string | null>(null);
   const [openReply, setOpenReply] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
+  const [sendingReply, setSendingReply] = useState(false);
+  const [sendNotice, setSendNotice] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
 
@@ -36,14 +40,17 @@ export default function CreatorDashboardPage() {
           ? "Live pending replies are available in the development prototype only."
           : "Could not load pending replies. Please try again.");
       }
-      const data = await response.json() as { replies?: PendingReply[] };
-      if (!Array.isArray(data.replies) || !data.replies.every(
+      const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[] };
+      if (!Array.isArray(data.replies) || !Array.isArray(data.resolved) || !data.replies.every(
         (item) => typeof item.id === "string" && typeof item.subscriberName === "string" &&
           typeof item.message === "string" && typeof item.createdAt === "string" &&
           (item.status === "pending" || item.status === "drafted") &&
           (item.draftReply === null || typeof item.draftReply === "string"),
-      )) throw new Error("Could not load pending replies. Please try again.");
+      ) || !data.resolved.every((item) => typeof item.id === "string" &&
+        typeof item.message === "string" && typeof item.humanReply === "string" &&
+        typeof item.resolvedAt === "string" && typeof item.needsReview === "boolean")) throw new Error("Could not load pending replies. Please try again.");
       setPending(data.replies);
+      setResolved(data.resolved);
     } catch (error) {
       setPendingError(error instanceof Error ? error.message : "Could not load pending replies. Please try again.");
     }
@@ -81,6 +88,41 @@ export default function CreatorDashboardPage() {
       setDraftError(error instanceof Error ? error.message : "Draft could not be saved.");
     } finally {
       setSavingDraft(false);
+    }
+  }
+
+  async function sendReply(item: PendingReply) {
+    setSendingReply(true);
+    setDraftError(null);
+    setSendNotice(null);
+    try {
+      const response = await fetch(`/api/creator/pending-replies/${item.id}/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reply: draft }),
+      });
+      if (!response.ok) {
+        throw new Error(response.status === 409
+          ? "This reply was already sent or is no longer available. Refresh replies."
+          : "Reply could not be sent. Please try again.");
+      }
+      const result = await response.json() as { id?: string; status?: string; resolvedAt?: string; needsReview?: boolean };
+      if (result.id !== item.id || result.status !== "resolved" || typeof result.resolvedAt !== "string") {
+        throw new Error("Could not confirm delivery. Refresh replies before trying again.");
+      }
+      setPending((current) => current?.filter((reply) => reply.id !== item.id) ?? null);
+      setResolved((current) => [
+        { id: item.id, message: item.message, humanReply: draft, resolvedAt: result.resolvedAt!, needsReview: result.needsReview === true },
+        ...current.filter((reply) => reply.id !== item.id),
+      ].slice(0, 5));
+      setOpenReply(null);
+      setSendNotice(result.needsReview
+        ? "Sent as Emma. This answer may conflict with Creator boundaries, so it will not guide the Twin until reviewed."
+        : "Sent as Emma. Alex will see your reply when he refreshes.");
+    } catch (error) {
+      setDraftError(error instanceof Error ? error.message : "Reply could not be sent.");
+    } finally {
+      setSendingReply(false);
     }
   }
 
@@ -131,6 +173,7 @@ export default function CreatorDashboardPage() {
             </div>
             <button type="button" className="creatorRefresh" onClick={() => void refreshPending()}>Refresh replies</button>
           </div>
+          {sendNotice && <p className="creatorSendNotice" role="status">{sendNotice}</p>}
           {pendingError && <p className="creatorEmpty" role="alert">{pendingError}</p>}
           {!pendingError && pending === null && <p className="creatorEmpty" role="status">Checking for questions waiting for you…</p>}
           {!pendingError && pending?.length === 0 && (
@@ -155,7 +198,7 @@ export default function CreatorDashboardPage() {
                       aria-expanded={isOpen}
                       aria-controls={`reply-draft-${item.id}`}
                       onClick={() => toggleReply(item)}
-                      disabled={savingDraft}
+                      disabled={savingDraft || sendingReply}
                     >
                       {isOpen ? "Close draft" : item.status === "drafted" ? "Continue draft" : "Reply as Emma"} <span aria-hidden="true">↗</span>
                     </button>
@@ -168,15 +211,21 @@ export default function CreatorDashboardPage() {
                           onChange={(event) => { setDraft(event.target.value); setDraftSaved(false); }}
                           placeholder="Write what you’d like to say…"
                           maxLength={5000}
-                          disabled={savingDraft}
+                          disabled={savingDraft || sendingReply}
                         />
                         <div className="creatorDraftActions">
                           <button
                             type="button"
                             className="creatorReplyButton"
                             onClick={() => void saveDraft(item)}
-                            disabled={savingDraft || !draft.trim() || draft.trim() === item.draftReply}
+                            disabled={savingDraft || sendingReply || !draft.trim() || draft.trim() === item.draftReply}
                           >{savingDraft ? "Saving…" : "Save draft"}</button>
+                          <button
+                            type="button"
+                            className="creatorReplyButton creatorSendButton"
+                            onClick={() => void sendReply(item)}
+                            disabled={savingDraft || sendingReply || !draft.trim()}
+                          >{sendingReply ? "Sending…" : "Send as Emma"}</button>
                           <span>{draftSaved ? "Saved. Not sent." : item.status === "drafted" && draft === item.draftReply ? "Saved draft · not sent" : item.status === "drafted" ? "Unsaved changes · not sent" : "Draft only · not sent"}</span>
                         </div>
                         {draftError && <p role="alert">{draftError}</p>}
@@ -186,6 +235,18 @@ export default function CreatorDashboardPage() {
                   </article>
                 );
               })}
+            </div>
+          )}
+          {!pendingError && resolved.length > 0 && (
+            <div className="creatorResolved">
+              <h3>Recently answered</h3>
+              {resolved.map((item) => (
+                <article key={item.id}>
+                  <small>Sent as Emma · <time dateTime={item.resolvedAt}>{new Date(item.resolvedAt).toLocaleString()}</time>{item.needsReview ? " · Needs Canon review" : ""}</small>
+                  <p><strong>Alex asked:</strong> {item.message}</p>
+                  <p><strong>Your answer:</strong> {item.humanReply}</p>
+                </article>
+              ))}
             </div>
           )}
         </section>

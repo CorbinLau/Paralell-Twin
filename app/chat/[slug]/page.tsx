@@ -4,17 +4,17 @@ import Nav from "@/components/Nav";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = {
-  id: number;
+  id: string;
   sender: "them" | "me";
   text: string;
 };
 
 const initialMessages: Message[] = [
-  { id: 1, sender: "them", text: "You said your interview was today. How did it go?" },
-  { id: 2, sender: "me", text: "Actually really well. I think I got it 😅" },
-  { id: 3, sender: "them", text: "I had a feeling you would. You sounded more ready than you thought." },
-  { id: 4, sender: "me", text: "Wait… is this you or your Twin?" },
-  { id: 5, sender: "them", text: "You know both of us can be here. Do you really want me to spoil the mystery?" },
+  { id: "seed-1", sender: "them", text: "You said your interview was today. How did it go?" },
+  { id: "seed-2", sender: "me", text: "Actually really well. I think I got it 😅" },
+  { id: "seed-3", sender: "them", text: "I had a feeling you would. You sounded more ready than you thought." },
+  { id: "seed-4", sender: "me", text: "Wait… is this you or your Twin?" },
+  { id: "seed-5", sender: "them", text: "You know both of us can be here. Do you really want me to spoil the mystery?" },
 ];
 
 const personaPreviews = {
@@ -30,7 +30,30 @@ export default function EmmaChatPage() {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const [chatError, setChatError] = useState<string | null>(null);
   const messagesRef = useRef<HTMLDivElement>(null);
+  const retryRequest = useRef<{ text: string; id: string } | null>(null);
+
+  async function refreshMessages() {
+    setChatError(null);
+    try {
+      const response = await fetch("/api/chat/messages", { cache: "no-store" });
+      if (!response.ok) throw new Error("Conversation could not be loaded. Please try again.");
+      const data = await response.json() as { messages?: Message[] };
+      if (!Array.isArray(data.messages) || !data.messages.every(
+        (item) => typeof item.id === "string" && typeof item.text === "string" &&
+          (item.sender === "me" || item.sender === "them"),
+      )) throw new Error("Conversation could not be loaded. Please try again.");
+      setMessages([...initialMessages, ...data.messages]);
+    } catch (error) {
+      setChatError(error instanceof Error ? error.message : "Conversation could not be loaded.");
+    } finally {
+      setLoadingHistory(false);
+    }
+  }
+
+  useEffect(() => { void refreshMessages(); }, []);
 
   useEffect(() => {
     const container = messagesRef.current;
@@ -39,16 +62,19 @@ export default function EmmaChatPage() {
 
   async function sendMessage() {
     const text = draft.trim();
-    if (!text || isTyping) return;
+    if (!text || isTyping || loadingHistory || chatError) return;
+    const requestId = retryRequest.current?.text === text ? retryRequest.current.id : crypto.randomUUID();
+    retryRequest.current = { text, id: requestId };
 
     const userMessage: Message = {
-      id: Date.now(),
+      id: `local-${crypto.randomUUID()}`,
       sender: "me",
       text,
     };
     setMessages((currentMessages) => [...currentMessages, userMessage]);
     setDraft("");
     setIsTyping(true);
+    setChatError(null);
 
     try {
       const response = await fetch("/api/chat", {
@@ -58,6 +84,7 @@ export default function EmmaChatPage() {
           message: text,
           mode: "Mystery",
           history: messages,
+          requestId,
         }),
       });
 
@@ -65,21 +92,26 @@ export default function EmmaChatPage() {
         throw new Error("Chat request failed.");
       }
 
-      const data = await response.json() as { reply?: unknown };
+      const data = await response.json() as { reply?: unknown; handoffSaved?: boolean; messages?: Message[] };
+      if (data.handoffSaved === false && typeof data.reply === "string") {
+        retryRequest.current = null;
+        setMessages((current) => [...current, { id: `local-${crypto.randomUUID()}`, sender: "them", text: data.reply as string }]);
+        return;
+      }
       if (typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error("Chat response was empty.");
       }
-      const reply = data.reply.trim();
-
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        { id: Date.now() + 1, sender: "them", text: reply },
-      ]);
-    } catch {
-      setMessages((currentMessages) => [
-        ...currentMessages,
-        { id: Date.now() + 1, sender: "them", text: "I’m here with you. Tell me what happened next." },
-      ]);
+      if (!Array.isArray(data.messages) || data.messages.length !== 2 ||
+          !data.messages.every((item) => typeof item.id === "string" && typeof item.text === "string" &&
+            (item.sender === "me" || item.sender === "them"))) {
+        throw new Error("Could not confirm that your message was saved. Refresh the conversation.");
+      }
+      setMessages((current) => [...current.filter((item) => item.id !== userMessage.id), ...data.messages!]);
+      retryRequest.current = null;
+    } catch (error) {
+      setMessages((current) => current.filter((item) => item.id !== userMessage.id));
+      setDraft(text);
+      setChatError(error instanceof Error ? error.message : "Message could not be sent. Please try again.");
     } finally {
       setIsTyping(false);
     }
@@ -140,6 +172,8 @@ export default function EmmaChatPage() {
             <p className="personaPreviewDescription" aria-live="polite">{personaPreviews[previewPersona]}</p>
             <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
               <span className="chatDayline">A little moment, just for this conversation</span>
+              <button type="button" className="chatRefresh" onClick={() => void refreshMessages()} disabled={loadingHistory || isTyping}>Refresh conversation</button>
+              {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
               {messages.map((message) => (
                 <div className={`bubble ${message.sender}`} key={message.id}>{message.text}</div>
               ))}
@@ -158,10 +192,11 @@ export default function EmmaChatPage() {
                   onKeyDown={handleKeyDown}
                   placeholder="Write to Emma…"
                   aria-label="Message Emma"
-                  disabled={isTyping}
+                  disabled={isTyping || loadingHistory || Boolean(chatError)}
                 />
-                <button type="submit" disabled={isTyping || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>
+                <button type="submit" disabled={isTyping || loadingHistory || Boolean(chatError) || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>
               </form>
+              {chatError && <p className="chatError" role="alert">{chatError} <button type="button" onClick={() => void refreshMessages()}>Retry loading</button></p>}
               <p className="chatDisclosure">Emma and her authorised Twin may both be here.</p>
             </div>
           </section>

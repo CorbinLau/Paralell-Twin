@@ -152,6 +152,18 @@ textarea { min-height:120px; resize:vertical; }
 .creatorReplyDraft p { margin:8px 0 0; color:#756777; font-size:12px; }
 .creatorDraftActions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:12px; }
 .creatorDraftActions span { color:#735f77; font-size:12px; }
+.creatorSendButton { background:#594560; }
+.creatorSendNotice { margin:18px 0 0; padding:12px 16px; border-radius:14px; background:#f0e8f2; color:#5b4863; font-size:13px; }
+.creatorResolved { margin-top:30px; padding-top:21px; border-top:1px solid #e9dfe8; }
+.creatorResolved h3 { margin:0 0 12px; color:#5b4960; font-family:Georgia,"Times New Roman",serif; font-size:22px; font-weight:500; }
+.creatorResolved article { padding:13px 0; border-top:1px solid #eee5eb; color:#776b79; font-size:13px; line-height:1.5; }
+.creatorResolved small { color:#8b7590; }
+.creatorResolved p { margin:7px 0 0; overflow-wrap:anywhere; }
+.creatorResolved strong { color:#5e4d63; }
+.chatRefresh { align-self:center; border:0; background:transparent; color:#816b88; font:inherit; font-size:11px; text-decoration:underline; cursor:pointer; }
+.chatRefresh:disabled { opacity:.5; cursor:not-allowed; }
+.chatError { margin:8px 0 0; text-align:center; color:#9a4850; font-size:12px; }
+.chatError button { border:0; background:transparent; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
 .creatorLower { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
 .creatorDetailCard { padding:28px; }
 .creatorDetailTop { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }

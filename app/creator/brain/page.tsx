@@ -130,6 +130,7 @@ export default function RelationshipBrainPage() {
   const [longTermMemory, setLongTermMemory] = useState(initialLongTermMemory);
   const [pendingReplies, setPendingReplies] = useState<string[]>([]);
   const [chatPendingReplies, setChatPendingReplies] = useState<ChatPendingReply[] | null>(null);
+  const [resolvedCount, setResolvedCount] = useState(0);
   const [chatPendingError, setChatPendingError] = useState(false);
   const [subscriberMessage, setSubscriberMessage] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
@@ -138,9 +139,10 @@ export default function RelationshipBrainPage() {
     try {
       const response = await fetch("/api/creator/pending-replies", { cache: "no-store" });
       if (!response.ok) throw new Error("Pending replies unavailable");
-      const data = await response.json() as { replies?: ChatPendingReply[] };
-      if (!Array.isArray(data.replies)) throw new Error("Invalid pending replies response");
+      const data = await response.json() as { replies?: ChatPendingReply[]; resolved?: unknown[] };
+      if (!Array.isArray(data.replies) || !Array.isArray(data.resolved)) throw new Error("Invalid pending replies response");
       setChatPendingReplies(data.replies);
+      setResolvedCount(data.resolved.length);
       setChatPendingError(false);
     } catch {
       setChatPendingError(true);
@@ -290,7 +292,7 @@ export default function RelationshipBrainPage() {
                 <h3>Chat pending replies · development only</h3>
                 <span>{chatPendingReplies?.length ?? "—"}</span>
               </div>
-              <p className="panelIntro">Live in-memory requests from /chat/emma. They reset when the server restarts.</p>
+               <p className="panelIntro">Persisted requests from /chat/emma. Recently resolved: {resolvedCount}. Records survive server restarts.</p>
               <button type="button" className="smallButton" onClick={() => void refreshChatPendingReplies()}>Refresh pending replies</button>
               {chatPendingError && <p role="alert">Could not load chat pending replies. Try refreshing.</p>}
               {chatPendingReplies?.length === 0 && <p>No pending chat replies.</p>}

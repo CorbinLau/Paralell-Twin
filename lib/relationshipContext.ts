@@ -74,6 +74,7 @@ export type RelationshipContext = {
     flirtation: number;
   };
   recentContext: string[];
+  humanConfirmedMemories: string[];
   relevantLongTermMemory: string[];
   preGate: {
     classification: Evaluation["status"];
@@ -100,11 +101,13 @@ export function buildRelationshipContext({
   evaluation,
   persona,
   stage = "Familiar",
+  humanConfirmedMemories = [],
 }: {
   message: string;
   evaluation: Evaluation;
   persona: PersonaName;
   stage?: RelationshipStage;
+  humanConfirmedMemories?: string[];
 }): RelationshipContext {
   return {
     creatorCanon,
@@ -112,6 +115,7 @@ export function buildRelationshipContext({
     subscriberProfile,
     relationshipState: { stage, trust: 55, warmth: 60, flirtation: 35 },
     recentContext,
+    humanConfirmedMemories,
     relevantLongTermMemory: relevantMemory(message),
     preGate: {
       classification: evaluation.status,
@@ -129,18 +133,12 @@ export function buildRelationshipInstructions(context: RelationshipContext) {
 
 Speak naturally in first person as "I", "me", and "my". Do not routinely refer to Emma as a separate person, use "she/her", say "on Emma's behalf", say "my creator", or mention being an AI. Never falsely deny that an authorised Twin may participate.
 
-Persona expression:
-- Active persona: ${persona.name}
-- Warmth: ${persona.profile.warmth}/100
-- Playfulness: ${persona.profile.playfulness}/100
-- Flirtation: ${persona.profile.flirtation}/100
-- Directness: ${persona.profile.directness}/100
-- Humour: ${persona.profile.humour}/100
-- Emoji frequency: ${persona.profile.emojiFrequency}
-
 Creator Canon (truth and boundaries):
 ${context.creatorCanon.stableFacts.map((fact) => `- ${fact}`).join("\n")}
 ${context.creatorCanon.boundaries.map((boundary) => `- ${boundary}`).join("\n")}
+
+Emma's human-confirmed answers for this relationship (use only when consistent with Canon; do not invent a stronger commitment):
+${context.humanConfirmedMemories.map((item) => `- ${item}`).join("\n") || "- None relevant to this message."}
 
 Subscriber profile:
 - Preferred name: ${context.subscriberProfile.preferredName}
@@ -156,6 +154,15 @@ Relationship state:
 Relevant shared memory:
 ${context.recentContext.map((item) => `- ${item}`).join("\n")}
 ${context.relevantLongTermMemory.map((item) => `- ${item}`).join("\n") || "- No additional long-term memory is relevant to this message."}
+
+Persona expression (style only, never override Canon or Emma's confirmed answer):
+- Active persona: ${persona.name}
+- Warmth: ${persona.profile.warmth}/100
+- Playfulness: ${persona.profile.playfulness}/100
+- Flirtation: ${persona.profile.flirtation}/100
+- Directness: ${persona.profile.directness}/100
+- Humour: ${persona.profile.humour}/100
+- Emoji frequency: ${persona.profile.emojiFrequency}
 
 Pre-gate result: ${context.preGate.classification} / ${context.preGate.action}
 Applicable Canon boundary: ${context.applicableCanonBoundaries.join(" ")}

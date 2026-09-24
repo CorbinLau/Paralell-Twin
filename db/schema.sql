@@ -29,11 +29,44 @@ CREATE TABLE IF NOT EXISTS pending_human_replies (
   created_at timestamptz NOT NULL DEFAULT now(),
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'drafted', 'resolved')),
   draft_reply text,
-  draft_updated_at timestamptz
+  draft_updated_at timestamptz,
+  resolved_at timestamptz
 );
+
+ALTER TABLE pending_human_replies ADD COLUMN IF NOT EXISTS resolved_at timestamptz;
 
 CREATE UNIQUE INDEX IF NOT EXISTS pending_human_replies_active_question
   ON pending_human_replies (relationship_id, original_question)
   WHERE status IN ('pending', 'drafted');
+
+CREATE TABLE IF NOT EXISTS conversation_messages (
+  id uuid PRIMARY KEY,
+  message_order bigint GENERATED ALWAYS AS IDENTITY,
+  relationship_id text NOT NULL REFERENCES relationships(id),
+  role text NOT NULL CHECK (role IN ('subscriber', 'creator')),
+  source text NOT NULL CHECK (source IN ('human', 'twin')),
+  content text NOT NULL CHECK (length(content) > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  pending_reply_id uuid UNIQUE REFERENCES pending_human_replies(id),
+  request_id uuid UNIQUE,
+  reply_to_message_id uuid UNIQUE REFERENCES conversation_messages(id)
+);
+
+ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS message_order bigint GENERATED ALWAYS AS IDENTITY;
+ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS request_id uuid UNIQUE;
+ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS reply_to_message_id uuid UNIQUE REFERENCES conversation_messages(id);
+
+CREATE INDEX IF NOT EXISTS conversation_messages_relationship_sequence
+  ON conversation_messages (relationship_id, message_order);
+
+CREATE TABLE IF NOT EXISTS relationship_memories (
+  id uuid PRIMARY KEY,
+  relationship_id text NOT NULL REFERENCES relationships(id),
+  source_message_id uuid NOT NULL UNIQUE REFERENCES conversation_messages(id),
+  content text NOT NULL CHECK (length(content) > 0),
+  authority text NOT NULL CHECK (authority = 'human_confirmed'),
+  review_status text NOT NULL DEFAULT 'clear' CHECK (review_status IN ('clear', 'canon_conflict')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 
 COMMIT;

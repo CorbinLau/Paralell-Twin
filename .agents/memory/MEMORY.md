@@ -1,0 +1,1 @@
+- [Chat event ordering](chat-event-ordering.md) — same-transaction messages need an insertion sequence; timestamps plus UUIDs can reverse conversation turns.

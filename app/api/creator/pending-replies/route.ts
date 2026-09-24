@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPendingHumanReplies } from "@/lib/pendingHumanReplies";
+import { getPendingHumanReplies, getRecentResolvedReplies } from "@/lib/pendingHumanReplies";
 
 export const dynamic = "force-dynamic";
 
@@ -9,9 +9,9 @@ export async function GET() {
   }
 
   try {
-    const replies = await getPendingHumanReplies();
+    const [replies, resolved] = await Promise.all([getPendingHumanReplies(), getRecentResolvedReplies()]);
     return NextResponse.json(
-      { count: replies.length, replies },
+      { count: replies.length, replies, resolved },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

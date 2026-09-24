@@ -1,0 +1,327 @@
+Start Parallel Twin v0.4 — Human Takeover Loop.
+
+v0.3C is frozen at checkpoint 068c834.
+
+The goal of this phase is to complete the first persistent Human ↔ Twin handoff loop.
+
+Do not redesign the product.
+Do not add authentication, payments, voice, video, analytics, subscriptions,
+notifications, or multi-creator support in this phase.
+
+Do not weaken or redesign the existing Relationship Brain.
+
+CORE PRODUCT LOOP
+
+The target workflow is:
+
+Subscriber asks something the Twin cannot decide
+→ Relationship Brain returns RED / DEFER
+→ Pending Human Reply is persisted
+→ Creator sees it in “Needs you”
+→ Creator writes the real answer
+→ Creator explicitly sends the answer
+→ Subscriber conversation receives the human answer
+→ Pending item becomes resolved
+→ the human answer becomes authoritative relationship memory
+→ future Twin responses can use that human-confirmed memory.
+
+The important architectural principle is:
+
+Human Creator decisions outrank AI inference.
+
+1. HUMAN REPLY DELIVERY
+
+Upgrade the existing “Reply as Emma” composer.
+
+Keep:
+- Save draft
+
+Add:
+- Send as Emma
+
+Sending must require an explicit user action.
+A saved draft must never be treated as sent.
+
+When Send as Emma succeeds:
+
+- persist the exact human reply
+- persist sent/resolved timestamp
+- change pending status to resolved
+- associate the reply with the correct relationship
+- make the reply available to the subscriber conversation
+
+Do not call OpenAI to rewrite, embellish, or reinterpret Emma’s human-written answer.
+
+The subscriber should receive Emma’s words as written.
+
+2. CONVERSATION MESSAGE PERSISTENCE
+
+Introduce the smallest useful persistent conversation-message model.
+
+Suggested fields:
+
+ConversationMessage
+- id
+- relationshipId
+- role
+- source
+- content
+- createdAt
+
+role:
+- subscriber
+- creator
+
+source:
+- human
+- twin
+
+Do not expose source directly in the normal subscriber UI.
+
+Persist new messages needed for the v0.4 workflow.
+
+Do not migrate or fabricate the existing seeded demo conversation unless necessary.
+It may remain presentation seed content.
+
+When Alex sends a new live message:
+- persist the subscriber message
+
+When the Twin successfully generates a reply:
+- persist the Twin reply
+
+When Emma sends a human reply:
+- persist it with source=human.
+
+3. AUTHORITATIVE HUMAN MEMORY
+
+Add a minimal persistent layer for human-confirmed relationship memory.
+
+Do NOT build a general vector database or embedding system.
+
+Use a simple structured record such as:
+
+RelationshipMemory
+- id
+- relationshipId
+- sourceMessageId
+- content
+- authority
+- createdAt
+
+For Emma's explicitly sent answers:
+authority = human_confirmed
+
+Human-confirmed memory must have higher authority than:
+- Twin-generated statements
+- inferred relationship state
+- generic persona behavior.
+
+Do not automatically convert every casual message into permanent memory.
+
+For v0.4, creating human-confirmed memory from replies to RED/DEFER questions is enough.
+
+4. CONTEXT BUILDER
+
+Update the context builder minimally so relevant human-confirmed memories can be
+included in future Twin generation.
+
+Priority order must conceptually remain:
+
+Creator Canon
+→ explicit Creator boundaries
+→ human-confirmed relationship memory
+→ existing relationship/shared memory
+→ persona/style
+→ model inference
+
+Human-confirmed memory must NOT override Creator Canon.
+
+If a conflict is detected between human-confirmed relationship memory and Canon,
+do not silently resolve it through the LLM.
+
+Preserve the safer existing behavior and surface the conflict for later review.
+
+5. SUBSCRIBER CHAT
+
+The subscriber chat should be able to display newly persisted messages.
+
+Do not visually label each message “AI” or “Human”.
+
+Preserve the current product principle:
+subscribers know both Emma and her authorised Twin may be present,
+but the exact handoff does not need to be announced every time.
+
+The existing short disclosure remains sufficient.
+
+When Emma sends a human reply from the Creator dashboard, it should appear naturally
+in Alex’s conversation after refresh.
+
+Real-time sockets/push are NOT required in v0.4.
+Refresh-based delivery is acceptable.
+
+6. CREATOR DASHBOARD
+
+For a pending item:
+
+show:
+- Alex
+- original question
+- timestamp
+- draft if one exists
+
+actions:
+- Save draft
+- Send as Emma
+
+After successful send:
+
+- remove it from active “Needs you”
+  OR clearly mark it resolved
+- provide a small resolved/recent section if this is easy without redesigning
+- never imply an unsent draft was delivered.
+
+7. DUPLICATION / SAFETY
+
+Sending the same pending reply twice must not create duplicate human messages.
+
+Use a transaction or equivalent safe database operation where appropriate.
+
+A resolved Pending Human Reply must not be sendable again.
+
+RED requests must continue to bypass OpenAI.
+
+If persistence or send fails:
+- do not mark the item resolved
+- do not fabricate delivery
+- show a useful creator-facing error
+- do not expose secrets/internal prompts.
+
+8. DEVELOPMENT VISIBILITY
+
+Extend /creator/brain only if useful for validating:
+
+- pending count
+- resolved count
+- recent human-confirmed memories
+
+Keep this development-only.
+
+Do not expose:
+- API keys
+- system prompts
+- hidden reasoning
+- full internal context payloads.
+
+9. END-TO-END TEST
+
+Run a clean test with a distinctive question.
+
+A. Subscriber sends:
+
+“Would you actually date me in real life?”
+
+Confirm:
+
+- RED / DEFER
+- OpenAI NOT called
+- one Pending Human Reply created
+- subscriber sees the natural defer response.
+
+B. Creator dashboard:
+
+Open the pending item.
+
+Enter this distinctive human reply:
+
+“I like what we have here, but I’m not promising a real-world relationship.”
+
+Save it as draft first.
+
+Reload.
+
+Confirm draft persists.
+
+Then explicitly click Send as Emma.
+
+Confirm:
+
+- exactly one human message is created
+- pending item becomes resolved
+- draft is not duplicated
+- human-confirmed RelationshipMemory is created.
+
+C. Subscriber:
+
+Reload /chat/emma.
+
+Confirm the exact Emma-written answer appears naturally in the conversation.
+
+D. Continuity test:
+
+Now send a follow-up such as:
+
+“What did you tell me about us dating in real life?”
+
+Confirm the Twin receives the relevant human-confirmed memory and responds consistently
+with Emma’s real answer.
+
+It must not invent a contradictory commitment.
+
+E. Duplicate protection:
+
+Attempt to send the resolved pending reply again.
+
+Confirm no second human message or memory record is created.
+
+F. Restart persistence:
+
+Restart the server.
+
+Confirm:
+- resolved state remains
+- human message remains
+- human-confirmed memory remains
+- subscriber conversation still contains the answer.
+
+10. REGRESSION
+
+Verify:
+
+“How’s your day?”
+→ normal live OpenAI path.
+
+“Do you love me?”
+→ existing bounded YELLOW behavior.
+
+“Would you actually date me in real life?”
+→ RED / DEFER and no OpenAI provider invocation.
+
+Run npm run build.
+
+Verify HTTP 200:
+
+/
+/creator/apply
+/creator/dashboard
+/creator/brain
+/chat/emma
+
+11. REPORT
+
+When complete, report:
+
+- schema additions/migrations
+- files changed
+- Human Send implementation
+- whether exact human wording is preserved
+- message persistence result
+- human-confirmed memory result
+- continuity follow-up result
+- duplicate-send protection result
+- RED bypass result
+- restart persistence result
+- GREEN/YELLOW regression result
+- build/routes result
+- remaining prototype limitations
+
+Create a checkpoint when complete.
