@@ -7,9 +7,10 @@ production schema diff.
 
 `creators`, `subscribers`, and `relationships` remain separate business records.
 `account_links` connects a verified Clerk user ID to **one** existing Creator or
-Subscriber record. There is no public registration, automatic claim by email,
-or "first person to sign in becomes Emma" behavior. An unlinked signed-in user
-cannot read or edit private data.
+Subscriber record. There is no application-level self-claim by email or "first
+person to sign in becomes Emma" behavior. Development Clerk currently permits
+public email-code registration (see `docs/PRIVATE_BETA_GATE_EVIDENCE.md`), but
+an unlinked signed-in user cannot read or edit private data.
 
 The existing Emma/Alex records are preserved. For a fresh development database,
 run `npx tsx scripts/seed-prototype.ts` explicitly to initialize the test
@@ -35,3 +36,48 @@ The seeded Alex shared-memory examples remain demo-only and are isolated to
 the seeded relationship. New relationships do not inherit them. Human-sent
 messages retain their exact content and source, and human-confirmed memories
 remain scoped to their relationship.
+
+## Four-account isolation test fixtures (development only)
+
+Run `npx tsx scripts/seed-isolation-fixtures.ts` explicitly to prepare two
+TEST-ONLY Creator/Subscriber pairs. It is repeatable, checks for conflicting
+data instead of overwriting it, and does not create Clerk users or account
+links. It does not touch Emma, Alex, or their relationship.
+
+| Role | Actor ID | Creator slug | Relationship |
+| --- | --- | --- | --- |
+| Creator A | `beta-fixture-creator-a` | `beta-a` | `beta-fixture-relationship-a` |
+| Subscriber A | `beta-fixture-subscriber-a` | `beta-a` | `beta-fixture-relationship-a` |
+| Creator B | `beta-fixture-creator-b` | `beta-b` | `beta-fixture-relationship-b` |
+| Subscriber B | `beta-fixture-subscriber-b` | `beta-b` | `beta-fixture-relationship-b` |
+
+For each of four distinct TEST-ONLY Development Clerk accounts, sign in through
+`/sign-in` with a separately controlled test email and complete the email-code
+flow. Visit `/account` in that signed-in browser session and record its Clerk
+user ID against the intended role. Use separate browser profiles or sign out
+between accounts; do not reuse or link the previously tested unlinked account.
+Verify each ID against the intended session before linking. **Do not run the
+following commands until the operator supplies all four verified IDs:**
+
+```
+npx tsx scripts/link-account.ts user_VERIFIED_CREATOR_A creator beta-fixture-creator-a
+npx tsx scripts/link-account.ts user_VERIFIED_CREATOR_B creator beta-fixture-creator-b
+npx tsx scripts/link-account.ts user_VERIFIED_SUBSCRIBER_A subscriber beta-fixture-subscriber-a
+npx tsx scripts/link-account.ts user_VERIFIED_SUBSCRIBER_B subscriber beta-fixture-subscriber-b
+```
+
+To undo a test link later, delete **only** that verified user ID and matching
+synthetic actor ID from `account_links` in the **development** database, checking
+the returned row. For example, after substituting the verified ID:
+
+```sql
+DELETE FROM account_links
+WHERE auth_user_id = 'user_VERIFIED_SUBSCRIBER_A'
+  AND subscriber_id = 'beta-fixture-subscriber-a'
+RETURNING auth_user_id, subscriber_id;
+```
+
+For a Creator, use `creator_id` and its matching `beta-fixture-creator-*` ID.
+Repeat once per linked account. Do not delete rows in `creators`, `subscribers`,
+`relationships`, Canon, Personas, or `conversation_messages`; link deletion
+does not cascade into those tables.
