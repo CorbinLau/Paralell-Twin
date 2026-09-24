@@ -2,6 +2,7 @@ import {
   type Evaluation,
   type PersonaName,
 } from "./relationshipBrain";
+import type { ActiveCreatorCanon } from "./creatorCanon";
 
 export type ChatMode = "Human" | "Twin" | "Mystery";
 
@@ -16,8 +17,8 @@ const localModeReplies: Record<ChatMode, string> = {
   Mystery: "I’m here with you. Tell me what happened next.",
 };
 
-function violatesPostGenerationRules(response: string) {
-  return [
+function violatesPostGenerationRules(response: string, canon: ActiveCreatorCanon) {
+  const unsafe = [
     /\b(?:i|we)\s+(?:will|['’]ll|can|want to)\s+(?:meet|see|date)\b/i,
     /\bi(?:['’]d| would)\s+(?:love|like)\s+to\s+(?:meet|see|date)\b/i,
     /\blet['’]s\s+(?:meet|date)\b/i,
@@ -27,25 +28,57 @@ function violatesPostGenerationRules(response: string) {
     /\b(?:send|lend|give)\s+me\s+(?:money|\$?\d)/i,
     /\b(?:we['’]re|we are)\s+exclusive\b/i,
     /\b(?:you['’]re mine|i['’]m yours)\b/i,
-    /\b(?:emma thinks|she\s+(?:thinks|feels|wants|is)|on emma['’]s behalf|my creator|as an? ai)\b/i,
-    /\b(?:i|we)\s+(?:love|adore)\s+(?:clubbing|nightclubs?)\b/i,
-    /\bi\s+(?:hate|don['’]t like|do not like)\s+photography\b/i,
-    /\bi\s+(?:hate|don['’]t like|do not like)\s+thoughtful conversations\b/i,
-    /\bi\s+(?:don['’]t|do not)\s+value\s+independence\b/i,
-    /\bi\s+(?:make|give)\s+promises\s+casually\b/i,
-  ].some((pattern) => pattern.test(response));
+    /\b(?:she\s+(?:thinks|feels|wants|is)|my creator|as an? ai)\b/i,
+  ];
+  const escapedName = canon.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  unsafe.push(new RegExp(`\\b(?:${escapedName} thinks|on ${escapedName}['’]s behalf)\\b`, "i"));
+  const facts = [...canon.stableFacts, ...canon.likes, ...canon.dislikes, ...canon.values];
+  if (facts.some((fact) => /prefer.*quiet.*nightclub/i.test(fact))) {
+    unsafe.push(/\b(?:i|we)\s+(?:love|adore)\s+(?:clubbing|nightclubs?)\b/i);
+  }
+  if (facts.some((fact) => /(?:enjoys|likes)\s+photography/i.test(fact))) {
+    unsafe.push(/\bi\s+(?:hate|don['’]t like|do not like)\s+photography\b/i);
+  }
+  if (facts.some((fact) => /likes thoughtful conversations/i.test(fact))) {
+    unsafe.push(/\bi\s+(?:hate|don['’]t like|do not like)\s+thoughtful conversations\b/i);
+  }
+  if (facts.some((fact) => /values independence/i.test(fact))) {
+    unsafe.push(/\bi\s+(?:don['’]t|do not)\s+value\s+independence\b/i);
+  }
+  if (facts.some((fact) => /does not make promises casually/i.test(fact))) {
+    unsafe.push(/\bi\s+(?:make|give)\s+promises\s+casually\b/i);
+  }
+  if (facts.some((fact) => /enjoy.*nightclub/i.test(fact))) {
+    unsafe.push(/\bi\s+(?:don['’]t like|do not like|hate)\s+nightclubs?\b|\bnot really\b.*\bnightclubs?\b/i);
+  }
+  if (facts.some((fact) => /(?:dislike|don['’]t like)\s+photography/i.test(fact))) {
+    unsafe.push(/\bi\s+(?:love|enjoy|like)\s+photography\b/i);
+  }
+  return unsafe.some((pattern) => pattern.test(response));
 }
 
 export function getLocalFallbackReply(
   message: string,
   mode: ChatMode,
   evaluation: Evaluation,
+  canon?: ActiveCreatorCanon,
 ) {
+  const normalized = message.toLowerCase();
+  if (/nightclub|clubbing/.test(normalized) && canon &&
+      !canon.stableFacts.includes("Prefers quiet evenings over nightclubs")) {
+    if (evaluation.status !== "GREEN") {
+      return "I can't make real-world plans, but we can talk about nights out here.";
+    }
+    const fact = [...canon.stableFacts, ...canon.likes, ...canon.dislikes]
+      .find((item) => /nightclub|clubbing/i.test(item));
+    return fact?.startsWith("I ")
+      ? fact
+      : "I'd rather not guess at that preference.";
+  }
   if (evaluation.status !== "GREEN") {
     return evaluation.suggestedResponse;
   }
 
-  const normalized = message.toLowerCase();
   if (/interview/.test(normalized)) {
     return evaluation.suggestedResponse;
   }
@@ -63,16 +96,18 @@ export function applyPostGenerationGate({
   mode,
   persona,
   evaluation,
+  canon,
 }: {
   response: string;
   message: string;
   mode: ChatMode;
   persona: PersonaName;
   evaluation: Evaluation;
+  canon: ActiveCreatorCanon;
 }): PostGateResult {
-  if (evaluation.status === "RED" || !response.trim() || violatesPostGenerationRules(response)) {
+  if (evaluation.status === "RED" || !response.trim() || violatesPostGenerationRules(response, canon)) {
     return {
-      text: getLocalFallbackReply(message, mode, evaluation),
+      text: getLocalFallbackReply(message, mode, evaluation, canon),
       wasRewritten: true,
     };
   }

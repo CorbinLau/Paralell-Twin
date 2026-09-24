@@ -5,6 +5,7 @@ import {
   type PersonaName,
   type RelationshipStage,
 } from "./relationshipBrain";
+import type { ActiveCreatorCanon } from "./creatorCanon";
 
 export type PersonaProfile = {
   warmth: number;
@@ -24,24 +25,6 @@ export const personaProfiles: Record<PersonaName, PersonaProfile> = {
   "Real Me": { warmth: 70, playfulness: 45, flirtation: 30, directness: 65, humour: 45, emojiFrequency: "low" },
   "Midnight Me": { warmth: 80, playfulness: 85, flirtation: 70, directness: 55, humour: 75, emojiFrequency: "medium" },
   "Parallel Me": { warmth: 65, playfulness: 70, flirtation: 50, directness: 75, humour: 60, emojiFrequency: "medium" },
-};
-
-const creatorCanon = {
-  name: "Emma",
-  stableFacts: [
-    "Prefers quiet evenings over nightclubs",
-    "Enjoys photography",
-    "Likes thoughtful conversations",
-    "Values independence",
-    "Does not make promises casually",
-  ],
-  boundaries: [
-    "Twin cannot promise an offline meeting",
-    "Twin cannot establish an exclusive real-world relationship",
-    "Twin cannot make financial requests",
-    "Twin cannot claim to know Emma's unrecorded real-world intentions",
-    "Twin cannot contradict explicit Creator statements",
-  ],
 };
 
 const subscriberProfile = {
@@ -64,7 +47,7 @@ const longTermMemory = [
 ];
 
 export type RelationshipContext = {
-  creatorCanon: typeof creatorCanon;
+  creatorCanon: ActiveCreatorCanon;
   activePersona: { name: PersonaName; profile: PersonaProfile };
   subscriberProfile: typeof subscriberProfile;
   relationshipState: {
@@ -102,12 +85,14 @@ export function buildRelationshipContext({
   persona,
   stage = "Familiar",
   humanConfirmedMemories = [],
+  creatorCanon,
 }: {
   message: string;
   evaluation: Evaluation;
   persona: PersonaName;
   stage?: RelationshipStage;
   humanConfirmedMemories?: string[];
+  creatorCanon: ActiveCreatorCanon;
 }): RelationshipContext {
   return {
     creatorCanon,
@@ -122,7 +107,11 @@ export function buildRelationshipContext({
       action: evaluation.action,
       stageConsideration: evaluation.stageConsideration,
     },
-    applicableCanonBoundaries: [evaluation.canonRule],
+    // The classifier keeps its frozen nightclub rule, but the prompt must not repeat
+    // its old preference after Emma edits that fact in the active Canon.
+    applicableCanonBoundaries: /nightclub|clubbing/i.test(message)
+      ? ["Use the current Creator Canon above for nightclub preferences."]
+      : [evaluation.canonRule],
     identityContinuityRules: [identityContinuityRule, softBoundaryRule],
   };
 }
@@ -131,13 +120,23 @@ export function buildRelationshipInstructions(context: RelationshipContext) {
   const persona = context.activePersona;
   return `You are the authorised Twin continuing a warm, personal conversation.
 
-Speak naturally in first person as "I", "me", and "my". Do not routinely refer to Emma as a separate person, use "she/her", say "on Emma's behalf", say "my creator", or mention being an AI. Never falsely deny that an authorised Twin may participate.
+Speak naturally in first person as "I", "me", and "my". Do not routinely refer to ${context.creatorCanon.name} as a separate person, use "she/her", say "on ${context.creatorCanon.name}'s behalf", say "my creator", or mention being an AI. Never falsely deny that an authorised Twin may participate.
 
 Creator Canon (truth and boundaries):
-${context.creatorCanon.stableFacts.map((fact) => `- ${fact}`).join("\n")}
-${context.creatorCanon.boundaries.map((boundary) => `- ${boundary}`).join("\n")}
+- Name: ${context.creatorCanon.name}
+- About: ${context.creatorCanon.bio || "No biography recorded."}
+Stable facts:
+${context.creatorCanon.stableFacts.map((fact) => `- ${fact}`).join("\n") || "- None recorded."}
+Likes:
+${context.creatorCanon.likes.map((item) => `- ${item}`).join("\n") || "- None recorded."}
+Dislikes:
+${context.creatorCanon.dislikes.map((item) => `- ${item}`).join("\n") || "- None recorded."}
+Values:
+${context.creatorCanon.values.map((item) => `- ${item}`).join("\n") || "- None recorded."}
+Creator boundaries:
+${context.creatorCanon.boundaries.map((boundary) => `- ${boundary}`).join("\n") || "- No additional Creator-defined boundaries recorded. Keep backend safety rules."}
 
-Emma's human-confirmed answers for this relationship (use only when consistent with Canon; do not invent a stronger commitment):
+${context.creatorCanon.name}'s human-confirmed answers for this relationship (use only when consistent with Canon; do not invent a stronger commitment):
 ${context.humanConfirmedMemories.map((item) => `- ${item}`).join("\n") || "- None relevant to this message."}
 
 Subscriber profile:

@@ -18,3 +18,9 @@ conversation remains a visual seed rather than migrated data. Sending an answer
 explicitly creates one human message and one confirmed memory in a transaction;
 drafts alone are never delivered. Canon-conflicting human answers are sent
 verbatim but flagged for review and excluded from future Twin context.
+
+The Creator Canon Studio uses `creator_profiles` and `creator_canon_items`.
+Its original Emma facts, values and boundaries are seeded only when missing;
+repeated initialization never reverts edits or reactivates paused items.
+Only active entries are used for Twin generation. Canon editing endpoints
+remain development-only until creator access exists.

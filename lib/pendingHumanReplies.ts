@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { getDb } from "./db";
 import { hasCanonConflict } from "./humanMemory";
+import { getActiveCreatorCanon } from "./creatorCanon";
 
 export type PendingHumanReply = {
   id: string;
@@ -131,6 +132,7 @@ export async function getRecentResolvedReplies() {
 // Lock the pending row so concurrent sends cannot create two messages or memories.
 export async function sendPendingHumanReply(id: string, reply: string) {
   await ensurePrototypeRelationship();
+  const creatorCanon = await getActiveCreatorCanon();
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
@@ -144,7 +146,7 @@ export async function sendPendingHumanReply(id: string, reply: string) {
       return null;
     }
     const messageId = randomUUID();
-    const conflict = hasCanonConflict(reply);
+    const conflict = hasCanonConflict(reply, creatorCanon);
     await client.query(
       `INSERT INTO conversation_messages (id, relationship_id, role, source, content, pending_reply_id)
        VALUES ($1, $2, 'creator', 'human', $3, $4::uuid)`,

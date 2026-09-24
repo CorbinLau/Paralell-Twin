@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "./db";
 import { isRelevantHumanMemory } from "./humanMemory";
+import { hasCanonConflict } from "./humanMemory";
+import type { ActiveCreatorCanon } from "./creatorCanon";
 import { createPendingHumanReply, ensurePrototypeRelationship, prototypeRelationshipId } from "./pendingHumanReplies";
 
 export type LiveMessage = {
@@ -31,23 +33,25 @@ export async function getLiveMessages(): Promise<LiveMessage[]> {
   return result.rows.map(toLiveMessage);
 }
 
-export async function getRecentHistory() {
+export async function getRecentHistory(canon: ActiveCreatorCanon) {
   await ensurePrototypeRelationship();
-  const result = await getDb().query<MessageRow>(
-    `SELECT m.id, m.role, m.content, m.created_at
+  const result = await getDb().query<MessageRow & { source: "human" | "twin" }>(
+    `SELECT m.id, m.role, m.source, m.content, m.created_at
      FROM conversation_messages m
      LEFT JOIN relationship_memories rm ON rm.source_message_id = m.id
      WHERE m.relationship_id = $1 AND (rm.review_status IS NULL OR rm.review_status = 'clear')
      ORDER BY m.message_order DESC LIMIT 12`,
     [prototypeRelationshipId],
   );
-  return result.rows.reverse().map((row) => ({
+  return result.rows.reverse()
+    .filter((row) => row.source !== "human" || !hasCanonConflict(row.content, canon))
+    .map((row) => ({
     role: row.role === "subscriber" ? "user" as const : "assistant" as const,
     content: row.content,
   }));
 }
 
-export async function getRelevantHumanMemories(message: string): Promise<string[]> {
+export async function getRelevantHumanMemories(message: string, canon: ActiveCreatorCanon): Promise<string[]> {
   await ensurePrototypeRelationship();
   const result = await getDb().query<{ content: string; original_question: string }>(
     `SELECT rm.content, p.original_question
@@ -59,9 +63,10 @@ export async function getRelevantHumanMemories(message: string): Promise<string[
     [prototypeRelationshipId],
   );
   return result.rows
-    .filter((row) => isRelevantHumanMemory(message, row.original_question, row.content))
+    .filter((row) => isRelevantHumanMemory(message, row.original_question, row.content) &&
+      !hasCanonConflict(row.content, canon))
     .slice(0, 5)
-    .map((row) => `Alex asked: ${row.original_question} Emma answered: ${row.content}`);
+    .map((row) => `Alex asked: ${row.original_question} ${canon.name} answered: ${row.content}`);
 }
 
 // A reply is visible only when the subscriber message and the response both commit.

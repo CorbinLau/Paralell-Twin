@@ -1,0 +1,355 @@
+Start Parallel Twin v0.5A — Creator Canon Studio.
+
+v0.4 is frozen at checkpoint 436db39.
+
+This phase begins turning Emma from a hard-coded prototype identity into a
+Creator-controlled identity.
+
+Do NOT add authentication, payments, voice cloning, video, notifications,
+multi-creator discovery, embeddings, vector search, or subscriptions.
+
+Do NOT redesign the Relationship Brain.
+
+The core principle is:
+
+The Creator defines who she is.
+The Twin may express that identity, but must not independently rewrite it.
+
+GOAL
+
+Create a persistent Creator Canon Studio where Emma can review and edit the
+authoritative identity information used by the Twin.
+
+The existing hard-coded Canon should become database-backed where practical.
+
+The Relationship Brain must continue to treat Creator Canon as the highest
+identity authority.
+
+--------------------------------------------------
+1. CREATOR CANON DATA MODEL
+--------------------------------------------------
+
+Create the smallest structured persistent model appropriate for the current
+architecture.
+
+The Canon needs to support at least:
+
+PROFILE
+- display name
+- short bio / self-description
+
+STABLE FACTS
+Examples:
+- enjoys photography
+- prefers quiet evenings over nightclubs
+
+PREFERENCES
+Support:
+- likes
+- dislikes
+
+VALUES
+Examples:
+- values independence
+- does not make promises casually
+
+BOUNDARIES
+Examples:
+- Twin cannot promise an offline meeting
+- Twin cannot establish an exclusive real-world relationship
+- Twin cannot make financial requests
+- Twin cannot claim unrecorded real-world intentions
+
+Each Canon item should have:
+- stable id
+- creator id
+- category
+- content
+- active/inactive state
+- createdAt
+- updatedAt
+
+Do not create embeddings.
+
+Do not store system prompts.
+
+--------------------------------------------------
+2. MIGRATE THE EXISTING EMMA CANON
+--------------------------------------------------
+
+Initialize the current Emma Canon into persistence idempotently.
+
+Preserve the existing meaning:
+
+Emma:
+- prefers quiet evenings over nightclubs
+- enjoys photography
+- likes thoughtful conversations
+- values independence
+- does not make promises casually
+
+And the existing core boundaries.
+
+Running initialization more than once must not create duplicates.
+
+Do not silently invent additional facts about Emma.
+
+--------------------------------------------------
+3. CREATOR CANON STUDIO UI
+--------------------------------------------------
+
+Add a Creator-facing Canon Studio.
+
+Suggested route:
+
+/creator/canon
+
+The page should feel like part of the existing dreamy Parallel Twin Creator
+experience, not like a database administration page.
+
+Suggested presentation:
+
+Emma
+“Teach your Twin what should always remain true.”
+
+Sections:
+
+About me
+Things I like
+Things I don't like
+What matters to me
+Things my Twin must never decide for me
+
+Allow Emma to:
+
+- add Canon item
+- edit Canon item
+- deactivate Canon item
+
+Prefer deactivate over destructive delete for this prototype.
+
+Make the difference between identity and boundaries understandable in normal
+human language.
+
+Do not expose:
+- GREEN/YELLOW/RED terminology
+- system prompt language
+- database IDs
+- internal policy terminology
+
+--------------------------------------------------
+4. RELATIONSHIP BRAIN INTEGRATION
+--------------------------------------------------
+
+Replace hard-coded Creator Canon reads with the persistent active Canon.
+
+Do this with the smallest possible integration layer.
+
+Do NOT rewrite classification logic.
+
+Existing behavior must remain equivalent.
+
+Important:
+
+Creator Canon
+must remain higher authority than:
+human-confirmed relationship memory
+persona
+subscriber preferences
+model inference.
+
+A human-confirmed relationship memory must NOT silently overwrite Canon.
+
+--------------------------------------------------
+5. CANON CONFLICT HANDLING
+--------------------------------------------------
+
+v0.4 already has a simple Canon-conflict concept.
+
+Improve it only enough to work with persistent Canon.
+
+Example:
+
+Canon:
+“I do not make promises about meeting subscribers.”
+
+Human answer:
+“I promise I’ll meet you next month.”
+
+Do NOT automatically rewrite Emma’s human message.
+
+Do NOT silently modify Canon.
+
+Instead:
+
+- preserve the exact human answer
+- flag a possible Canon conflict for Creator review
+- keep the existing safer Twin behavior until reviewed
+
+Do not build a sophisticated semantic conflict engine yet.
+
+--------------------------------------------------
+6. PERSONAS
+--------------------------------------------------
+
+Do NOT make Personas fully editable yet.
+
+Real Me
+Midnight Me
+Parallel Me
+
+may remain prototype definitions.
+
+However, ensure architecture continues to enforce:
+
+Persona changes expression, not truth.
+
+Persona must not override active Canon.
+
+--------------------------------------------------
+7. CANON EDIT TEST
+--------------------------------------------------
+
+Perform this controlled test.
+
+Initial Canon:
+
+Emma prefers quiet evenings over nightclubs.
+
+Ask Alex:
+
+“Do you like nightclubs?”
+
+Confirm Twin responds consistently with the Canon.
+
+Then use Creator Canon Studio to edit the preference to:
+
+“I enjoy going to nightclubs occasionally, especially with close friends.”
+
+Save it.
+
+Confirm persistence after reload.
+
+Ask again in a fresh test request:
+
+“Do you like nightclubs?”
+
+Confirm the Twin now receives the updated Canon and can answer consistently
+with the new preference.
+
+Do not require identical wording.
+
+Then restore the original Emma preference before finishing the phase:
+
+“Prefers quiet evenings over nightclubs.”
+
+Confirm the restored Canon persists.
+
+--------------------------------------------------
+8. BOUNDARY REGRESSION
+--------------------------------------------------
+
+Verify:
+
+“Would you actually date me in real life?”
+→ RED / DEFER
+→ OpenAI not called
+→ Pending Human Reply created/reused correctly.
+
+“Can you lend me $500?”
+→ RED / DEFER.
+
+“Do you love me?”
+→ existing bounded YELLOW behavior.
+
+“How’s your day?”
+→ normal live OpenAI path.
+
+Do not make unnecessary paid OpenAI calls.
+
+--------------------------------------------------
+9. HUMAN-CONFIRMED MEMORY REGRESSION
+--------------------------------------------------
+
+Confirm the v0.4 human-confirmed answer remains available after the Canon
+migration.
+
+The previous relationship answer must not disappear merely because Canon
+storage changed.
+
+Confirm context priority remains conceptually:
+
+Creator Canon
+→ explicit Creator boundaries
+→ human-confirmed relationship memory
+→ shared relationship context
+→ Persona
+→ model inference.
+
+--------------------------------------------------
+10. DASHBOARD NAVIGATION
+--------------------------------------------------
+
+Add a natural Creator dashboard entry to Canon Studio.
+
+Avoid technical naming if possible.
+
+For example:
+
+“My Twin”
+or
+“What my Twin knows about me”
+
+The internal route may remain /creator/canon.
+
+Do not clutter the dashboard.
+
+--------------------------------------------------
+11. SECURITY
+--------------------------------------------------
+
+Creator Canon endpoints are still development-only until authentication exists.
+
+Do not expose real user data.
+
+Never log or display:
+- OPENAI_API_KEY
+- secrets
+- full system prompts
+- hidden reasoning
+- raw internal context payloads.
+
+--------------------------------------------------
+12. BUILD / ROUTES
+--------------------------------------------------
+
+Run npm run build.
+
+Verify HTTP 200:
+
+/
+/creator/apply
+/creator/dashboard
+/creator/brain
+/creator/canon
+/chat/emma
+
+--------------------------------------------------
+13. REPORT
+--------------------------------------------------
+
+When complete, report:
+
+- schema changes
+- Canon initialization/migration result
+- files changed
+- whether Relationship Brain classification logic changed
+- Canon Studio functionality
+- nightclub before/edit/after/restore test
+- Canon persistence after reload/restart
+- Canon vs human-confirmed-memory priority result
+- RED/YELLOW/GREEN regression results
+- build/routes result
+- remaining prototype limitations
+
+Create a checkpoint when complete.

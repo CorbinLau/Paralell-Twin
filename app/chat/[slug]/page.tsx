@@ -32,6 +32,7 @@ export default function EmmaChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [creatorName, setCreatorName] = useState("Emma");
   const messagesRef = useRef<HTMLDivElement>(null);
   const retryRequest = useRef<{ text: string; id: string } | null>(null);
 
@@ -40,12 +41,14 @@ export default function EmmaChatPage() {
     try {
       const response = await fetch("/api/chat/messages", { cache: "no-store" });
       if (!response.ok) throw new Error("Conversation could not be loaded. Please try again.");
-      const data = await response.json() as { messages?: Message[] };
-      if (!Array.isArray(data.messages) || !data.messages.every(
+      const data = await response.json() as { messages?: Message[]; creatorDisplayName?: string };
+      if (typeof data.creatorDisplayName !== "string" || !data.creatorDisplayName ||
+          !Array.isArray(data.messages) || !data.messages.every(
         (item) => typeof item.id === "string" && typeof item.text === "string" &&
           (item.sender === "me" || item.sender === "them"),
       )) throw new Error("Conversation could not be loaded. Please try again.");
       setMessages([...initialMessages, ...data.messages]);
+      setCreatorName(data.creatorDisplayName);
     } catch (error) {
       setChatError(error instanceof Error ? error.message : "Conversation could not be loaded.");
     } finally {
@@ -135,16 +138,16 @@ export default function EmmaChatPage() {
       <main className="chatPage">
         <div className="chatScene">
           <div className="chatIntro">
-            <span className="kicker">A space with Emma</span>
+            <span className="kicker">A space with {creatorName}</span>
             <h1>Stay a little longer.</h1>
             <p>A conversation that feels like your own little corner of the world.</p>
           </div>
-          <section className="chatShell" aria-label="Conversation with Emma">
+          <section className="chatShell" aria-label={`Conversation with ${creatorName}`}>
             <header className="chatHeader">
             <div className="profile">
-              <div className="profilePhoto" aria-label="Emma profile photo placeholder">E</div>
+              <div className="profilePhoto" aria-label={`${creatorName} profile photo placeholder`}>{creatorName.charAt(0).toUpperCase()}</div>
               <div className="profileDetails">
-                <strong className="profileName">Emma</strong>
+                <strong className="profileName">{creatorName}</strong>
                 <div className="profileMeta"><span className="statusDot" aria-hidden="true" /> Here, when I can be.</div>
               </div>
             </div>
@@ -152,7 +155,7 @@ export default function EmmaChatPage() {
             </header>
             <div className="personaSpace">
               <div className="personaSpaceIntro">
-                <span>Different sides. Same Emma.</span>
+                <span>Different sides. Same {creatorName}.</span>
                 <p>A glimpse of my moods, depending on the moment.</p>
               </div>
               <div className="personaPreviewOptions" role="group" aria-label="Explore Emma's sides (preview only)">
@@ -178,7 +181,7 @@ export default function EmmaChatPage() {
                 <div className={`bubble ${message.sender}`} key={message.id}>{message.text}</div>
               ))}
               {isTyping && (
-                <div className="bubble them typing" role="status" aria-label="Emma is composing a reply">
+                <div className="bubble them typing" role="status" aria-label={`${creatorName} is composing a reply`}>
                   <span className="typingDots" aria-hidden="true"><i /><i /><i /></span>
                 </div>
               )}
@@ -190,14 +193,14 @@ export default function EmmaChatPage() {
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder="Write to Emma…"
-                  aria-label="Message Emma"
+                  placeholder={`Write to ${creatorName}…`}
+                  aria-label={`Message ${creatorName}`}
                   disabled={isTyping || loadingHistory || Boolean(chatError)}
                 />
                 <button type="submit" disabled={isTyping || loadingHistory || Boolean(chatError) || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>
               </form>
               {chatError && <p className="chatError" role="alert">{chatError} <button type="button" onClick={() => void refreshMessages()}>Retry loading</button></p>}
-              <p className="chatDisclosure">Emma and her authorised Twin may both be here.</p>
+              <p className="chatDisclosure">{creatorName} and her authorised Twin may both be here.</p>
             </div>
           </section>
         </div>

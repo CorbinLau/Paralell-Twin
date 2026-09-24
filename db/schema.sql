@@ -7,6 +7,24 @@ CREATE TABLE IF NOT EXISTS creators (
   display_name text NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS creator_profiles (
+  creator_id text PRIMARY KEY REFERENCES creators(id),
+  bio text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS creator_canon_items (
+  id text PRIMARY KEY,
+  creator_id text NOT NULL REFERENCES creators(id),
+  category text NOT NULL CHECK (category IN ('stable_fact', 'like', 'dislike', 'value', 'boundary')),
+  content text NOT NULL CHECK (length(trim(content)) > 0),
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS creator_canon_items_by_creator ON creator_canon_items (creator_id, category, active);
+
 CREATE TABLE IF NOT EXISTS subscribers (
   id text PRIMARY KEY,
   display_name text NOT NULL

@@ -180,6 +180,42 @@ textarea { min-height:120px; resize:vertical; }
 .creatorActivity strong { color:#57475c; font-size:14px; font-weight:600; }
 .creatorActivity p, .creatorActivityNote { margin:5px 0 0; color:#847584; font-size:13px; line-height:1.55; }
 .creatorActivityNote { padding-top:13px; border-top:1px solid #eee4e9; }
+.canonPage { padding:42px 0 85px; }
+.canonPage .backLink { margin-bottom:32px; }
+.canonHero { display:flex; justify-content:space-between; align-items:flex-end; gap:30px; margin-bottom:25px; }
+.canonHero h1 { max-width:770px; margin:13px 0 12px; color:#4a3b4e; font-size:clamp(45px,6vw,76px); line-height:1.06; }
+.canonHero p { max-width:630px; margin:0; color:#7f7081; font-size:16px; line-height:1.65; }
+.canonSafety { margin:0 0 26px; }
+.canonCard { min-width:0; padding:29px; border:1px solid #e9dce6; border-radius:27px; background:rgba(255,255,255,.7); box-shadow:0 20px 52px rgba(104,74,94,.06); }
+.canonAbout { margin-bottom:18px; background:linear-gradient(120deg,rgba(255,251,252,.86),rgba(247,239,251,.75)); }
+.canonSections { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.canonSections .canonCard:last-child { grid-column:1 / -1; }
+.canonHeading > span { color:#a287a2; font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.canonHeading h2 { margin:8px 0; color:#514055; font-size:clamp(27px,3vw,38px); }
+.canonHeading p { margin:0 0 22px; color:#847586; font-size:13px; line-height:1.55; }
+.canonProfileFields { display:grid; grid-template-columns:minmax(180px,1fr) minmax(250px,2fr); gap:16px; }
+.canonProfileFields label, .canonItem label, .canonAdd label { display:block; color:#66566b; font-size:12px; font-weight:600; }
+.canonProfileFields input, .canonProfileFields textarea, .canonItem textarea, .canonAdd input { margin-top:9px; border:1px solid #e5d7e4; border-radius:13px; background:rgba(255,255,255,.75); color:#524354; font:inherit; font-size:14px; }
+.canonProfileFields textarea { min-height:96px; resize:vertical; }
+.canonItems { display:grid; gap:12px; }
+.canonItem { padding:16px; border:1px solid #eae0e8; border-radius:17px; background:#fdfafd; }
+.canonItem textarea { width:100%; min-height:72px; resize:vertical; }
+.canonItemPaused { opacity:.75; background:#f8f4f7; }
+.canonActions { display:flex; flex-wrap:wrap; align-items:center; gap:11px; margin-top:13px; }
+.canonActions span { color:#9b8a9a; font-size:11px; }
+.canonQuietButton { padding:9px 13px; border:1px solid #e3d7e3; border-radius:999px; background:rgba(255,255,255,.7); color:#775f7c; font:inherit; font-size:12px; cursor:pointer; }
+.canonQuietButton:hover { border-color:#bfa8c4; }
+.canonQuietButton:disabled { opacity:.5; cursor:not-allowed; }
+.canonAdd { margin-top:18px; padding-top:18px; border-top:1px solid #eee4eb; }
+.canonAdd > div { display:flex; align-items:center; gap:9px; }
+.canonAdd input { flex:1; min-width:0; }
+.canonAdd button { flex:none; }
+.canonEmpty { padding:15px; border:1px dashed #eadce6; border-radius:14px; color:#8d7d90; font-size:13px; }
+.canonFeedback { padding:14px 17px; margin:0 0 18px; border:1px solid #ded0e0; border-radius:14px; background:#f6edf7; color:#614d66; font-size:13px; }
+.canonError { border-color:#ead0d4; background:#fff3f3; color:#8e4e59; }
+.canonFeedback button { border:0; background:transparent; color:inherit; font:inherit; text-decoration:underline; cursor:pointer; }
+.canonLoading, .canonFootnote { color:#8b7b8d; font-size:13px; line-height:1.6; }
+.canonFootnote { margin:25px 0 0; text-align:center; }
 .backLink { display:inline-block; color:#806886; font-size:14px; margin-bottom:24px; }
 .brainPage { padding-top:42px; }
 .brainTopbar { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:42px; }
@@ -241,6 +277,12 @@ input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:
 .evaluationGrid p { color:#655968; line-height:1.5; margin:6px 0 0; font-size:14px; }
 .suggestedResponse { font-family:Georgia, "Times New Roman", serif; font-size:17px !important; color:#554254 !important; }
 @media (max-width: 760px) {
+  .canonPage { padding:26px 0 55px; }
+  .canonHero { display:block; }
+  .canonHero .creatorHomeBadge { margin-top:17px; }
+  .canonSections, .canonProfileFields { grid-template-columns:1fr; }
+  .canonSections .canonCard:last-child { grid-column:auto; }
+  .canonCard { padding:20px; }
   .grid, .dashboardGrid { grid-template-columns:1fr; }
   .creatorHome { padding:26px 0 55px; }
   .creatorHomeTop { display:block; }

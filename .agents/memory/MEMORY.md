@@ -1,1 +1,2 @@
 - [Chat event ordering](chat-event-ordering.md) — same-transaction messages need an insertion sequence; timestamps plus UUIDs can reverse conversation turns.
+- [Canon authority across reply stages](canon-authority.md) — editable identity must govern generation, response checks, fallbacks, and memory context together.

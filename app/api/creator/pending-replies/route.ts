@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { getPendingHumanReplies, getRecentResolvedReplies } from "@/lib/pendingHumanReplies";
 
 export const dynamic = "force-dynamic";
@@ -9,9 +10,9 @@ export async function GET() {
   }
 
   try {
-    const [replies, resolved] = await Promise.all([getPendingHumanReplies(), getRecentResolvedReplies()]);
+    const [replies, resolved, canon] = await Promise.all([getPendingHumanReplies(), getRecentResolvedReplies(), getActiveCreatorCanon()]);
     return NextResponse.json(
-      { count: replies.length, replies, resolved },
+      { count: replies.length, replies, resolved, creatorDisplayName: canon.name },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

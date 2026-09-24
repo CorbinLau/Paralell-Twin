@@ -22,6 +22,7 @@ export default function CreatorDashboardPage() {
   const [pending, setPending] = useState<PendingReply[] | null>(null);
   const [resolved, setResolved] = useState<ResolvedReply[]>([]);
   const [pendingError, setPendingError] = useState<string | null>(null);
+  const [creatorName, setCreatorName] = useState("Emma");
   const [openReply, setOpenReply] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [savingDraft, setSavingDraft] = useState(false);
@@ -40,7 +41,7 @@ export default function CreatorDashboardPage() {
           ? "Live pending replies are available in the development prototype only."
           : "Could not load pending replies. Please try again.");
       }
-      const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[] };
+      const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[]; creatorDisplayName?: string };
       if (!Array.isArray(data.replies) || !Array.isArray(data.resolved) || !data.replies.every(
         (item) => typeof item.id === "string" && typeof item.subscriberName === "string" &&
           typeof item.message === "string" && typeof item.createdAt === "string" &&
@@ -49,6 +50,8 @@ export default function CreatorDashboardPage() {
       ) || !data.resolved.every((item) => typeof item.id === "string" &&
         typeof item.message === "string" && typeof item.humanReply === "string" &&
         typeof item.resolvedAt === "string" && typeof item.needsReview === "boolean")) throw new Error("Could not load pending replies. Please try again.");
+      if (typeof data.creatorDisplayName !== "string" || !data.creatorDisplayName) throw new Error("Could not load creator details.");
+      setCreatorName(data.creatorDisplayName);
       setPending(data.replies);
       setResolved(data.resolved);
     } catch (error) {
@@ -117,8 +120,8 @@ export default function CreatorDashboardPage() {
       ].slice(0, 5));
       setOpenReply(null);
       setSendNotice(result.needsReview
-        ? "Sent as Emma. This answer may conflict with Creator boundaries, so it will not guide the Twin until reviewed."
-        : "Sent as Emma. Alex will see your reply when he refreshes.");
+        ? `Sent as ${creatorName}. This answer may conflict with Creator boundaries, so it will not guide the Twin until reviewed.`
+        : `Sent as ${creatorName}. Alex will see your reply when he refreshes.`);
     } catch (error) {
       setDraftError(error instanceof Error ? error.message : "Reply could not be sent.");
     } finally {
@@ -132,16 +135,17 @@ export default function CreatorDashboardPage() {
       <main className="container creatorHome">
         <div className="creatorHomeTop">
           <div>
-            <div className="kicker">Emma’s space · creator view</div>
+            <div className="kicker">{creatorName}’s space · creator view</div>
             <h1>While you were away.</h1>
             <p>A quiet place to catch up on what matters, and pick up where you’re needed.</p>
           </div>
-          <span className="creatorHomeBadge">Emma’s space · prototype</span>
+          <span className="creatorHomeBadge">{creatorName}’s space · prototype</span>
         </div>
 
         <nav className="creatorHomeNav" aria-label="Creator pages">
           <Link href="/creator/dashboard" aria-current="page">Dashboard</Link>
-          <Link href="/chat/emma">Emma’s space <span>↗</span></Link>
+          <Link href="/chat/emma">{creatorName}’s space <span>↗</span></Link>
+          <Link href="/creator/canon">My Twin</Link>
           <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
         </nav>
         <p className="creatorSafetyNote">Prototype only · No creator sign-in yet. Use test information, not real subscriber details.</p>
@@ -200,7 +204,7 @@ export default function CreatorDashboardPage() {
                       onClick={() => toggleReply(item)}
                       disabled={savingDraft || sendingReply}
                     >
-                      {isOpen ? "Close draft" : item.status === "drafted" ? "Continue draft" : "Reply as Emma"} <span aria-hidden="true">↗</span>
+                      {isOpen ? "Close draft" : item.status === "drafted" ? "Continue draft" : `Reply as ${creatorName}`} <span aria-hidden="true">↗</span>
                     </button>
                     {isOpen && (
                       <div className="creatorReplyDraft" id={`reply-draft-${item.id}`}>
@@ -225,7 +229,7 @@ export default function CreatorDashboardPage() {
                             className="creatorReplyButton creatorSendButton"
                             onClick={() => void sendReply(item)}
                             disabled={savingDraft || sendingReply || !draft.trim()}
-                          >{sendingReply ? "Sending…" : "Send as Emma"}</button>
+                          >{sendingReply ? "Sending…" : `Send as ${creatorName}`}</button>
                           <span>{draftSaved ? "Saved. Not sent." : item.status === "drafted" && draft === item.draftReply ? "Saved draft · not sent" : item.status === "drafted" ? "Unsaved changes · not sent" : "Draft only · not sent"}</span>
                         </div>
                         {draftError && <p role="alert">{draftError}</p>}
@@ -242,7 +246,7 @@ export default function CreatorDashboardPage() {
               <h3>Recently answered</h3>
               {resolved.map((item) => (
                 <article key={item.id}>
-                  <small>Sent as Emma · <time dateTime={item.resolvedAt}>{new Date(item.resolvedAt).toLocaleString()}</time>{item.needsReview ? " · Needs Canon review" : ""}</small>
+                  <small>Sent as {creatorName} · <time dateTime={item.resolvedAt}>{new Date(item.resolvedAt).toLocaleString()}</time>{item.needsReview ? " · Needs Canon review" : ""}</small>
                   <p><strong>Alex asked:</strong> {item.message}</p>
                   <p><strong>Your answer:</strong> {item.humanReply}</p>
                 </article>
@@ -257,11 +261,11 @@ export default function CreatorDashboardPage() {
             <h2 id="relationship-title">Alex, lately.</h2>
             <p className="creatorDetailLead">Familiar. A warm, easy conversation that picked up after his job interview went well.</p>
             <dl className="creatorFacts">
-              <div><dt>Where things are</dt><dd>Getting to know each other, with space for Emma to step in personally.</dd></div>
+              <div><dt>Where things are</dt><dd>Getting to know each other, with space for {creatorName} to step in personally.</dd></div>
               <div><dt>Recent context</dt><dd>Alex’s job interview went well.</dd></div>
               <div><dt>Things he enjoys</dt><dd>Travel · photography · music</dd></div>
             </dl>
-            <Link className="creatorTextLink" href="/chat/emma">Preview Emma’s space <span aria-hidden="true">↗</span></Link>
+            <Link className="creatorTextLink" href="/chat/emma">Preview {creatorName}’s space <span aria-hidden="true">↗</span></Link>
           </section>
           <section className="creatorDetailCard" aria-labelledby="activity-title">
             <div className="creatorDetailTop"><span className="kicker">Twin activity</span><span>Seeded example · not live history</span></div>
