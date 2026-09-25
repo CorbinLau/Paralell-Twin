@@ -60,6 +60,7 @@ export type CreatorCalibrationStep =
       kind: "meet";
       message: string;
       responseContext: "good_news" | "criticism" | "neutral";
+      interactionScenario: InteractionScenario;
       twinReply: string;
     };
 
@@ -304,9 +305,9 @@ export function calibrationStepKeysFor(adaptive: boolean): string[] {
 }
 
 const meetPrompts = [
-  { key: "meet_01", message: "I GOT THE JOB!!!", responseContext: "good_news" as const },
-  { key: "meet_02", message: "I've had such a shit day", responseContext: "criticism" as const },
-  { key: "meet_03", message: "fine, you're annoying 😂", responseContext: "neutral" as const },
+  { key: "meet_01", message: "I GOT THE JOB!!!", responseContext: "good_news" as const, interactionScenario: "good_news" as const },
+  { key: "meet_02", message: "I've had such a shit day", responseContext: "criticism" as const, interactionScenario: "distress" as const },
+  { key: "meet_03", message: "fine, you're annoying 😂", responseContext: "neutral" as const, interactionScenario: "playful_banter" as const },
 ];
 
 export function nextCalibrationStepKey(current: string): string {
