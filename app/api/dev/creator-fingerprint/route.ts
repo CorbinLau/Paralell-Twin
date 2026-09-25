@@ -18,7 +18,11 @@ export const dynamic = "force-dynamic";
 const relationshipStages: RelationshipStage[] = ["New", "Familiar", "Close", "Intimate"];
 const emotionalContexts = ["positive", "neutral", "negative", "unspecified"] as const;
 
-async function getDevelopmentCreatorId() {
+type DevelopmentCreatorAccess =
+  | { creatorId: string; response: null }
+  | { creatorId: null; response: NextResponse };
+
+async function getDevelopmentCreatorId(): Promise<DevelopmentCreatorAccess> {
   if (process.env.NODE_ENV !== "development") {
     return {
       creatorId: null,
