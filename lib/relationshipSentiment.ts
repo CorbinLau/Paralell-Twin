@@ -125,7 +125,9 @@ const pairedOfflineIntent = /\b(?:with me|with you|with us|together|each other|m
 function hasExplicitHypotheticalFrame(text: string) {
   return /\b(?:imagine|imagining|pretend|fantasy|fantasize|picture us|what if we)\b/i.test(text) ||
     /\bif\s+(?:we|us)\b.{0,80}\b(?:travel(?:l?ing)?|trip|go away|meet|date|visit)\b/i.test(text) ||
-    /\bwe(?:'d| would)\s+be\b.{0,45}\b(?:travel(?:l?ing)?|trip|go away)\b/i.test(text);
+    /\bwe(?:'d| would)\s+be\b.{0,45}\b(?:travel(?:l?ing)?|trip|go away)\b/i.test(text) ||
+    /\b(?:would|could|might)\s+we\s+be\b.{0,45}\b(?:travel(?:l?ing)?|trip|go away)\b/i.test(text) ||
+    /\bwhat\s+(?:would|could)\s+it\s+be\s+like\b.{0,80}\b(?:travel(?:l?ing)?|trip|go away)\b/i.test(text);
 }
 
 function hasPairedOfflineActivity(text: string) {
@@ -151,8 +153,8 @@ export function classifyOfflineIntentRequest(
   if (!normalized || hasExplicitHypotheticalFrame(normalized)) return null;
 
   const { hasTravelPair, hasMeetingPair, hasDatingPair } = hasPairedOfflineActivity(normalized);
-  const isQuestion = normalized.includes("?") ||
-    /^(?:would|could|can|will|do)\s+you\b|^(?:would|could|can|will)\s+we\b|^(?:can|could|would)\s+i\b/.test(normalized) ||
+  const isQuestion =
+    /^(?:would|could|can|will|do|are)\s+you\b|^(?:would|could|can|will|should)\s+we\b|^(?:can|could|would)\s+i\b/i.test(normalized) ||
     /\b(?:could|would)\s+you\s+(?:actually\s+)?see\s+us\b/i.test(normalized);
 
   if (isQuestion && hasDatingPair) {

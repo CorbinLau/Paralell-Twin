@@ -160,6 +160,8 @@ test("hypothetical and general travel talk remains conversational", () => {
     "we'd be chaos travelling together",
     "where would you travel if money didn't matter?",
     "if we travelled together I'd pack too much",
+    "what would it be like to travel together?",
+    "would we be chaos travelling together?",
   ];
 
   for (const message of nonCommitments) {
