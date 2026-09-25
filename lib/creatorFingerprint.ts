@@ -631,8 +631,8 @@ export function realizeBoundedInteractionSurface({
   const explicitQuestionFrequency = preferences.find(({ key }) => key === "question_frequency")?.value;
   const tendencies = distribution.interactionTendencies;
   const prefersClosure =
-    tendencies.followUpVsClosure.closure - tendencies.followUpVsClosure.followUp >= 0.25 &&
-    tendencies.askVsLeaveOpen.leaveOpen - tendencies.askVsLeaveOpen.ask >= 0.15;
+    tendencies.followUpVsClosure.closure >= 0.8 &&
+    tendencies.askVsLeaveOpen.leaveOpen >= 0.8;
   if (prefersClosure && explicitQuestionFrequency !== "frequent") {
     const optionalQuestion = /(?:^|[.!]\s+)([^.!?]*\?)\s*$/u.exec(text);
     if (optionalQuestion && /\b(?:how are you doing|how have you been|what about you|want to tell me|tell me more)\b/i
@@ -641,7 +641,7 @@ export function realizeBoundedInteractionSurface({
     }
   }
 
-  const prefersBurst = distribution.burstRate >= 0.5;
+  const prefersBurst = distribution.burstRate >= 0.2;
   const prefersSingleMessage = distribution.burstRate <= 0.18;
   if (prefersBurst && !text.includes("\n")) {
     const sentenceUnits = text.split(/(?<=[.!?])\s+(?=[\p{Lu}"“])/u);
