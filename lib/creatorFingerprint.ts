@@ -47,7 +47,6 @@ export type CreatorReplyEvidence = {
   role: "creator" | "subscriber";
   source: "human" | "twin";
   pendingReplyId?: string | null;
-  contextText?: string;
   emotionalContext?: CreatorLinguisticSample["emotionalContext"];
   relationshipStage?: RelationshipStage;
   createdAt?: string;
@@ -187,12 +186,11 @@ export function creatorReplySamplesFromMessages(messages: readonly CreatorReplyE
       message.text.trim().length > 0,
     )
     .map((message) => {
-      const contextText = `${message.contextText ?? ""}\n${message.text}`;
       return {
         id: message.id,
         text: message.text,
         source: "observed_creator_reply" as const,
-        context: classifyLinguisticContext(contextText),
+        context: classifyLinguisticContext(message.text),
         emotionalContext: message.emotionalContext ?? "unspecified",
         relationshipStage: message.relationshipStage,
         createdAt: message.createdAt,

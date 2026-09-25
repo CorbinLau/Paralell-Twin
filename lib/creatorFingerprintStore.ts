@@ -37,7 +37,6 @@ type HumanReplyRow = {
   id: string;
   pending_reply_id: string;
   content: string;
-  original_question: string;
   relationship_stage: RelationshipStage;
   created_at: Date;
 };
@@ -142,11 +141,10 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
       [creatorId],
     ),
     db.query<HumanReplyRow>(
-      `SELECT cm.id::text, cm.pending_reply_id::text, cm.content, p.original_question,
+      `SELECT cm.id::text, cm.pending_reply_id::text, cm.content,
               r.stage AS relationship_stage, cm.created_at
          FROM conversation_messages cm
          JOIN relationships r ON r.id = cm.relationship_id
-         JOIN pending_human_replies p ON p.id = cm.pending_reply_id
         WHERE r.creator_id = $1
           AND cm.role = 'creator'
           AND cm.source = 'human'
@@ -179,7 +177,6 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
     role: "creator" as const,
     source: "human" as const,
     pendingReplyId: row.pending_reply_id,
-    contextText: row.original_question,
     relationshipStage: row.relationship_stage,
     createdAt: row.created_at.toISOString(),
   })));
