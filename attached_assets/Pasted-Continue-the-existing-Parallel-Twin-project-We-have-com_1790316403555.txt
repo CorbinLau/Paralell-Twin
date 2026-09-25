@@ -1,0 +1,386 @@
+Continue the existing Parallel Twin project.
+
+We have completed:
+- Relationship Brain / Creator Sentiment separation
+- Creator Expression DNA v0.1
+- Twin Conversation Lab
+- Conversation Surface v0.2
+
+Do not continue manually tuning Emma into a generic "human-like girl".
+
+NEXT TASK:
+Creator Linguistic Fingerprint v0.2
+
+CORE PRODUCT PRINCIPLE
+
+The Twin should imitate the actual Creator's communication style.
+
+We are NOT trying to define how a young woman, Gen Z person, influencer,
+or any demographic group "should" speak.
+
+The priority order is:
+
+Actual Creator linguistic evidence
+>
+Creator-specific learned style
+>
+relationship/context adaptation
+>
+Persona
+>
+generation/region/language cold-start prior
+
+Once sufficient Creator evidence exists, demographic priors should have
+little or no influence.
+
+Also preserve:
+
+"Authority controls meaning.
+Creator style controls expression."
+
+--------------------------------------------------
+1. TWO STRICTLY SEPARATE LEARNING CHANNELS
+--------------------------------------------------
+
+Maintain a hard conceptual separation between:
+
+A. CREATOR LINGUISTIC FINGERPRINT
+Creator-global style evidence.
+
+B. RELATIONSHIP SENTIMENT / RELATIONSHIP MEMORY
+Scoped to Creator × Subscriber.
+
+Example:
+
+Emma sends Alex:
+"fuck off 😂 I actually missed you"
+
+Style learning MAY learn globally about Emma:
+- playful profanity
+- teasing pattern
+- emoji usage
+- emotional amplitude
+- fragment/short-message tendency
+
+Relationship sentiment may record:
+Emma × Alex → missing evidence
+
+But MUST NOT infer:
+Emma misses other Subscribers.
+
+Style may generalize.
+Relationship-specific sentiment must not.
+
+Add tests proving this separation.
+
+--------------------------------------------------
+2. CREATOR SAMPLE INGESTION
+--------------------------------------------------
+
+Build the smallest internal representation for ingesting Creator-authored
+message samples.
+
+For v0.2, samples can be supplied manually/dev-side.
+
+Do NOT build Instagram/TikTok scraping or external imports yet.
+
+Each sample should preserve useful metadata where available, such as:
+
+- text
+- Creator-authored provenance
+- approximate conversational context/category
+- optional emotional context
+- optional relationship familiarity context
+- timestamp/order if useful
+
+Only Creator-authored text should train the Creator fingerprint.
+
+Do not learn the Creator's style from Subscriber messages.
+
+Design for consented/authorized Creator-provided samples and minimize or
+exclude unnecessary third-party/private content.
+
+--------------------------------------------------
+3. LEARN STYLE DISTRIBUTIONS, NOT FIXED RULES
+--------------------------------------------------
+
+Do not reduce Creator style to:
+
+"uses emoji = true"
+"short messages = true"
+
+Represent tendencies/ranges where practical.
+
+Examples:
+
+- response length distribution
+- one-word/fragment frequency
+- burst frequency
+- burst size tendency
+- question-ending tendency
+- follow-up question tendency
+- punctuation habits
+- capitalization habits
+- emoji frequency and preferred emoji
+- slang frequency
+- profanity frequency
+- preferred/avoided vocabulary
+- repeated letters
+- acknowledgement patterns
+- teasing patterns
+- humor style
+- directness
+- emotional expression amplitude
+- hedging tendency
+- use of incomplete sentences
+- conversational closure tendency
+
+Keep implementation lightweight and deterministic for v0.2.
+
+Do not build ML training yet.
+
+--------------------------------------------------
+4. EXPRESSION AMPLITUDE
+--------------------------------------------------
+
+Add the concept that emotional intensity of language is independent from
+sentiment authority.
+
+For example, with missing = unknown:
+
+Low-amplitude Creator:
+"nice try"
+
+High-amplitude Creator:
+"oh fuck off 😂 you're not getting that answer that easily"
+
+Both preserve the SAME meaning boundary.
+
+High expression intensity must never create stronger sentiment meaning.
+
+Conversely, confirmed sentiment does not require dramatic expression.
+
+If missing is confirmed, a restrained Creator might naturally say:
+"yeah. a bit."
+
+Expression amplitude should support dimensions such as, at minimum:
+
+- excitement
+- affection expression
+- teasing
+- annoyance/directness
+- surprise
+
+Use a clean representation rather than one universal intensity score.
+
+--------------------------------------------------
+5. CONTEXT-CONDITIONED STYLE
+--------------------------------------------------
+
+The Creator does not speak identically in every situation.
+
+Prepare the fingerprint to distinguish tendencies across contexts such as:
+
+- casual
+- excited
+- caring
+- teasing
+- flirty
+- uncomfortable / deflecting
+- serious
+
+Do not require enough data for every context.
+
+Sparse evidence should gracefully fall back to Creator-global style.
+
+--------------------------------------------------
+6. RELATIONSHIP-CONDITIONED EXPRESSION
+--------------------------------------------------
+
+Relationship familiarity can alter how the SAME Creator expresses herself.
+
+For example:
+
+New:
+"haha nice"
+
+Familiar:
+"wait you actually did it 😂"
+
+Close:
+"I fucking knew you would"
+
+These are examples only.
+
+Do not hard-code them.
+
+Relationship adaptation can affect:
+- shorthand
+- shared references
+- assumed context
+- teasing familiarity
+- response shape
+
+It MUST NOT create new sentiment authority.
+
+--------------------------------------------------
+7. HUMAN REPLIES BECOME STYLE EVIDENCE
+--------------------------------------------------
+
+Prepare the architecture so genuine Creator-authored replies inside Parallel Twin
+can become high-quality linguistic evidence.
+
+Human takeover/replies should eventually improve the Twin.
+
+Conceptual flywheel:
+
+Creator replies
+→ linguistic evidence
+→ updated Creator fingerprint
+→ Twin becomes more Creator-like
+→ future Creator replies provide additional evidence
+
+For this task, implement the smallest safe evidence capture/update mechanism
+compatible with the existing human-reply flow.
+
+Do NOT automatically make irreversible major profile changes from one message.
+
+Evidence should accumulate.
+
+--------------------------------------------------
+8. PROVENANCE AND CONFIDENCE
+--------------------------------------------------
+
+Fingerprint characteristics should retain provenance/confidence.
+
+Distinguish at least conceptually:
+
+seeded/demo prior
+demographic cold-start prior
+Creator-provided sample evidence
+observed Creator-authored platform messages
+confirmed Creator preference
+
+Creator evidence outranks inferred priors.
+
+Avoid overfitting to one unusual message.
+
+--------------------------------------------------
+9. CREATOR-SPECIFIC NEGATIVE STYLE
+--------------------------------------------------
+
+Learning what the Creator DOES NOT sound like is important.
+
+Support explicit Creator preferences such as:
+
+"I never say babe."
+"I don't use heart emojis."
+"I hate corporate-sounding replies."
+"I swear a lot."
+"I don't ask a question every message."
+
+Explicit Creator corrections/preferences should strongly override inferred
+style tendencies.
+
+--------------------------------------------------
+10. DO NOT CONFUSE STYLE WITH FACT
+--------------------------------------------------
+
+A style sample may contain:
+
+"I'm in bed"
+"I love Paris"
+"I miss you"
+"I want to meet you"
+
+Do NOT automatically promote these into Creator Canon or relationship sentiment
+merely because the text was ingested as a linguistic sample.
+
+Style ingestion and semantic truth extraction are separate processes.
+
+Only the existing appropriate Canon/Sentiment evidence paths may authorize
+truth or emotional meaning.
+
+--------------------------------------------------
+11. TESTS
+--------------------------------------------------
+
+Preserve all existing tests.
+
+Add deterministic tests covering at least:
+
+A. Two Creators with different samples produce different fingerprints.
+
+B. Subscriber language does not alter Creator fingerprint.
+
+C. Creator style learned with Alex can affect Emma's general linguistic style
+without transferring Emma×Alex sentiment to another Subscriber.
+
+D. High expression amplitude does not bypass sentiment authority.
+
+E. Confirmed sentiment can still be expressed quietly by a low-amplitude Creator.
+
+F. Explicit Creator style preference overrides inferred sample tendency.
+
+G. One unusual message does not radically change the fingerprint.
+
+H. Context-conditioned style falls back gracefully when sparse.
+
+I. Relationship familiarity changes permissible expression shape without changing sentiment.
+
+J. Human Creator reply can become style evidence.
+
+K. Style ingestion does not automatically create Canon facts or sentiment facts.
+
+L. Existing GREEN/YELLOW/RED and Conversation Surface behavior remains intact.
+
+--------------------------------------------------
+12. INTERNAL INSPECTION
+--------------------------------------------------
+
+Add the smallest development-only way to inspect Emma's current linguistic
+fingerprint.
+
+It should show tendencies/evidence/confidence for debugging.
+
+Do not expose this to Subscribers.
+
+Do not build a polished Creator-facing UI yet.
+
+--------------------------------------------------
+13. DO NOT BUILD YET
+--------------------------------------------------
+
+Do not build:
+- embeddings
+- fine-tuning
+- vector database
+- social media scraping
+- Instagram/TikTok import
+- automatic third-party chat ingestion
+- voice cloning
+- fake delays/typing
+- public Live
+- payments/gifts
+- dating UI
+- production Creator training UI
+
+--------------------------------------------------
+14. DELIVERABLE
+--------------------------------------------------
+
+Report:
+
+1. files changed
+2. fingerprint model
+3. sample/evidence representation
+4. how style and relationship sentiment are isolated
+5. expression amplitude model
+6. context-conditioned style behavior
+7. how human replies become evidence
+8. provenance/confidence handling
+9. explicit Creator override behavior
+10. development inspection method
+11. tests added
+12. npm test / tsc / build results
+13. compatibility issues
