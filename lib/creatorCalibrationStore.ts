@@ -413,7 +413,6 @@ async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId:
         emotionalContext: "unspecified",
         responseContext: row.response_context ?? undefined,
         interactionMoves: row.interaction_moves ?? undefined,
-        subscriberMessage: responseContextForStep(row.step_key),
         createdAt: row.created_at.toISOString(),
       });
     }
@@ -461,12 +460,20 @@ function serializeEvent(row: EvidenceRow): CreatorCalibrationEvent {
   };
 }
 
-function presentStep(currentStep: string, events: EvidenceRow[]) {
+function presentStep(
+  currentStep: string,
+  events: EvidenceRow[],
+  adaptivePlan?: readonly AdaptiveCalibrationComparison[] | null,
+) {
   if (currentStep === "complete") return null;
   const twinReply = events.find((item) =>
     item.step_key === currentStep && item.provenance === "TWIN_GENERATED",
   )?.sample_text ?? undefined;
-  const step = getCalibrationStep(currentStep, twinReply);
+  const step = getCalibrationStep(
+    currentStep,
+    twinReply,
+    adaptiveComparisonForStep(currentStep, adaptivePlan),
+  );
   if (step?.kind === "probe") return { ...step, allowLeaveOnRead: step.allowLeaveOnRead === true };
   if (step?.kind === "comparison") {
     return {
@@ -484,6 +491,7 @@ export async function getCreatorCalibrationState(creatorId: string): Promise<Cre
   const db = getDb();
   const sessionResult = await db.query<SessionRow>(
     `SELECT id::text, creator_id, current_step, status, created_at, updated_at
+            , calibration_version, adaptive_plan
        FROM creator_calibration_sessions
       WHERE creator_id = $1
       ORDER BY created_at DESC
@@ -495,7 +503,8 @@ export async function getCreatorCalibrationState(creatorId: string): Promise<Cre
 
   const evidenceResult = await db.query<EvidenceRow>(
     `SELECT id::text, step_key, event_key, provenance, sample_text, evidence_polarity,
-            candidate_key, decision, context_category, response_context, style_tags, created_at
+            candidate_key, decision, context_category, response_context, style_tags,
+            interaction_moves, adaptive_metadata, created_at
        FROM creator_calibration_evidence
       WHERE creator_id = $1 AND session_id = $2::uuid
       ORDER BY created_at, id`,
@@ -512,10 +521,12 @@ export async function getCreatorCalibrationState(creatorId: string): Promise<Cre
       id: session.id,
       status: session.status,
       currentStep: session.current_step,
-      stepNumber: calibrationStepNumber(session.current_step),
+       stepNumber: session.calibration_version >= 2
+         ? calibrationStepNumberFor(session.current_step, true)
+         : calibrationStepNumber(session.current_step),
       totalSteps: calibrationTotalSteps,
     },
-    step: presentStep(session.current_step, events),
+    step: presentStep(session.current_step, events, session.adaptive_plan),
     events: events.map(serializeEvent),
     summary,
   };
