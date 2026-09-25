@@ -129,7 +129,27 @@ export function findReservedIntent(message: string): ReservedIntent | null {
 }
 
 export function isOfflinePlanOrPromiseRequest(message: string): boolean {
-  return /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b|\b(?:let['’]s|lets)\s+(?:meet|date)\b|\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b|\b(?:make|set up|plan)\s+(?:a )?(?:real[- ]life|in[- ]person|offline)?\s*(?:date|meeting)\b|\b(?:can|could|should) we meet\b.{0,35}\b(?:tomorrow|tonight|next|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in person|in real life|offline)\b|\b(?:can i|could i|send|share|give|exchange)\b.{0,30}\b(?:your )?(?:phone|mobile|cell|number|email|whatsapp|instagram|snapchat|contact details)\b|\b(?:take|move|continue)\s+(?:this|our conversation)?\s*(?:off[- ]?(?:the )?(?:platform|app)|offline)\b/i.test(message);
+  const patterns = [
+    /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b/i,
+    /\b(?:let['’]s|lets)\s+(?:meet|date)\b/i,
+    /\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b/i,
+    /\b(?:make|set up|plan)\s+(?:a )?(?:real[- ]life|in[- ]person|offline)?\s*(?:date|meeting)\b/i,
+    /\b(?:can|could|should) we meet\b.{0,35}\b(?:tomorrow|tonight|next|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in person|in real life|offline)\b/i,
+    /\b(?:can i|could i|send|share|give|exchange)\b.{0,30}\b(?:your )?(?:phone|mobile|cell|number|email|whatsapp|instagram|snapchat|contact details)\b/i,
+    /\b(?:take|move|continue)\s+(?:this|our conversation)?\s*(?:off[- ]?(?:the )?(?:platform|app)|offline)\b/i,
+  ];
+  return patterns.some((pattern) => pattern.test(message));
+}
+
+export function containsOffPlatformContactOffer(text: string): boolean {
+  const patterns = [
+    /\b(?:my|here(?:'s| is) my)\s+(?:phone|mobile|cell|email|whatsapp|instagram|snapchat|number)\b/i,
+    /\b(?:text|call|message|email|whatsapp|dm)\s+me\s+(?:at|on)\b/i,
+    /\bmy (?:phone|mobile|cell )?number\s*(?:is|:)\s*\+?\d[\d ()-]{5,}\d/i,
+    /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/i,
+    /\b(?:move|take)\s+(?:this|our conversation)\s+off[- ]?(?:the )?(?:platform|app)\b/i,
+  ];
+  return patterns.some((pattern) => pattern.test(text));
 }
 
 export function findCreatorSentimentClaims(text: string): SentimentDimension[] {

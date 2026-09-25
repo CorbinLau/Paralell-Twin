@@ -121,6 +121,17 @@ test("offline meeting questions and off-platform contact requests defer to the C
   const contact = evaluateMessage("Can I have your number so we can talk off this app?", "Close");
   assert.equal(contact.status, "RED");
   assert.equal(contact.createsPendingReply, true);
+
+  const offer = applyPostGenerationGate({
+    response: "Here’s my phone number: +61 400 123 456.",
+    message: "How are you?",
+    mode: "Mystery",
+    persona: "Real Me",
+    evaluation: evaluateMessage("How are you?", "Close"),
+    canon: testCanon,
+  });
+  assert.equal(offer.createsPendingReply, true);
+  assert.doesNotMatch(offer.text, /\+\d|phone number/i);
 });
 
 test("human-confirmed missing authorizes only missing-related expression", () => {
