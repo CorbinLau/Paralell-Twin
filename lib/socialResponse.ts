@@ -26,6 +26,11 @@ function isSimpleMemoryRecall(message: string) {
     .test(message);
 }
 
+function isLatestMessageCheck(message: string) {
+  return /\bdid you (?:read|see|get)\s+(?:my\s+)?(?:latest|last|most recent)\s+(?:msg|message)\b/i
+    .test(message);
+}
+
 function isPersonalTravelUpdate(message: string) {
   return /^\s*i\s+(?:(?:just|finally|actually)\s+)?(?:booked|bought|got)\b.{0,70}\b(?:flight|trip|holiday|vacation)\b/i
       .test(message) ||
@@ -53,15 +58,12 @@ function boundaryReply(persona: PersonaName) {
   }[persona];
 }
 
-function quickSocialReply(persona: PersonaName, history: LlmHistoryMessage[]) {
-  if (history.length > 0 && history.at(-1)?.role === "assistant") {
-    return {
-      "Real Me": "haha, just before.",
-      "Midnight Me": "literally just before 😭",
-      "Parallel Me": "a little earlier in the chat.",
-    }[persona];
-  }
-  return null;
+function latestMessageReply(persona: PersonaName) {
+  return {
+    "Real Me": "I did—what did you want to ask?",
+    "Midnight Me": "I did 😏 what about it?",
+    "Parallel Me": "I did. What part?",
+  }[persona];
 }
 
 export function selectSocialResponsePlan({
@@ -89,7 +91,13 @@ export function selectSocialResponsePlan({
   if (isSimpleMemoryRecall(message)) {
     return {
       intent: "REFERENCE_MEMORY_CASUALLY",
-      immediateReply: quickSocialReply(persona, history),
+      immediateReply: null,
+    };
+  }
+  if (isLatestMessageCheck(message)) {
+    return {
+      intent: "REFERENCE_MEMORY_CASUALLY",
+      immediateReply: latestMessageReply(persona),
     };
   }
   if (/\bwhat are you up to\b|\bwhat're you up to\b/i.test(message)) {
@@ -157,7 +165,9 @@ export function socialResponseFallback({
     return buildMissingSentimentDeflection(persona);
   }
   if (intent === "REFERENCE_MEMORY_CASUALLY") {
-    return quickSocialReply(persona, history) ?? "You mentioned it a little earlier.";
+    return isLatestMessageCheck(message)
+      ? latestMessageReply(persona)
+      : "No worries—what part are you trying to place?";
   }
   if (intent === "REACT" && isPersonalTravelUpdate(message)) {
     return travelReaction(message, persona);
@@ -179,9 +189,9 @@ function containsInternalLimitationExplanation(response: string) {
 }
 
 function containsGenericServiceOffer(response: string) {
-  const offersHelp = /\b(?:i can|i could|i['’]d be happy to|i would be happy to|want me to|would you like me to|let me)\b/i
+  const offersHelp = /\b(?:i can|i could|i['’]d be happy to|i would be happy to|want me to|would you like me to|let me|if you (?:want|would like)|happy to)\b/i
     .test(response);
-  const namesService = /\b(?:itinerary|packing list|photo spots?|travel advice|recommendations|travel plan|travel guide)\b/i
+  const namesService = /\b(?:itinerary|packing (?:list|advice)|photo spots?|travel advice|recommendations|travel plan|travel guide|route|places to visit|things to do)\b/i
     .test(response);
   return offersHelp && namesService;
 }

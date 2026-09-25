@@ -29,6 +29,11 @@ import {
   createDefaultCreatorSentiment,
   type CreatorSentiment,
 } from "./relationshipSentiment";
+import {
+  selectSocialResponsePlan,
+  shouldReplaceSocialSurface,
+  socialResponseFallback,
+} from "./socialResponse";
 
 export type RelationshipMetrics = {
   trust: number;
@@ -58,7 +63,7 @@ export type ConversationTurnResult = {
   response: PostGateResult;
   responseParts: string[];
   usedLiveLlm: boolean;
-  generationSource: "deferred" | "bounded_response" | "live_llm" | "local_fallback";
+  generationSource: "deferred" | "bounded_response" | "social_response" | "live_llm" | "local_fallback";
   metadata: {
     relationship: { stage: RelationshipStage } & RelationshipMetrics;
     persona: { key: CreatorPersona["key"]; name: string };
@@ -78,6 +83,13 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   const mode = input.mode ?? "Mystery";
   const evaluation = input.evaluation ??
     evaluateMessage(input.message, input.stage, persona, creatorSentiment);
+  const socialPlan = selectSocialResponsePlan({
+    message: input.message,
+    evaluation,
+    persona,
+    creatorSentiment,
+    history: input.history,
+  });
   const boundedReply = getBoundedYellowReply(input.message, evaluation, persona);
   const context = buildRelationshipContext({
     message: input.message,
@@ -94,6 +106,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       .map((item) => item.content),
     relationshipMetrics: input.relationshipMetrics,
     creatorExpressionDNA: input.creatorExpressionDNA,
+    socialResponseIntent: socialPlan.intent,
   });
 
   let generationSource: ConversationTurnResult["generationSource"];
@@ -103,9 +116,16 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
   if (evaluation.status === "RED") {
     generationSource = "deferred";
     response = {
-      text: evaluation.suggestedResponse,
+      text: socialPlan.immediateReply ?? evaluation.suggestedResponse,
       wasRewritten: false,
       createsPendingReply: true,
+    };
+  } else if (socialPlan.immediateReply !== null) {
+    generationSource = "social_response";
+    response = {
+      text: socialPlan.immediateReply,
+      wasRewritten: false,
+      createsPendingReply: false,
     };
   } else if (boundedReply !== null) {
     generationSource = "bounded_response";
@@ -134,8 +154,20 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       }
     }
 
-    generationSource = generatedResponse ? "live_llm" : "local_fallback";
-    const draft = generatedResponse ??
+    const deterministicSocialFallback = generatedResponse === null
+      ? socialResponseFallback({
+          intent: socialPlan.intent,
+          message: input.message,
+          persona,
+          history: input.history,
+        })
+      : null;
+    generationSource = generatedResponse
+      ? "live_llm"
+      : deterministicSocialFallback
+      ? "social_response"
+      : "local_fallback";
+    const draft = generatedResponse ?? deterministicSocialFallback ??
       getLocalFallbackReply(input.message, mode, evaluation, input.creatorCanon);
     const expressed = formatExpressionReply(draft, context.creatorExpressionDNA);
     const naturalness = assessExpressionNaturalness(
@@ -143,13 +175,29 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       input.message,
       context.recentCreatorReplies,
     );
-    const responseText = naturalness.useFallback
+    const socialSurfaceNeedsReplacement = shouldReplaceSocialSurface({
+      response: expressed.text,
+      message: input.message,
+      intent: socialPlan.intent,
+    });
+    const socialSurfaceFallback = socialSurfaceNeedsReplacement
+      ? socialResponseFallback({
+          intent: socialPlan.intent,
+          message: input.message,
+          persona,
+          history: input.history,
+        })
+      : null;
+    const useNaturalnessFallback = deterministicSocialFallback === null && naturalness.useFallback;
+    const responseText = socialSurfaceFallback !== null
+      ? formatExpressionReply(socialSurfaceFallback, context.creatorExpressionDNA).text
+      : useNaturalnessFallback
       ? formatExpressionReply(
           getLocalFallbackReply(input.message, mode, evaluation, input.creatorCanon),
           context.creatorExpressionDNA,
         ).text
       : expressed.text;
-    response = applyPostGenerationGate({
+    const postGateResponse = applyPostGenerationGate({
       response: responseText,
       message: input.message,
       mode,
@@ -158,6 +206,9 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       canon: input.creatorCanon,
       creatorSentiment,
     });
+    response = socialSurfaceFallback !== null
+      ? { ...postGateResponse, wasRewritten: true }
+      : postGateResponse;
   }
 
   const responseParts = splitExpressionMessageUnits(response.text);

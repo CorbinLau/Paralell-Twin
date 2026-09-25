@@ -80,10 +80,24 @@ export async function POST(request: Request) {
     const creatorCanon = await getActiveCreatorCanon(relationship.creatorId);
     const creatorSentiment = await getRelationshipCreatorSentiment(relationship.id, creatorCanon);
     const evaluation = evaluateMessage(message, stage, persona, creatorSentiment);
+    const immediateTurnInput = {
+      message,
+      evaluation,
+      stage,
+      persona: selectedPersona,
+      creatorCanon,
+      creatorSentiment,
+      subscriberName: relationship.subscriberName,
+      relationshipId: relationship.id,
+      history: [],
+    };
 
     if (evaluation.status === "RED") {
       try {
-        return NextResponse.json(await persistChatExchange(relationship.id, message, evaluation.suggestedResponse, true, requestId));
+        const turn = await runConversationTurn(immediateTurnInput);
+        return NextResponse.json(await persistChatExchange(
+          relationship.id, message, turn.response.text, true, requestId,
+        ));
       } catch {
         console.error("Could not persist the deferred question for the creator.");
         return NextResponse.json({
@@ -94,7 +108,10 @@ export async function POST(request: Request) {
     }
     const boundedReply = getBoundedYellowReply(message, evaluation, persona);
     if (boundedReply !== null) {
-      return NextResponse.json(await persistChatExchange(relationship.id, message, boundedReply, false, requestId));
+      const turn = await runConversationTurn(immediateTurnInput);
+      return NextResponse.json(await persistChatExchange(
+        relationship.id, message, turn.response.text, false, requestId,
+      ));
     }
 
     if (!await consumeChatBudget(lock, relationship.id)) {
