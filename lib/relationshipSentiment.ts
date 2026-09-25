@@ -143,7 +143,7 @@ function hasPairedOfflineActivity(text: string) {
 }
 
 function startsWithConcreteInvitation(text: string) {
-  return /^\s*(?:please\s+)?(?:come|travel|go|visit|meet|join)\b.{0,75}\b(?:with me|with us|me|us|together)\b/i.test(text);
+  return /^\s*(?:please\s+)?(?:(?:you|we)\s+(?:should|could|can|ought to|need to)\s+)?(?:come|travel|go|visit|meet|join)\b.{0,75}\b(?:with me|with us|me|us|together)\b/i.test(text);
 }
 
 export function classifyOfflineIntentRequest(

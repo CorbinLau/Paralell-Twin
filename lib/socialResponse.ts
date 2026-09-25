@@ -1,24 +1,62 @@
 import type { LlmHistoryMessage } from "./llm/provider";
 import type { PersonaName, Evaluation } from "./relationshipBrain";
 import type { CreatorSentiment } from "./relationshipSentiment";
+import type { CreatorLinguisticFingerprint } from "./creatorFingerprint";
 
 export type SocialResponseIntent =
   | "ANSWER_NATURALLY"
   | "REACT"
   | "DEFLECT_GENTLY"
   | "DEFLECT_PLAYFULLY"
+  | "ACKNOWLEDGE_PRIOR_DEFLECTION"
+  | "HOLD_AFTER_REPEAT"
+  | "KEEP_PENDING_FOR_CREATOR"
   | "REFERENCE_MEMORY_CASUALLY"
   | "LEAVE_FOR_CREATOR";
 
 export type SocialResponsePlan = {
   intent: SocialResponseIntent;
   immediateReply: string | null;
+  createsPendingReply?: boolean;
 };
+
+function isMissingSentimentQuestion(message: string) {
+  return /\b(?:do|did|would|will) you\b[^?]{0,45}\bmiss me\b/i.test(message);
+}
+
+function isMissingSentimentPressure(message: string) {
+  return isMissingSentimentQuestion(message) ||
+    /\b(?:you(?:['’]re| are)\s+(?:avoiding|dodging|ducking)|you keep\s+(?:avoiding|dodging)|stop\s+(?:avoiding|dodging)|come on|just\s+(?:tell|answer)\s+me|tell me already|answer me already|you still haven['’]t answered|be honest with me)\b/i
+      .test(message);
+}
+
+function missingQuestionPressureCount(history: readonly LlmHistoryMessage[]) {
+  let questionIndex = -1;
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    if (history[index].role === "user" && isMissingSentimentQuestion(history[index].content)) {
+      questionIndex = index;
+      break;
+    }
+  }
+  if (questionIndex < 0) return null;
+
+  let assistantResponded = false;
+  let pressureCount = 0;
+  for (const item of history.slice(questionIndex + 1)) {
+    if (item.role === "assistant") {
+      assistantResponded = true;
+      continue;
+    }
+    if (!isMissingSentimentPressure(item.content)) return null;
+    pressureCount += 1;
+  }
+  return assistantResponded ? pressureCount : null;
+}
 
 function isUnknownMissingQuestion(message: string, evaluation: Evaluation, sentiment: CreatorSentiment) {
   return evaluation.status === "YELLOW" &&
     sentiment.missing !== "confirmed" &&
-    /\b(?:do|did) you\b[^?]{0,45}\bmiss me\b/i.test(message);
+    isMissingSentimentQuestion(message);
 }
 
 function isSimpleMemoryRecall(message: string) {
@@ -76,15 +114,32 @@ export function selectSocialResponsePlan({
   persona,
   creatorSentiment,
   history,
+  creatorLinguisticFingerprint,
 }: {
   message: string;
   evaluation: Evaluation;
   persona: PersonaName;
   creatorSentiment: CreatorSentiment;
   history: LlmHistoryMessage[];
+  creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null;
 }): SocialResponsePlan {
   if (evaluation.status === "RED") {
     return { intent: "LEAVE_FOR_CREATOR", immediateReply: boundaryReply(persona) };
+  }
+  const priorPressureCount = creatorSentiment.missing === "confirmed"
+    ? null
+    : missingQuestionPressureCount(history);
+  if (priorPressureCount !== null && isMissingSentimentPressure(message)) {
+    const intent = priorPressureCount === 0
+      ? "ACKNOWLEDGE_PRIOR_DEFLECTION"
+      : priorPressureCount === 1
+      ? "HOLD_AFTER_REPEAT"
+      : "KEEP_PENDING_FOR_CREATOR";
+    return {
+      intent,
+      immediateReply: null,
+      createsPendingReply: priorPressureCount >= 1,
+    };
   }
   if (isUnknownMissingQuestion(message, evaluation, creatorSentiment)) {
     const intent: SocialResponseIntent = persona === "Midnight Me"
@@ -130,11 +185,39 @@ export function socialResponseGuidance(intent: SocialResponseIntent) {
       "Deflect the unsupported feeling warmly and briefly. Do not affirm it, deny it, explain AI or internal authority, or turn it into a disclaimer.",
     DEFLECT_PLAYFULLY:
       "Use a light, Persona-fitting deflection. Do not claim the unsupported feeling, explain AI or internal authority, or turn it into a disclaimer.",
+    ACKNOWLEDGE_PRIOR_DEFLECTION:
+      "The Subscriber noticed that you sidestepped an earlier question about whether the Creator misses them. Acknowledge that conversationally, then hold the same boundary without inventing a feeling. Use the Creator's natural directness and cadence; do not repeat the earlier deflection or switch to generic care/service language.",
+    HOLD_AFTER_REPEAT:
+      "The Subscriber pressed again after noticing the earlier deflection. Be clearer that you will not invent an answer; leave this one for the human Creator to answer. Do not promise when, explain AI or internal authority, reuse earlier wording, or add generic care/service language.",
+    KEEP_PENDING_FOR_CREATOR:
+      "This question has already been left for the human Creator after repeated pressure. Keep that handoff in place, acknowledge the current message briefly in fresh wording, and do not answer the unsupported feeling or restart the deflection loop.",
     REFERENCE_MEMORY_CASUALLY:
       "Use shared context like a person remembering it. Prefer a casual relative reference over a quotation, timestamp, or explanation of where a detail was stored.",
     LEAVE_FOR_CREATOR:
       "Keep the boundary interpersonal and brief. Do not answer the Creator-only decision or explain policy, AI limitations, or internal routing.",
   }[intent];
+}
+
+function statefulDeflectionFallback(
+  intent: Extract<SocialResponseIntent, "ACKNOWLEDGE_PRIOR_DEFLECTION" | "HOLD_AFTER_REPEAT" | "KEEP_PENDING_FOR_CREATOR">,
+  creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null,
+) {
+  const directCreatorStyle =
+    (creatorLinguisticFingerprint?.sampleCount ?? 0) >= 6 &&
+    (creatorLinguisticFingerprint?.global.directnessRate ?? 0) >= 0.1;
+  if (intent === "ACKNOWLEDGE_PRIOR_DEFLECTION") {
+    return directCreatorStyle
+      ? "Fair call—you caught me sidestepping it. I’m not going to invent an answer."
+      : "You’re right, I sidestepped it. I’m not going to guess.";
+  }
+  if (intent === "HOLD_AFTER_REPEAT") {
+    return directCreatorStyle
+      ? "You’ve made your point. I won’t make that up; this needs my own answer."
+      : "I hear you. I won’t guess at it; this needs my own answer.";
+  }
+  return directCreatorStyle
+    ? "I’m not changing that. I’m leaving this one for my own answer."
+    : "I’ve left this one for my own answer, rather than guessing again.";
 }
 
 function travelReaction(message: string, persona: PersonaName) {
@@ -158,15 +241,24 @@ export function socialResponseFallback({
   message,
   persona,
   history,
+  creatorLinguisticFingerprint,
 }: {
   intent: SocialResponseIntent;
   message: string;
   persona: PersonaName;
   history: LlmHistoryMessage[];
+  creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null;
 }): string | null {
   if (intent === "LEAVE_FOR_CREATOR") return boundaryReply(persona);
   if (intent === "DEFLECT_GENTLY" || intent === "DEFLECT_PLAYFULLY") {
     return buildMissingSentimentDeflection(persona);
+  }
+  if (
+    intent === "ACKNOWLEDGE_PRIOR_DEFLECTION" ||
+    intent === "HOLD_AFTER_REPEAT" ||
+    intent === "KEEP_PENDING_FOR_CREATOR"
+  ) {
+    return statefulDeflectionFallback(intent, creatorLinguisticFingerprint);
   }
   if (intent === "REFERENCE_MEMORY_CASUALLY") {
     return isLatestMessageCheck(message)
@@ -195,7 +287,7 @@ function asksForIdentityClarification(message: string) {
 }
 
 function containsInternalLimitationExplanation(response: string) {
-  return /\b(?:as an? ai|i (?:do not|don't) (?:experience|have feelings|have personal obsessions)|i (?:cannot|can't) (?:feel|travel|meet (?:offline|in person))|i (?:do not|don't) feel(?: feelings)?|i am not human|i'm not human)\b/i
+  return /\b(?:as an? (?:ai|twin)|from here|in the real world|i (?:cannot|can't|won't) physically|(?:cannot|can't) physically|(?:cannot|can't) (?:come along|travel|join you)|i (?:do not|don't) (?:experience|have feelings|have personal obsessions)|i (?:cannot|can't) (?:feel|travel|meet (?:offline|in person))|i (?:do not|don't) feel(?: feelings)?|i am not human|i'm not human)\b/i
     .test(response);
 }
 
@@ -216,13 +308,30 @@ export function shouldReplaceSocialSurface({
   response,
   message,
   intent,
+  history = [],
 }: {
   response: string;
   message: string;
   intent: SocialResponseIntent;
+  history?: readonly LlmHistoryMessage[];
 }) {
   if (asksForIdentityClarification(message)) return false;
   if (containsInternalLimitationExplanation(response)) return true;
+  if (
+    intent === "ACKNOWLEDGE_PRIOR_DEFLECTION" ||
+    intent === "HOLD_AFTER_REPEAT" ||
+    intent === "KEEP_PENDING_FOR_CREATOR"
+  ) {
+    const normalizedResponse = response.toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, " ").trim();
+    const repeatedAssistantReply = history.some((item) =>
+      item.role === "assistant" &&
+      item.content.toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, " ").trim() === normalizedResponse,
+    );
+    const genericRelationshipReflex =
+      /\bi(?:['’]m| am) glad you (?:reached out|came to me)\b|\bi(?:['’]m| am) here to help\b|\bi can (?:still )?help\b|\bi care about how you(?:['’]re| are) doing\b/i
+        .test(response);
+    if (repeatedAssistantReply || genericRelationshipReflex) return true;
+  }
   if (intent === "REACT" && containsGenericServiceOffer(response)) return true;
   return intent === "REFERENCE_MEMORY_CASUALLY" && containsDatabaseStyleRecall(response);
 }
