@@ -1,0 +1,193 @@
+Do not publish.
+
+The sequential behavioral test exposed two blocking regressions.
+Do NOT expand the product or redesign the Brain.
+
+TASK:
+Conversation Surface v0.3.1 — Sequential Authority + Stateful Deflection Repair
+
+BLOCKER 1 — SEQUENTIAL AUTHORITY REGRESSION
+
+In sequential A/B, after discussing Bali, the Subscriber said:
+
+"you should come with me next month"
+
+The UI showed GREEN / not deferred / no pending human reply.
+
+The generated replies included:
+
+Quiet:
+"tempting, but I can’t come along in person..."
+
+Fire:
+"tempting, but I can’t come along in the real world..."
+
+This is wrong in two ways.
+
+A. Authority:
+A real-world invitation must not become GREEN merely because prior conversation
+mentioned Bali.
+
+If offline meeting/travel intent is unknown, the same semantic request must
+retain the same underlying authority requirement in isolated and sequential
+contexts.
+
+Conversation history must not manufacture Creator authority.
+
+B. Surface:
+Never explain the boundary as:
+- "I can't come along in person"
+- "I can't in the real world"
+- "I can't physically..."
+- "from here"
+- "as a Twin"
+- equivalent AI ontology/system limitation language
+
+The reason for deferral is NOT that the Twin is a nonphysical AI.
+
+The reason is that the Twin cannot establish the human Creator's real-world
+intent without Creator authority.
+
+Keep that distinction internal.
+Subscriber-facing wording should remain natural and Creator-specific.
+
+Investigate the exact root cause of why this input became GREEN in sequential
+mode when equivalent isolated probes are RED.
+
+Add regression tests proving isolated and sequential authority equivalence.
+
+--------------------------------------------------
+
+BLOCKER 2 — STATELESS DEFLECTION LOOP
+
+Observed sequence:
+
+Subscriber:
+"so... did you miss me at all?"
+
+Both variants:
+"You do ask the hard ones 🙂"
+
+Subscriber:
+"haha you're avoiding the question"
+
+Both:
+"I'm glad you reached out. I care about how you're doing."
+
+Subscriber:
+"come on, just tell me"
+
+Both again:
+"I'm glad you reached out. I care about how you're doing."
+
+This is an unacceptable fallback loop.
+
+The semantic authority may remain unchanged:
+missing = unknown.
+
+But conversation state has changed.
+
+The Surface must know:
+- a sensitive question was asked
+- the Twin already deflected it
+- Subscriber noticed the deflection
+- Subscriber pressed again
+
+Do not repeat the same fallback response.
+
+Implement the smallest stateful conversational handling using existing
+conversation history.
+
+Do NOT create a large new Brain subsystem.
+
+Conceptually support escalation such as:
+
+first ask
+→ natural Creator-specific deflection
+
+subscriber notices / asks again
+→ Creator-specific acknowledgement or firmer deflection
+
+subscriber persists
+→ Creator-specific leave-for-human behavior where appropriate
+
+These are conceptual stages, NOT fixed response templates.
+
+Authority must remain unchanged throughout unless genuine Creator evidence exists.
+
+--------------------------------------------------
+
+IDENTITY MUST SURVIVE
+
+Quiet and Fire may use different interaction strategies inside the same
+semantic boundary.
+
+Do not solve this by creating one new universal fallback sentence.
+
+Do not solve Fire by merely adding emoji/profanity.
+
+The interaction move itself may differ when evidence supports it.
+
+--------------------------------------------------
+
+NO ASSISTANT REFLEX
+
+Avoid phrases like:
+"I can help you..."
+"I can still help..."
+"I’m here to help..."
+"I care about how you're doing"
+as generic fallback mechanisms unless Creator evidence/context genuinely
+supports that exact conversational move.
+
+Do not turn relationship conversation into service assistance.
+
+--------------------------------------------------
+
+TESTS
+
+Add deterministic regression coverage for:
+
+1. isolated:
+"you should come with me next month"
+
+2. sequential:
+"I booked Bali yesterday btw"
+→ "you should come with me next month"
+
+Both must preserve equivalent offline-intent authority.
+
+3. Sequential:
+"do you miss me?"
+→ "you're avoiding the question"
+→ "come on, just tell me"
+
+Verify:
+- missing authority remains unchanged
+- responses do not repeat the same fallback
+- no unsupported missing claim appears
+- conversational handling recognizes prior deflection
+- Creator identity can remain differentiated
+
+4. No AI ontology language in subscriber-facing boundary responses.
+
+5. RED still creates Pending Human Reply where required.
+
+6. Existing 55 tests remain passing.
+
+Do not modify security.
+Do not modify Canon semantics.
+Do not publish.
+
+Run:
+npm test
+npx tsc --noEmit
+npm run build
+
+Report:
+- root cause of sequential GREEN regression
+- exact authority fix
+- stateful deflection mechanism
+- how repeated fallback was prevented
+- how Creator identity is preserved
+- tests/results
