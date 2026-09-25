@@ -549,7 +549,7 @@ function selectInteractionDistribution(
 ) {
   if (!fingerprint) return null;
   const contextDistribution = fingerprint.byContext[classifyLinguisticContext(message)];
-  if (contextDistribution && contextDistribution.sampleCount >= MIN_CONTEXT_SAMPLES) {
+  if (contextDistribution && contextDistribution.sampleCount >= MIN_INTERACTION_SAMPLES) {
     return contextDistribution;
   }
   return fingerprint.global.sampleCount >= MIN_INTERACTION_SAMPLES
@@ -558,7 +558,7 @@ function selectInteractionDistribution(
 }
 
 function interactionTendencyGuidance(distribution: StyleDistribution | null) {
-  if (!distribution || distribution.sampleCount < MIN_CONTEXT_SAMPLES) {
+  if (!distribution || distribution.sampleCount < MIN_INTERACTION_SAMPLES) {
     return "Interaction tendency evidence is sparse; choose the response move from the current conversation rather than inferring a Creator habit.";
   }
 

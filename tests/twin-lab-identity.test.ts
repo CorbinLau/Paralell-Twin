@@ -7,7 +7,7 @@ import { runConversationTurn } from "../lib/conversationTurn";
 import type { LlmProvider } from "../lib/llm/provider";
 import { getTwinLabScenario } from "../lib/twinLabScenarios";
 import { twinLabIdentityProbes } from "../lib/twinLabIdentityProbes";
-import { buildCreatorLinguisticGuidance } from "../lib/creatorFingerprint";
+import { buildCreatorLinguisticGuidance, realizeBoundedInteractionSurface } from "../lib/creatorFingerprint";
 
 const canon: ActiveCreatorCanon = {
   name: "Emma",
@@ -84,10 +84,29 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
   assert.match(quietGuidance, /not evidence about a real Creator/);
   assert.doesNotMatch(quietGuidance, /30 Creator-authored samples/);
   assert.match(quietGuidance, /Let a reply end naturally; do not add a follow-up question by default/);
-  assert.match(fireGuidance, /A specific follow-up can fit when it genuinely advances the exchange/);
+  assert.match(fireGuidance, /A brief reaction can lead before any explanation/);
   assert.match(fireGuidance, /Interaction tendencies guide optional expression only/);
   assert.ok(quiet.global.interactionTendencies.conditionalGoodNewsReply.evidenceCount >= 3);
   assert.ok(fire.global.interactionTendencies.conditionalCriticismReply.evidenceCount >= 3);
+});
+
+test("safe optional follow-ups follow strong Creator evidence but explicit preferences win", () => {
+  const [quiet, fire] = createTwinLabIdentityProfiles();
+  const reply = "I’m glad you reached out. How are you doing?";
+  const render = (fingerprint: typeof quiet.fingerprint, preferences: Array<{ id: string; key: "question_frequency"; value: string }> = []) =>
+    realizeBoundedInteractionSurface({
+      response: reply,
+      fingerprint,
+      message: "I miss you",
+      classification: "YELLOW",
+      preferences,
+    });
+
+  assert.equal(render(quiet.fingerprint), "I’m glad you reached out.");
+  assert.equal(render(fire.fingerprint), reply);
+  assert.equal(render(quiet.fingerprint, [
+    { id: "explicit-frequent-questions", key: "question_frequency", value: "frequent" },
+  ]), reply);
 });
 
 test("paired production turn inputs are equal apart from their fingerprint", () => {
