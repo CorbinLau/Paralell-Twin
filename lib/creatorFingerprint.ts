@@ -61,6 +61,10 @@ export type CreatorEvidenceProvenance =
   | "CREATOR_NEVER_ME"
   | "TWIN_GENERATED";
 
+export function isCalibrationStyleTag(value: unknown): value is CalibrationStyleTag {
+  return typeof value === "string" && calibrationStyleTags.includes(value as CalibrationStyleTag);
+}
+
 export type CreatorLinguisticSample = {
   id: string;
   text: string;

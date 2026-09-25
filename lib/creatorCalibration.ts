@@ -1,5 +1,6 @@
 import {
   calibrationStyleTags,
+  isCalibrationStyleTag,
   type CalibrationStyleTag,
   type CreatorLinguisticFingerprint,
 } from "./creatorFingerprint";
@@ -144,10 +145,6 @@ export function getCalibrationStep(current: string, twinReply?: string): Creator
   const meet = meetPrompts.find((item) => item.key === current);
   if (meet && twinReply) return { ...meet, kind: "meet", twinReply };
   return null;
-}
-
-export function isCalibrationStyleTag(value: unknown): value is CalibrationStyleTag {
-  return typeof value === "string" && calibrationStyleTags.includes(value as CalibrationStyleTag);
 }
 
 export function inferCalibrationStyleTags(text: string): CalibrationStyleTag[] {

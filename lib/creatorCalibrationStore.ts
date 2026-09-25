@@ -28,6 +28,7 @@ type DbClient = {
   query: <T = unknown>(text: string, values?: unknown[]) => Promise<{ rows: T[]; rowCount?: number | null }>;
   release: () => void;
 };
+type DbQuery = Pick<DbClient, "query">;
 
 type SessionRow = {
   id: string;
@@ -322,7 +323,7 @@ async function insertEvidence(client: DbClient, creatorId: string, sessionId: st
   );
 }
 
-async function sessionFingerprint(client: DbClient, creatorId: string, sessionId: string) {
+async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId: string) {
   const result = await client.query<EvidenceRow>(
     `SELECT id::text, step_key, event_key, provenance, sample_text, evidence_polarity,
             candidate_key, decision, context_category, response_context, style_tags, created_at
@@ -432,7 +433,7 @@ export async function getCreatorCalibrationState(creatorId: string): Promise<Cre
   const events = evidenceResult.rows;
   let summary: CreatorCalibrationState["summary"] = null;
   if (session.status === "complete") {
-    const fingerprint = await sessionFingerprint(db as DbClient, creatorId, session.id);
+    const fingerprint = await sessionFingerprint(db, creatorId, session.id);
     summary = buildCalibrationSummary(fingerprint);
   }
   return {
