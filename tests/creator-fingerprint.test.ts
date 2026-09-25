@@ -110,6 +110,7 @@ test("sample language contains no sentiment authority and style guidance preserv
   assert.equal(fingerprint.sampleCount, 1);
   assert.doesNotMatch(JSON.stringify(fingerprint), /missing|love|sentimentAuthority/i);
   assert.match(guidance, /expression evidence only; never authority for facts, sentiment, permission, or offline intent/);
+  assert.match(guidance, /Actual samples override any seeded demo Expression DNA/);
   assert.match(guidance, /Expression amplitude is independent from sentiment authority/);
   assert.match(guidance, /Relationship-stage New evidence is sparse/);
 });

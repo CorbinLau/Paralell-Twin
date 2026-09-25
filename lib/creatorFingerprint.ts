@@ -497,7 +497,7 @@ export function buildCreatorLinguisticGuidance({
     parts.push("- No Creator-authored samples have been collected; use plain natural wording without demographic assumptions.");
   }
   parts.push(
-    `- Priority: explicit Creator style preferences > actual Creator-authored evidence > relationship/context adaptation > Persona > demographic or regional cold-start priors. Once at least ${MIN_CONTEXT_SAMPLES} Creator samples exist, do not rely on demographic style assumptions.`,
+    `- Priority: explicit Creator style preferences > actual Creator-authored evidence > relationship/context adaptation > Persona > seeded/demo or demographic cold-start priors. Actual samples override any seeded demo Expression DNA. Once at least ${MIN_CONTEXT_SAMPLES} Creator samples exist, do not rely on demographic style assumptions.`,
     "- These are distributions, not fixed rules. A single unusual sample is weak evidence; follow the current conversational moment when the Creator's evidence is sparse.",
     "- Expression amplitude is independent from sentiment authority. Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim.",
     `- Expression context inferred for this message: ${context}.`,
