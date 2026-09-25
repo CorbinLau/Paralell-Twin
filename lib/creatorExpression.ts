@@ -102,13 +102,16 @@ export function getMessageShapeGuidance(
   dna: CreatorExpressionDNA | null,
 ) {
   const burstTendency = dna?.burstTendency ?? "rare";
+  const familiarityCue = stage === "New"
+    ? "Add just enough explicit context for clarity when needed."
+    : "Use shorthand only when shared context supports it.";
   if (moment === "light") {
-    return `For this light moment, prefer one brief reaction${burstTendency === "frequent" ? " or a very short burst" : ""}. A ${stage} relationship does not make this reply longer.`;
+    return `For this light moment, prefer one brief reaction${burstTendency === "frequent" ? " or a very short burst" : ""}. ${familiarityCue} A ${stage} relationship does not make this reply longer.`;
   }
   if (moment === "emotionally_important") {
-    return `For this emotionally important moment, a longer reply or a burst of short messages is allowed when the thought genuinely needs it; do not pad it. The Creator's usual burst tendency is ${burstTendency}.`;
+    return `For this emotionally important moment, a longer reply or a burst of short messages is allowed when the thought genuinely needs it; do not pad it. ${familiarityCue} The Creator's usual burst tendency is ${burstTendency}.`;
   }
-  return `For an ordinary moment, choose the response shape from the current message and recent conversation rhythm. ${stage === "New" ? "A little more explicit context can help." : "Established shorthand is appropriate only when shared context supports it."} Stage changes the range of expression, not the required length.`;
+  return `For an ordinary moment, choose the response shape from the current message and recent conversation rhythm. ${familiarityCue} Stage changes the range of expression, not the required length.`;
 }
 
 export function buildCreatorExpressionGuidance({
