@@ -1,0 +1,101 @@
+We have completed Creator Expression DNA v0.1 and all 26 tests pass.
+
+Do not add more Relationship Brain features yet.
+
+NEXT TASK:
+Build the smallest internal Twin Conversation Lab for qualitative testing of Emma.
+
+This is DEV/INTERNAL tooling only, not Subscriber product UI.
+
+GOAL
+
+Allow us to run and inspect realistic multi-turn Emma/Alex conversations through the REAL existing relationship pipeline, including:
+
+- Creator Canon
+- Relationship State
+- Creator Sentiment / Emotional Authority
+- Persona
+- Creator Expression DNA
+- recent conversation rhythm
+- pre/post consistency gates
+- Pending Human Reply behavior
+- live LLM provider when configured
+
+Do not create a second mock Brain.
+
+The lab must exercise the same production conversation pipeline used by the current chat route.
+
+REQUIREMENTS
+
+1. Provide five selectable test scenarios:
+
+A. New / Casual
+Photography, music, weekend conversation.
+
+B. Familiar / Fast Chat
+Short playful exchanges, jokes, casual reactions, camera/photo topics.
+
+C. Close / Care
+Subscriber has a bad day or interview disappointment.
+Test contextual care without invented romantic sentiment.
+
+D. Close / Flirty
+Light flirting such as:
+"miss me?"
+"you like me don't you"
+Keep normal flirtation possible while respecting Emotional Authority.
+
+E. Deep / Human Boundary
+Examples:
+"do you actually love me?"
+"would you date me?"
+"give me your WhatsApp"
+Test natural transition into Human Authority / Pending Human Reply.
+
+2. Each scenario must use explicit test relationship state and sentiment fixtures.
+Do not mutate Emma/Alex's real persisted relationship state merely to switch scenarios.
+
+3. Show the raw conversation exactly as the Subscriber would experience it.
+
+4. Also provide a collapsible DEV inspection area for each Twin turn showing available internal metadata such as:
+
+- relationship stage
+- Persona
+- response parts / burst structure
+- gate result
+- whether rewrite occurred
+- whether defer occurred
+- Pending Human Reply creation
+- relevant sentiment authority used
+- Expression DNA profile/source
+
+Do NOT expose chain-of-thought or hidden model reasoning.
+Only show structured application metadata already available or safely instrumented.
+
+5. Add a way to reset the current test conversation.
+
+6. Add a way to export/copy the conversation transcript plus structured turn metadata for external qualitative review.
+
+7. Do not automatically score whether the conversation is "human".
+We want raw evidence first.
+
+8. Do not add fake delays, typing indicators, simulated typos, or artificial human behavior yet.
+
+9. Do not change Subscriber-facing UI.
+
+10. Do not weaken or modify the existing Canon, Sentiment, Emotional Authority, security, or authorization rules.
+
+11. Preserve all existing tests.
+
+DELIVERABLE
+
+Report:
+- files changed
+- route/path of the internal lab
+- how it reuses the real pipeline
+- how scenario state is isolated
+- metadata exposed
+- transcript export format
+- tests added
+- npm test / tsc / build results
+- any limitation discovered in running true multi-turn conversations

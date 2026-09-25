@@ -97,6 +97,8 @@ export function buildRelationshipContext({
   subscriberName,
   relationshipId,
   recentCreatorReplies = [],
+  relationshipMetrics,
+  creatorExpressionDNA,
 }: {
   message: string;
   evaluation: Evaluation;
@@ -108,6 +110,8 @@ export function buildRelationshipContext({
   subscriberName: string;
   relationshipId: string;
   recentCreatorReplies?: string[];
+  relationshipMetrics?: { trust: number; warmth: number; flirtation: number };
+  creatorExpressionDNA?: CreatorExpressionDNA | null;
 }): RelationshipContext {
   // Legacy mock context belongs exclusively to the seeded demo relationship.
   const isDemo = relationshipId === "relationship-emma-alex";
@@ -117,9 +121,14 @@ export function buildRelationshipContext({
     subscriberProfile: isDemo ? subscriberProfile : {
       ...emptySubscriberProfile, name: subscriberName, preferredName: subscriberName,
     },
-    relationshipState: { stage, trust: 55, warmth: 60, flirtation: 35 },
+    relationshipState: {
+      stage,
+      ...(relationshipMetrics ?? { trust: 55, warmth: 60, flirtation: 35 }),
+    },
     creatorSentiment,
-    creatorExpressionDNA: isDemo ? emmaDemoExpressionDNA : null,
+    creatorExpressionDNA: creatorExpressionDNA === undefined
+      ? isDemo ? emmaDemoExpressionDNA : null
+      : creatorExpressionDNA,
     expressionMoment: classifyExpressionMoment(message, evaluation.status),
     recentCreatorReplies: recentCreatorReplies.slice(-4),
     recentContext: isDemo ? recentContext : [],
