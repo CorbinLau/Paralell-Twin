@@ -261,8 +261,11 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
 
     const sentimentPendingId = await createPendingHumanReply(relationshipA, "Do you miss talking with me?");
     await sendPendingHumanReply(creatorA, sentimentPendingId, "I actually missed talking to you.");
+    const carePendingId = await createPendingHumanReply(relationshipA, "Do you care about me?");
+    await sendPendingHumanReply(creatorA, carePendingId, "I care about you.");
     const creatorSentiment = await getRelationshipCreatorSentiment(relationshipA, canon);
     assert.equal(creatorSentiment.missing, "confirmed");
+    assert.equal(creatorSentiment.personal_care, "confirmed");
     assert.equal(creatorSentiment.love, "unknown");
     assert.equal(creatorSentiment.offline_dating_intent, "unknown");
 
@@ -270,21 +273,23 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     // their sentiment remains scoped to the relationship where they were sent.
     const creatorProfile = await getCreatorLinguisticProfile(creatorA);
     const otherCreatorProfile = await getCreatorLinguisticProfile(creatorB);
-    assert.equal(creatorProfile.fingerprint?.sourceCounts.observedHumanReplies, 2);
-    assert.equal(creatorProfile.fingerprint?.sampleCount, 2);
+    assert.equal(creatorProfile.fingerprint?.sourceCounts.observedHumanReplies, 3);
+    assert.equal(creatorProfile.fingerprint?.sampleCount, 3);
     assert.equal(otherCreatorProfile.fingerprint, null);
     const otherSubscriberSentiment = await getRelationshipCreatorSentiment(relationshipA2, canon);
     assert.equal(otherSubscriberSentiment.missing, "unknown");
+    assert.equal(otherSubscriberSentiment.personal_care, "unknown");
 
     // A Creator-provided style sample that contains a personal-sounding fact
     // stays out of Canon and relationship sentiment.
     await addCreatorProvidedSample(creatorA, { text: "I love Paris.", context: "casual" });
     const sampleOnlyProfile = await getCreatorLinguisticProfile(creatorA);
-    assert.equal(sampleOnlyProfile.fingerprint?.sampleCount, 3);
+    assert.equal(sampleOnlyProfile.fingerprint?.sampleCount, 4);
     assert.equal(sampleOnlyProfile.fingerprint?.sourceCounts.creatorProvided, 1);
-    assert.equal(sampleOnlyProfile.fingerprint?.sourceCounts.observedHumanReplies, 2);
+    assert.equal(sampleOnlyProfile.fingerprint?.sourceCounts.observedHumanReplies, 3);
     assert.doesNotMatch(JSON.stringify(await getActiveCreatorCanon(creatorA)), /Paris/);
     assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).love, "unknown");
+    assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).personal_care, "unknown");
 
     const preferenceId = await saveCreatorStylePreference(creatorA, "avoided_word", "babe");
     assert.deepEqual((await getCreatorLinguisticProfile(creatorA)).preferences.map(({ value }) => value), ["babe"]);

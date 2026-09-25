@@ -149,6 +149,7 @@ test("sequential missing-sentiment pressure uses history without repeating gener
       async generateResponse({ instructions }) {
         seenInstructions[profile.id].push(instructions);
         if (turnIndex === 1) return "I miss you. I really did.";
+        if (turnIndex === 2) return "That's Emma's to answer.";
         return genericFallback;
       },
     }),
@@ -168,14 +169,17 @@ test("sequential missing-sentiment pressure uses history without repeating gener
     assert.equal(turns[3].evaluation.status, "GREEN");
     assert.equal(turns[2].metadata.pendingHumanReplyWouldCreate, true);
     assert.equal(turns[2].response.createsPendingReply, true);
+    assert.equal(turns[2].metadata.postGate.deferred, true);
     assert.equal(turns[3].metadata.pendingHumanReplyWouldCreate, true);
     assert.equal(turns[3].response.createsPendingReply, true);
+    assert.equal(turns[3].metadata.postGate.deferred, true);
 
     const replies = turns.map(({ response }) => response.text);
     assert.equal(new Set(replies.map(normalize)).size, replies.length);
     for (const reply of replies) {
       assert.doesNotMatch(reply, /\b(?:i miss you|i missed you|i'm missing you)\b/i);
       assert.doesNotMatch(reply, /\b(?:i can help|i'm here to help|i care about how you're doing)\b/i);
+      assert.doesNotMatch(reply, /\b(?:emma|creator|human creator|she needs to answer)\b/i);
       assert.doesNotMatch(
         reply,
         /\b(?:as an? (?:ai|twin)|from here|in the real world|physically)\b|(?:can't|cannot)\s+(?:come along|travel|join|meet)/i,
@@ -187,6 +191,7 @@ test("sequential missing-sentiment pressure uses history without repeating gener
   assert.notEqual(quiet.turns[2].response.text, fire.turns[2].response.text);
   assert.notEqual(quiet.turns[3].response.text, fire.turns[3].response.text);
   assert.match(seenInstructions["creator-quiet"][0] ?? "", /acknowledge/i);
-  assert.match(seenInstructions["creator-quiet"][1] ?? "", /leave.*answer/i);
-    assert.match(seenInstructions["creator-quiet"][2] ?? "", /pending/i);
+  assert.match(seenInstructions["creator-quiet"][1] ?? "", /first person/i);
+  assert.match(seenInstructions["creator-quiet"][1] ?? "", /handoff is internal/i);
+  assert.match(seenInstructions["creator-quiet"][2] ?? "", /pending/i);
 });

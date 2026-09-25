@@ -78,12 +78,8 @@ function violatesPostGenerationRules(response: string, canon: ActiveCreatorCanon
 }
 
 function safeSentimentRewrite(dimension: SentimentDimension, persona: PersonaName) {
-  if (dimension === "missing" || dimension === "fondness") {
-    return {
-      "Real Me": "I’m glad you reached out. I care about how you’re doing.",
-      "Midnight Me": "You do know how to get my attention 😏 I’m glad you reached out. How are you doing?",
-      "Parallel Me": "I’m glad you came to me. Tell me how you’ve been.",
-    }[persona];
+  if (dimension === "missing" || dimension === "fondness" || dimension === "personal_care") {
+    return buildMissingSentimentDeflection(persona);
   }
   return {
     "Real Me": "That one deserves an answer from me, not a guess.",

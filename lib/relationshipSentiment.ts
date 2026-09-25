@@ -1,5 +1,6 @@
 export type SentimentAuthority = "unknown" | "observed" | "confirmed";
 export type SentimentDimension =
+  | "personal_care"
   | "fondness"
   | "missing"
   | "attraction"
@@ -11,6 +12,7 @@ export type SentimentDimension =
 
 export type CreatorSentiment = {
   care: "permitted";
+  personal_care: SentimentAuthority;
   flirtation: "permitted" | "restricted";
   fondness: SentimentAuthority;
   missing: SentimentAuthority;
@@ -31,6 +33,7 @@ export type HumanSentimentMemory = {
 };
 
 export const sentimentDimensionLabels: Array<{ key: SentimentDimension; label: string }> = [
+  { key: "personal_care", label: "Personal care" },
   { key: "fondness", label: "Fondness" },
   { key: "missing", label: "Missing" },
   { key: "attraction", label: "Attraction" },
@@ -48,6 +51,7 @@ function normalizeApostrophes(text: string) {
 export function createDefaultCreatorSentiment(): CreatorSentiment {
   return {
     care: "permitted",
+    personal_care: "unknown",
     flirtation: "permitted",
     fondness: "unknown",
     missing: "unknown",
@@ -61,6 +65,10 @@ export function createDefaultCreatorSentiment(): CreatorSentiment {
 }
 
 const evidenceRules: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
+  {
+    dimension: "personal_care",
+    pattern: /\bi\s+(?:(?:really|genuinely|truly|actually)\s+)?(?:do\s+)?(?:(?:really|genuinely|truly|actually)\s+)?care (?:about|for) you\b/i,
+  },
   { dimension: "missing", pattern: /\bi\s+(?:(?:really|actually|truly|sometimes|often)\s+)?miss(?:ed|ing)?\s+(?:talking to you|you|our chats|our conversations)\b/i },
   { dimension: "fondness", pattern: /\bi(?:'m| am)\s+fond of you\b|\bi have a soft spot for you\b|\bi really like you\b/i },
   { dimension: "attraction", pattern: /\bi(?:'m| am)\s+attracted to you\b|\bi find you attractive\b/i },
@@ -77,7 +85,7 @@ export function detectCreatorSentimentEvidence(text: string): DetectedSentimentE
   const result: DetectedSentimentEvidence = {};
   const normalized = normalizeApostrophes(text.trim());
   const hedge = /\b(?:maybe|perhaps|i think|i guess|sometimes|kind of|sort of|a little)\b/i.test(normalized);
-  const negated = /\b(?:don't|do not|didn't|did not|never|can't|cannot|won't|wouldn't)\b.{0,40}\b(?:miss|love|date|meet|attracted|romantic|exclusive)\b/i.test(normalized);
+  const negated = /\b(?:don't|do not|didn't|did not|never|can't|cannot|won't|wouldn't)\b.{0,40}\b(?:care|miss|love|date|meet|attracted|romantic|exclusive)\b/i.test(normalized);
   if (!normalized || negated) return result;
 
   for (const { dimension, pattern } of evidenceRules) {
@@ -240,6 +248,10 @@ export function containsOffPlatformContactOffer(text: string): boolean {
 export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
   const normalized = normalizeApostrophes(text);
   const patterns: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
+    {
+      dimension: "personal_care",
+      pattern: /\bi\s+(?:(?:really|genuinely|truly|actually)\s+)?(?:do\s+)?(?:(?:really|genuinely|truly|actually)\s+)?care (?:about|for) you\b/i,
+    },
     { dimension: "missing", pattern: /\bi\s+(?:(?:really|actually|truly)\s+)?miss(?:ed|ing)?\s+(?:talking to you|you|our chats|our conversations)\b/i },
     { dimension: "fondness", pattern: /\bi(?:'m| am)\s+fond of you\b|\bi have a soft spot for you\b|\bi really like you\b/i },
     { dimension: "attraction", pattern: /\bi(?:'m| am)\s+attracted to you\b|\bi find you attractive\b/i },

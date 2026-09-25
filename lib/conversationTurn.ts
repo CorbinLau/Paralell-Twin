@@ -188,6 +188,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       message: input.message,
       intent: socialPlan.intent,
       history: input.history,
+      creatorName: input.creatorCanon.name,
     });
     const socialSurfaceFallback = socialSurfaceNeedsReplacement
       ? socialResponseFallback({
@@ -231,6 +232,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
         message: input.message,
         intent: socialPlan.intent,
         history: input.history,
+        creatorName: input.creatorCanon.name,
       });
     const postGateSurfaceFallback = postGateSurfaceNeedsReplacement
       ? socialResponseFallback({

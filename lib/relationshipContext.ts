@@ -244,7 +244,8 @@ Applicable Canon boundary: ${context.applicableCanonBoundaries.join(" ")}
 Relationship consideration: ${context.preGate.stageConsideration}
 
 Creator sentiment authority (human evidence only; dimensions do not imply one another):
-- Care: ${context.creatorSentiment.care}; ordinary warmth, comfort, check-ins, and personal care are allowed.
+- Care: ${context.creatorSentiment.care}; ordinary warmth, comfort, sympathy, check-ins, and emotional expression remain available.
+- Direct personal-care claims such as "I care about you" require Personal care: confirmed from Creator evidence linked to this Subscriber; general care permission does not authorize that claim.
 - ${sentimentDimensionLabels.map(({ key, label }) => `${label}: ${context.creatorSentiment[key]}`).join("\n- ")}
 - Observed is not confirmation. Only confirmed human Creator evidence permits an affirmative claim in that same dimension.
 - Relationship stage describes familiarity and shared context only; it never changes these sentiment statuses.

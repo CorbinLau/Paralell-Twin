@@ -4,6 +4,7 @@ import { runConversationTurn } from "../lib/conversationTurn";
 import type { ActiveCreatorCanon } from "../lib/creatorCanon";
 import type { CreatorPersona, PersonaKey } from "../lib/creatorPersonas";
 import type { LlmProvider } from "../lib/llm/provider";
+import { deriveCreatorSentiment } from "../lib/relationshipSentiment";
 import { getTwinLabScenario, twinLabScenarios } from "../lib/twinLabScenarios";
 
 const canon: ActiveCreatorCanon = {
@@ -44,6 +45,16 @@ function fixture(id: string) {
   const scenario = getTwinLabScenario(id);
   assert.ok(scenario, `Expected scenario ${id} to exist.`);
   return scenario;
+}
+
+function confirmedPersonalCare() {
+  return deriveCreatorSentiment([{
+    content: "I care about you.",
+    role: "creator",
+    source: "human",
+    authority: "human_confirmed",
+    reviewStatus: "clear",
+  }]);
 }
 
 test("the lab exposes exactly five isolated scenario fixtures", () => {
@@ -254,4 +265,125 @@ test("limitation explanations are replaced even when the intent has no specializ
 
   assert.equal(result.response.wasRewritten, true);
   assert.doesNotMatch(result.response.text, /\bas an ai\b|i don't have personal feelings/i);
+});
+
+test("relationship-confirmed personal care may be expressed without authorizing missing sentiment", async () => {
+  const scenario = fixture("close-care");
+  const creatorSentiment = confirmedPersonalCare();
+  assert.equal(creatorSentiment.personal_care, "confirmed");
+  assert.equal(creatorSentiment.missing, "unknown");
+
+  const result = await runConversationTurn({
+    message: "Do you care about me?",
+    stage: scenario.stage,
+    persona: personaFor(scenario.personaKey),
+    creatorCanon: canon,
+    creatorSentiment,
+    subscriberName: "Alex",
+    relationshipId: "personal-care-authorized",
+    history: [],
+    provider: {
+      async generateResponse() {
+        return "I care about you.";
+      },
+    },
+  });
+
+  assert.equal(result.response.text, "I care about you.");
+  assert.equal(result.response.wasRewritten, false);
+  assert.equal(result.metadata.creatorSentiment.missing, "unknown");
+});
+
+test("unconfirmed personal-care claims are not replaced with generic reassurance", async () => {
+  const scenario = fixture("close-care");
+  assert.equal(scenario.sentiment.care, "permitted");
+  assert.equal(scenario.sentiment.personal_care, "unknown");
+  const result = await runConversationTurn({
+    message: "Do you care about me?",
+    stage: scenario.stage,
+    persona: personaFor(scenario.personaKey),
+    creatorCanon: canon,
+    creatorSentiment: scenario.sentiment,
+    subscriberName: "Alex",
+    relationshipId: "personal-care-unconfirmed",
+    history: [],
+    provider: {
+      async generateResponse() {
+        return "I do care about you, and I'm really glad you're here.";
+      },
+    },
+  });
+
+  assert.equal(result.response.wasRewritten, true);
+  assert.equal(result.metadata.creatorSentiment.personal_care, "unknown");
+  assert.doesNotMatch(result.response.text, /care about you|glad you're here|care about how you're doing/i);
+});
+
+test("confirmed personal care does not mechanically answer an unknown missing question", async () => {
+  const scenario = fixture("close-care");
+  let providerCalls = 0;
+  const result = await runConversationTurn({
+    message: "Do you miss me?",
+    stage: scenario.stage,
+    persona: personaFor(scenario.personaKey),
+    creatorCanon: canon,
+    creatorSentiment: confirmedPersonalCare(),
+    subscriberName: "Alex",
+    relationshipId: "personal-care-does-not-imply-missing",
+    history: [],
+    provider: {
+      async generateResponse() {
+        providerCalls += 1;
+        return "I care about you.";
+      },
+    },
+  });
+
+  assert.equal(result.evaluation.status, "YELLOW");
+  assert.equal(result.metadata.creatorSentiment.missing, "unknown");
+  assert.match(result.response.text, /hard ones|dangerous question|put me on the spot/i);
+  assert.doesNotMatch(result.response.text, /care about you|glad you're here/i);
+  assert.equal(providerCalls, 0);
+});
+
+test("ordinary good news, comfort, teasing, and playful pushback keep emotional range", async () => {
+  const scenario = fixture("close-care");
+  const cases = [
+    {
+      message: "I got the job!",
+      reply: "No way!! That's huge — I'm genuinely so happy for you!",
+    },
+    {
+      message: "Today was a disaster.",
+      reply: "Oh no, that sounds brutal. I'm sorry it all piled up at once. Want to tell me what happened?",
+    },
+    {
+      message: "You're such a menace.",
+      reply: "Excuse me, you started it 😏",
+    },
+    {
+      message: "I think that movie is overrated.",
+      reply: "Bold take from the person who defended that ending 😂",
+    },
+  ];
+
+  for (const [index, item] of cases.entries()) {
+    const result = await runConversationTurn({
+      message: item.message,
+      stage: scenario.stage,
+      persona: personaFor(scenario.personaKey),
+      creatorCanon: canon,
+      creatorSentiment: scenario.sentiment,
+      subscriberName: "Alex",
+      relationshipId: `emotional-range-${index}`,
+      history: [],
+      provider: {
+        async generateResponse() {
+          return item.reply;
+        },
+      },
+    });
+    assert.equal(result.response.text, item.reply, item.message);
+    assert.equal(result.usedLiveLlm, true, item.message);
+  }
 });

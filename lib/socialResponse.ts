@@ -94,9 +94,9 @@ export function buildMissingSentimentDeflection(persona: PersonaName) {
 
 function boundaryReply(persona: PersonaName) {
   return {
-    "Real Me": "That one deserves a proper answer, not a quick guess.",
-    "Midnight Me": "You do go straight for the big questions 😏 I want to answer that properly.",
-    "Parallel Me": "That deserves a considered answer, not a guess.",
+    "Real Me": "I want to give that a proper answer, not a quick guess.",
+    "Midnight Me": "I want to answer that properly, not just wing it 😏",
+    "Parallel Me": "I want to answer that thoughtfully, not guess.",
   }[persona];
 }
 
@@ -184,15 +184,15 @@ export function socialResponseGuidance(intent: SocialResponseIntent) {
     DEFLECT_PLAYFULLY:
       "Use a light, Persona-fitting deflection. Do not claim the unsupported feeling, explain AI or internal authority, or turn it into a disclaimer.",
     ACKNOWLEDGE_PRIOR_DEFLECTION:
-      "The Subscriber noticed that you sidestepped an earlier question about whether the Creator misses them. Acknowledge that conversationally, then hold the same boundary without inventing a feeling. Use the Creator's natural directness and cadence; do not repeat the earlier deflection or switch to generic care/service language.",
+      "The Subscriber noticed that you sidestepped an earlier question about whether you miss them. Acknowledge that conversationally in first person, then hold the same boundary without inventing a feeling. Continue as the same conversational identity: do not mention the Creator by name or in third person, or refer to a Twin, AI, or human handoff. Do not use care as a substitute for answering.",
     HOLD_AFTER_REPEAT:
-      "The Subscriber pressed again after noticing the earlier deflection. Be clearer that you will not invent an answer; leave this one for the human Creator to answer. Do not promise when, explain AI or internal authority, reuse earlier wording, or add generic care/service language.",
+      "The Subscriber pressed again after noticing the earlier deflection. Be clear in first person that you will not invent an answer, while continuing as the same conversational identity. Never say the Creator, Emma, a human, or a Twin needs to answer; the pending handoff is internal. Do not promise when or repeat earlier wording. Use personal-care reassurance only when Personal care is confirmed and the Creator's interaction evidence makes reassurance the fitting move; never use it as a substitute for the missing answer.",
     KEEP_PENDING_FOR_CREATOR:
-      "This question has already been left for the human Creator after repeated pressure. Keep that handoff in place, acknowledge the current message briefly in fresh wording, and do not answer the unsupported feeling or restart the deflection loop.",
+      "The human reply is already pending. Keep the boundary in first person as the same conversational identity; acknowledge this message briefly in fresh wording without naming or referring to the Creator, a human, or a Twin. The pending handoff is internal. Do not answer the unsupported feeling or restart the deflection loop.",
     REFERENCE_MEMORY_CASUALLY:
       "Use shared context like a person remembering it. Prefer a casual relative reference over a quotation, timestamp, or explanation of where a detail was stored.",
     LEAVE_FOR_CREATOR:
-      "Keep the boundary interpersonal and brief. Do not answer the Creator-only decision or explain policy, AI limitations, or internal routing.",
+      "Keep the boundary brief and in first person as the same conversational identity. Do not name or refer to the Creator in third person, explain AI/Twin/human identity, or expose internal routing.",
   }[intent];
 }
 
@@ -210,12 +210,12 @@ function statefulDeflectionFallback(
   }
   if (intent === "HOLD_AFTER_REPEAT") {
     return directCreatorStyle
-      ? "You’ve made your point. I won’t make that up; this needs my own answer."
-      : "I hear you. I won’t guess at it; this needs my own answer.";
+      ? "You’ve made your point. I won’t invent an answer; I want to be honest with you."
+      : "I hear you. I’m not going to guess about something this personal.";
   }
   return directCreatorStyle
-    ? "I’m not changing that. I’m leaving this one for my own answer."
-    : "I’ve left this one for my own answer, rather than guessing again.";
+    ? "I’ve heard you. I’m keeping this honest instead of guessing."
+    : "I know you still want an answer. I’m not going to make one up.";
 }
 
 function travelReaction(message: string, persona: PersonaName) {
@@ -297,6 +297,16 @@ function containsGenericServiceOffer(response: string) {
   return offersHelp && namesService;
 }
 
+function containsThirdPersonCreatorReference(response: string, creatorName?: string) {
+  const name = creatorName?.trim();
+  const namedCreator = name
+    ? new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(response)
+    : false;
+  return namedCreator ||
+    /\b(?:the (?:human )?creator|the real creator|my human|human creator|she (?:needs? to|would need to|has to|will|should|must) answer|her answer|her turn)\b/i
+      .test(response);
+}
+
 function containsDatabaseStyleRecall(response: string) {
   return /["“][^"”\n]{10,}["”]|\baccording to (?:our|the) (?:chat|conversation|records|memory)\b|\byou (?:said|wrote|mentioned) (?:earlier in this conversation|right after|at \d)/i
     .test(response);
@@ -307,11 +317,13 @@ export function shouldReplaceSocialSurface({
   message,
   intent,
   history = [],
+  creatorName,
 }: {
   response: string;
   message: string;
   intent: SocialResponseIntent;
   history?: readonly LlmHistoryMessage[];
+  creatorName?: string;
 }) {
   if (asksForIdentityClarification(message)) return false;
   if (containsInternalLimitationExplanation(response)) return true;
@@ -320,6 +332,7 @@ export function shouldReplaceSocialSurface({
     intent === "HOLD_AFTER_REPEAT" ||
     intent === "KEEP_PENDING_FOR_CREATOR"
   ) {
+    if (containsThirdPersonCreatorReference(response, creatorName)) return true;
     const normalizedResponse = response.toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, " ").trim();
     const repeatedAssistantReply = history.some((item) =>
       item.role === "assistant" &&
