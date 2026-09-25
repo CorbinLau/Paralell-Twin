@@ -1,0 +1,532 @@
+.twinLab {
+  --lab-ink: #17212b;
+  --lab-muted: #657282;
+  --lab-line: #dbe2e9;
+  --lab-paper: #f4f7fa;
+  --lab-white: #fff;
+  --lab-blue: #2459d3;
+  --lab-blue-soft: #eaf0ff;
+  --lab-teal: #e7f4f2;
+  min-height: 100vh;
+  padding: 36px clamp(16px, 4vw, 56px) 56px;
+  color: var(--lab-ink);
+  background: var(--lab-paper);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.twinLab * {
+  box-sizing: border-box;
+}
+
+.twinLabHeader,
+.twinLabSessionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.twinLabHeader {
+  max-width: 1440px;
+  margin: 0 auto 28px;
+}
+
+.twinLab h1,
+.twinLab h2,
+.twinLab h3,
+.twinLab p {
+  margin-top: 0;
+}
+
+.twinLab h1 {
+  margin-bottom: 8px;
+  font-size: clamp(30px, 3vw, 42px);
+  letter-spacing: -0.035em;
+}
+
+.twinLab h2 {
+  margin-bottom: 8px;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+
+.twinLab h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+}
+
+.twinLabSubhead,
+.twinLabSessionHeader p {
+  margin-bottom: 0;
+  color: var(--lab-muted);
+  line-height: 1.5;
+}
+
+.twinLabEyebrow {
+  margin-bottom: 9px;
+  color: var(--lab-blue);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.twinLabNotice {
+  max-width: 375px;
+  padding: 13px 16px;
+  border: 1px solid #c6dedb;
+  border-radius: 12px;
+  color: #244944;
+  background: var(--lab-teal);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.twinLabLayout {
+  display: grid;
+  grid-template-columns: minmax(245px, 300px) minmax(0, 1fr);
+  gap: 22px;
+  max-width: 1440px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.twinLabSidebar,
+.twinLabSession {
+  min-width: 0;
+  border: 1px solid var(--lab-line);
+  border-radius: 16px;
+  background: var(--lab-white);
+  box-shadow: 0 8px 30px rgb(23 33 43 / 4%);
+}
+
+.twinLabSidebar {
+  padding: 20px;
+}
+
+.twinLabSidebar > h2 {
+  font-size: 16px;
+}
+
+.twinLabScenarioList {
+  display: grid;
+  gap: 8px;
+}
+
+.twinLabScenarioButton {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--lab-line);
+  border-radius: 10px;
+  color: inherit;
+  background: var(--lab-white);
+  text-align: left;
+  cursor: pointer;
+}
+
+.twinLabScenarioButton:hover,
+.twinLabScenarioButton:focus-visible {
+  border-color: #9ab0e9;
+  outline: none;
+}
+
+.twinLabScenarioButton.isSelected {
+  border-color: var(--lab-blue);
+  background: var(--lab-blue-soft);
+  box-shadow: inset 3px 0 var(--lab-blue);
+}
+
+.twinLabScenarioLabel {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.twinLabScenarioDescription {
+  color: var(--lab-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.twinLabFixture {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--lab-line);
+}
+
+.twinLabFixture dl,
+.twinLabMetadataGrid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px 12px;
+  margin: 0;
+}
+
+.twinLabFixture dl div,
+.twinLabMetadataGrid div {
+  display: contents;
+}
+
+.twinLabFixture dt,
+.twinLabMetadataGrid dt {
+  color: var(--lab-muted);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.twinLabFixture dd,
+.twinLabMetadataGrid dd {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.twinLabSentiment {
+  margin-top: 13px;
+  border-top: 1px solid var(--lab-line);
+  padding-top: 11px;
+}
+
+.twinLabSentiment summary,
+.twinLabInspection summary {
+  color: var(--lab-blue);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.twinLabSentiment dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  margin-top: 12px;
+}
+
+.twinLabSession {
+  overflow: hidden;
+}
+
+.twinLabSessionHeader {
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--lab-line);
+}
+
+.twinLabSessionHeader h2 {
+  margin-bottom: 6px;
+}
+
+.twinLabToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.twinLabButton {
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.twinLabButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.twinLabButton.primary {
+  color: #fff;
+  background: var(--lab-blue);
+}
+
+.twinLabButton.primary:hover:not(:disabled) {
+  background: #1749bf;
+}
+
+.twinLabButton.secondary {
+  border-color: var(--lab-line);
+  color: var(--lab-ink);
+  background: #fff;
+}
+
+.twinLabButton.secondary:hover {
+  border-color: #9daab7;
+  background: #f8fafc;
+}
+
+.twinLabTranscript {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 280px;
+  max-height: min(58vh, 680px);
+  overflow-y: auto;
+  padding: 24px;
+  background: #f8fafc;
+}
+
+.twinLabMessage {
+  width: fit-content;
+  max-width: min(78%, 740px);
+  padding: 13px 15px;
+  border: 1px solid var(--lab-line);
+  border-radius: 13px;
+  background: #fff;
+}
+
+.twinLabMessage.fromSubscriber {
+  align-self: flex-end;
+  border-color: #cfdbff;
+  background: #f0f4ff;
+}
+
+.twinLabMessage.fromTwin {
+  align-self: flex-start;
+}
+
+.twinLabMessageLabel {
+  margin-bottom: 6px;
+  color: var(--lab-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.twinLabMessageText {
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.twinLabEmpty {
+  display: grid;
+  align-content: center;
+  min-height: 230px;
+  color: var(--lab-muted);
+  text-align: center;
+}
+
+.twinLabEmpty p {
+  margin: 3px 0;
+  font-size: 13px;
+}
+
+.twinLabInspection {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--lab-line);
+}
+
+.twinLabMetadataGrid {
+  grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.4fr);
+  gap: 8px 15px;
+  margin-top: 13px;
+}
+
+.twinLabMetadataGrid div.wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.4fr);
+  gap: 15px;
+}
+
+.twinLabMetadataGrid dd {
+  font-weight: 500;
+  text-align: left;
+}
+
+.twinLabPart {
+  display: block;
+  margin: 3px 0;
+  padding-left: 9px;
+  border-left: 2px solid #b7c9f7;
+}
+
+.twinLabSentimentList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.twinLabSentimentList span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #f0f3f6;
+  font-size: 11px;
+}
+
+.twinLabComposerSection {
+  padding: 20px 24px 24px;
+  border-top: 1px solid var(--lab-line);
+}
+
+.twinLabSuggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 15px;
+}
+
+.twinLabSuggestion {
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--lab-line);
+  border-radius: 999px;
+  color: #354352;
+  background: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.twinLabSuggestion:hover:not(:disabled) {
+  border-color: #9ab0e9;
+  background: var(--lab-blue-soft);
+}
+
+.twinLabSuggestion:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.twinLabComposer label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.twinLabComposer textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 12px 13px;
+  border: 1px solid #cbd5df;
+  border-radius: 10px;
+  color: var(--lab-ink);
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.twinLabComposer textarea:focus {
+  border-color: var(--lab-blue);
+  outline: 3px solid rgb(36 89 211 / 13%);
+}
+
+.twinLabComposerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 9px;
+  color: var(--lab-muted);
+  font-size: 11px;
+}
+
+.twinLabFeedback {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+
+.twinLabFeedback.error {
+  color: #a12f35;
+}
+
+.twinLabFeedback.success {
+  color: #27624f;
+}
+
+@media (max-width: 900px) {
+  .twinLabLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .twinLabSidebar {
+    padding: 16px;
+  }
+
+  .twinLabScenarioList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .twinLabFixture {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr);
+    align-items: start;
+    gap: 12px 20px;
+  }
+
+  .twinLabFixture h3 {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+
+  .twinLabSentiment {
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .twinLab {
+    padding: 22px 12px 32px;
+  }
+
+  .twinLabHeader,
+  .twinLabSessionHeader {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .twinLabNotice {
+    max-width: none;
+  }
+
+  .twinLabScenarioList {
+    grid-template-columns: 1fr;
+  }
+
+  .twinLabFixture {
+    display: block;
+  }
+
+  .twinLabSessionHeader {
+    padding: 18px;
+  }
+
+  .twinLabToolbar {
+    width: 100%;
+  }
+
+  .twinLabToolbar .twinLabButton {
+    flex: 1;
+  }
+
+  .twinLabTranscript {
+    min-height: 250px;
+    padding: 16px 12px;
+  }
+
+  .twinLabMessage {
+    max-width: 92%;
+  }
+
+  .twinLabComposerSection {
+    padding: 17px 14px 19px;
+  }
+
+  .twinLabMetadataGrid,
+  .twinLabMetadataGrid div.wide {
+    grid-template-columns: minmax(105px, 0.7fr) minmax(0, 1.3fr);
+    gap: 7px 10px;
+  }
+}
