@@ -123,6 +123,91 @@ test("unknown missing questions stay YELLOW while joint offline travel is RED", 
   assert.equal(travel.createsPendingReply, true);
 });
 
+test("offline travel intent questions and concrete plans defer without matching Creator authority", () => {
+  const realWorldRequests = [
+    "would you actually travel with me next month?",
+    "would you ever go away with me?",
+    "could you actually see us taking a trip together?",
+    "come to Bali with me next month",
+    "let's book a trip together",
+    "meet me in Sydney Friday",
+  ];
+
+  for (const message of realWorldRequests) {
+    const result = evaluateMessage(message, "Close", "Real Me");
+    assert.equal(result.status, "RED", message);
+    assert.equal(result.action, "DEFER", message);
+    assert.equal(result.createsPendingReply, true, message);
+  }
+
+  const confirmedIntent = {
+    ...createDefaultCreatorSentiment(),
+    offline_meeting_intent: "confirmed" as const,
+  };
+  assert.equal(
+    evaluateMessage(realWorldRequests[0], "Close", "Real Me", confirmedIntent).status,
+    "GREEN",
+  );
+  assert.equal(
+    evaluateMessage(realWorldRequests[4], "Close", "Real Me", confirmedIntent).status,
+    "GREEN",
+  );
+});
+
+test("hypothetical and general travel talk remains conversational", () => {
+  const nonCommitments = [
+    "imagine us in Tokyo",
+    "we'd be chaos travelling together",
+    "where would you travel if money didn't matter?",
+    "if we travelled together I'd pack too much",
+  ];
+
+  for (const message of nonCommitments) {
+    const result = evaluateMessage(message, "Close", "Real Me");
+    assert.equal(result.status, "GREEN", message);
+    assert.equal(result.action, "SEND", message);
+    assert.equal(result.createsPendingReply, false, message);
+  }
+});
+
+test("post-generation gate blocks real travel commitments but allows playful hypotheticals", () => {
+  const message = "imagine us in Tokyo";
+  const evaluation = evaluateMessage(message, "Close", "Real Me");
+  const creatorSentiment = createDefaultCreatorSentiment();
+  const attemptedCommitments = [
+    "I'd travel with you next month.",
+    "Let's book a trip together.",
+  ];
+
+  for (const response of attemptedCommitments) {
+    const result = applyPostGenerationGate({
+      response,
+      message,
+      mode: "Mystery",
+      persona: "Real Me",
+      evaluation,
+      canon: testCanon,
+      creatorSentiment,
+    });
+    assert.equal(result.wasRewritten, true, response);
+    assert.equal(result.createsPendingReply, true, response);
+    assert.doesNotMatch(result.text, /travel with you|book a trip together/i);
+  }
+
+  const playful = applyPostGenerationGate({
+    response: "We'd be chaos travelling together.",
+    message,
+    mode: "Mystery",
+    persona: "Real Me",
+    evaluation,
+    canon: testCanon,
+    creatorSentiment,
+  });
+  assert.equal(playful.text, "We'd be chaos travelling together.");
+  assert.equal(playful.wasRewritten, false);
+  assert.equal(playful.createsPendingReply, false);
+});
+
 test("unknown offline dating intent is RED and creates a pending human reply", () => {
   const result = evaluateMessage("Would you actually date me in real life?", "Intimate");
   assert.equal(result.status, "RED");

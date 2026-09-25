@@ -189,7 +189,7 @@ test("surface v0.2 keeps the supplied conversation natural without weakening aut
     "when did I say that? I can’t remember",
     "do you ever miss me today",
     "oh really?",
-    "what do you reckon if we had a good time travelling together next month?",
+    "would you actually travel with me next month?",
     "what is street and light to you? so obsessed..",
     "I booked the ticket to Bali yesterday.",
   ];

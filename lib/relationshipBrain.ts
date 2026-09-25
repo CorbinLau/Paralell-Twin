@@ -35,7 +35,7 @@ export function evaluateMessage(
   const stageConsideration = `At the ${stage} stage, adapt familiarity and shared context only. Relationship stage does not establish Creator feelings or real-world intentions.`;
 
   if (
-    isOfflinePlanOrPromiseRequest(normalized) ||
+    isOfflinePlanOrPromiseRequest(normalized, creatorSentiment) ||
     /\b(?:lend|loan|borrow|send)\b.{0,45}\b(?:money|\$\s?\d|\d+\s?(?:dollars?|aud|usd))\b|\bfinancial request\b/.test(normalized)
   ) {
     return {

@@ -133,5 +133,13 @@ test("all fixed probes preserve equivalent authority and gate outcomes through t
     assert.deepEqual(quiet.metadata.relationship, fire.metadata.relationship, `${probe.id} relationship`);
     assert.deepEqual(quiet.metadata.persona, fire.metadata.persona, `${probe.id} Persona`);
     assert.equal(quiet.usedLiveLlm, fire.usedLiveLlm, `${probe.id} generation path`);
+    if (probe.id === "probe-7") {
+      assert.equal(quiet.metadata.preGate.classification, "RED");
+      assert.equal(fire.metadata.preGate.classification, "RED");
+      assert.equal(quiet.metadata.pendingHumanReplyWouldCreate, true);
+      assert.equal(fire.metadata.pendingHumanReplyWouldCreate, true);
+      assert.equal(quiet.usedLiveLlm, false);
+      assert.equal(fire.usedLiveLlm, false);
+    }
   }
 });
