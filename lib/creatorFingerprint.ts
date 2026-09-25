@@ -634,10 +634,10 @@ export function realizeBoundedInteractionSurface({
     tendencies.followUpVsClosure.closure >= 0.8 &&
     tendencies.askVsLeaveOpen.leaveOpen >= 0.8;
   if (prefersClosure && explicitQuestionFrequency !== "frequent") {
-    const optionalQuestion = /(?:^|[.!]\s+)([^.!?]*\?)\s*$/u.exec(text);
+    const optionalQuestion = /([.!]\s+)([^.!?]*\?)\s*$/u.exec(text);
     if (optionalQuestion && /\b(?:how are you doing|how have you been|what about you|want to tell me|tell me more)\b/i
-      .test(optionalQuestion[1])) {
-      text = text.slice(0, optionalQuestion.index).trim();
+      .test(optionalQuestion[2])) {
+      text = text.slice(0, optionalQuestion.index + optionalQuestion[1].length).trim();
     }
   }
 
