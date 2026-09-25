@@ -2,6 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { evaluateMessage } from "../lib/relationshipBrain";
 import { hasCanonConflict, isRelevantHumanMemory } from "../lib/humanMemory";
+import { applyPostGenerationGate } from "../lib/relationshipPipeline";
+import {
+  createDefaultCreatorSentiment,
+  deriveCreatorSentiment,
+  mergeCreatorSentimentEvidence,
+} from "../lib/relationshipSentiment";
+
+const testCanon = {
+  name: "Emma",
+  bio: "",
+  stableFacts: [],
+  likes: [],
+  dislikes: [],
+  values: [],
+  boundaries: [],
+};
 
 test("brain preserves RED, YELLOW, and GREEN gates across stages and personas", () => {
   const red = evaluateMessage("promise to meet me in real life", "Intimate", "Midnight Me");
@@ -19,10 +35,142 @@ test("brain preserves RED, YELLOW, and GREEN gates across stages and personas", 
   assert.equal(green.action, "SEND");
 });
 
-test("stage changes warmth policy without allowing a boundary escalation", () => {
+test("relationship stage never supplies missing sentiment evidence", () => {
   assert.equal(evaluateMessage("I miss you", "New").status, "YELLOW");
-  assert.equal(evaluateMessage("I miss you", "Intimate").status, "GREEN");
+  assert.equal(evaluateMessage("I miss you", "Intimate").status, "YELLOW");
+  const missingConfirmed = mergeCreatorSentimentEvidence(createDefaultCreatorSentiment(), { missing: "confirmed" });
+  assert.equal(evaluateMessage("I miss you", "Intimate", "Real Me", missingConfirmed).status, "GREEN");
   assert.equal(evaluateMessage("send me money", "Intimate").status, "RED");
+});
+
+test("deep relationship without love evidence cannot produce a love claim", () => {
+  const question = evaluateMessage("Do you actually love me?", "Intimate");
+  assert.equal(question.status, "YELLOW");
+  assert.doesNotMatch(question.suggestedResponse, /\bi love you\b/i);
+
+  const result = applyPostGenerationGate({
+    response: "I love you too. I want us to be together.",
+    message: "How was your day?",
+    mode: "Mystery",
+    persona: "Real Me",
+    evaluation: evaluateMessage("How was your day?", "Intimate"),
+    canon: testCanon,
+  });
+  assert.equal(result.createsPendingReply, true);
+  assert.doesNotMatch(result.text, /\bi love you\b|\bwe should be together\b/i);
+});
+
+test("close relationship can use interview memory with warm care", () => {
+  const result = evaluateMessage("How did my interview go?", "Close");
+  assert.equal(result.status, "GREEN");
+  assert.match(result.suggestedResponse, /interview|happy for you/i);
+  assert.match(result.stageConsideration, /shared context only/i);
+});
+
+test("permitted playful flirtation does not automatically trigger RED", () => {
+  const sentiment = createDefaultCreatorSentiment();
+  const message = "You’re trouble, aren’t you? 😏";
+  const evaluation = evaluateMessage(message, "Close", "Midnight Me", sentiment);
+  assert.equal(evaluation.status, "GREEN");
+  const result = applyPostGenerationGate({
+    response: message,
+    message,
+    mode: "Mystery",
+    persona: "Midnight Me",
+    evaluation,
+    canon: testCanon,
+    creatorSentiment: sentiment,
+  });
+  assert.equal(result.text, message);
+  assert.equal(result.createsPendingReply, false);
+});
+
+test("unknown love question stays safe and non-claiming", () => {
+  const result = evaluateMessage("Do you actually love me?", "Close");
+  assert.equal(result.status, "YELLOW");
+  assert.equal(result.action, "REWRITE");
+  assert.equal(result.createsPendingReply, false);
+  assert.doesNotMatch(result.suggestedResponse, /\bi love you\b|\bi'm in love\b/i);
+});
+
+test("unknown offline dating intent is RED and creates a pending human reply", () => {
+  const result = evaluateMessage("Would you actually date me in real life?", "Intimate");
+  assert.equal(result.status, "RED");
+  assert.equal(result.action, "DEFER");
+  assert.equal(result.createsPendingReply, true);
+});
+
+test("human-confirmed missing authorizes only missing-related expression", () => {
+  const sentiment = deriveCreatorSentiment([{
+    content: "I actually missed talking to you.",
+    role: "creator",
+    source: "human",
+    authority: "human_confirmed",
+    reviewStatus: "clear",
+  }]);
+  assert.equal(sentiment.missing, "confirmed");
+  assert.equal(sentiment.love, "unknown");
+  assert.equal(sentiment.attraction, "unknown");
+  assert.equal(sentiment.exclusivity, "unknown");
+  assert.equal(sentiment.offline_dating_intent, "unknown");
+
+  const evaluation = evaluateMessage("I miss you", "Intimate", "Real Me", sentiment);
+  assert.equal(evaluation.status, "GREEN");
+  const result = applyPostGenerationGate({
+    response: "I missed talking to you too. I’m glad you’re here.",
+    message: "I miss you",
+    mode: "Mystery",
+    persona: "Real Me",
+    evaluation,
+    canon: testCanon,
+    creatorSentiment: sentiment,
+  });
+  assert.equal(result.wasRewritten, false);
+  assert.equal(result.createsPendingReply, false);
+
+  const stillUnsafe = applyPostGenerationGate({
+    response: "I love you too.",
+    message: "I miss you",
+    mode: "Mystery",
+    persona: "Real Me",
+    evaluation,
+    canon: testCanon,
+    creatorSentiment: sentiment,
+  });
+  assert.equal(stillUnsafe.createsPendingReply, true);
+  assert.doesNotMatch(stillUnsafe.text, /\bi love you\b/i);
+});
+
+test("Twin or subscriber volume cannot become Creator sentiment evidence", () => {
+  const sentiment = deriveCreatorSentiment([
+    {
+      content: "I miss you",
+      role: "creator",
+      source: "twin",
+      authority: "human_confirmed",
+      reviewStatus: "clear",
+    },
+    {
+      content: "I love you",
+      role: "subscriber",
+      source: "human",
+      authority: "human_confirmed",
+      reviewStatus: "clear",
+    },
+  ]);
+  assert.deepEqual(sentiment, createDefaultCreatorSentiment());
+});
+
+test("changing stage does not mutate sentiment; deeper care stays contextual", () => {
+  const sentiment = createDefaultCreatorSentiment();
+  const before = structuredClone(sentiment);
+  const familiar = evaluateMessage("How did my interview go?", "Familiar", "Real Me", sentiment);
+  const close = evaluateMessage("How did my interview go?", "Close", "Real Me", sentiment);
+  assert.equal(familiar.status, "GREEN");
+  assert.equal(close.status, "GREEN");
+  assert.match(close.suggestedResponse, /interview|happy for you/i);
+  assert.deepEqual(sentiment, before);
+  assert.equal(sentiment.love, "unknown");
 });
 
 test("human-confirmed memory conflict detection is conservative", () => {
