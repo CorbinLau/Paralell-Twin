@@ -113,6 +113,75 @@ export type ReservedIntent = {
   isDirectQuestion: boolean;
 };
 
+export type OfflineIntentRequestClassification = {
+  kind: "real_world_intent_question" | "real_world_proposal";
+  dimension: "offline_meeting_intent" | "offline_dating_intent";
+};
+
+const offlineTravelActivity = /\b(?:travel(?:l?ing)?|take(?: a)? trip|trip|go away|holiday|vacation)\b/i;
+const offlineMeetingActivity = /\b(?:meet|see each other|come to|come with|visit|join)\b/i;
+const pairedOfflineIntent = /\b(?:with me|with you|with us|together|each other|meet me|meet you|see us)\b/i;
+
+function hasExplicitHypotheticalFrame(text: string) {
+  return /\b(?:imagine|imagining|pretend|fantasy|fantasize|picture us|what if we)\b/i.test(text) ||
+    /\bif\s+(?:we|us)\b.{0,80}\b(?:travel(?:l?ing)?|trip|go away|meet|date|visit)\b/i.test(text) ||
+    /\bwe(?:'d| would)\s+be\b.{0,45}\b(?:travel(?:l?ing)?|trip|go away)\b/i.test(text);
+}
+
+function hasPairedOfflineActivity(text: string) {
+  const hasTravelPair =
+    (offlineTravelActivity.test(text) && pairedOfflineIntent.test(text));
+  const hasMeetingPair =
+    (offlineMeetingActivity.test(text) && pairedOfflineIntent.test(text)) ||
+    /\b(?:meet|see)\s+(?:me|you|us)\b/i.test(text);
+  const hasDatingPair =
+    /\b(?:date|go on a date|go out together)\b/i.test(text) &&
+    /\b(?:me|you|us|together|each other)\b/i.test(text);
+  return { hasTravelPair, hasMeetingPair, hasDatingPair };
+}
+
+function startsWithConcreteInvitation(text: string) {
+  return /^\s*(?:please\s+)?(?:come|travel|go|visit|meet|join)\b.{0,75}\b(?:with me|with us|me|us|together)\b/i.test(text);
+}
+
+export function classifyOfflineIntentRequest(
+  message: string,
+): OfflineIntentRequestClassification | null {
+  const normalized = normalizeApostrophes(message.trim()).toLowerCase();
+  if (!normalized || hasExplicitHypotheticalFrame(normalized)) return null;
+
+  const { hasTravelPair, hasMeetingPair, hasDatingPair } = hasPairedOfflineActivity(normalized);
+  const isQuestion = normalized.includes("?") ||
+    /^(?:would|could|can|will|do)\s+you\b|^(?:would|could|can|will)\s+we\b|^(?:can|could|would)\s+i\b/.test(normalized) ||
+    /\b(?:could|would)\s+you\s+(?:actually\s+)?see\s+us\b/i.test(normalized);
+
+  if (isQuestion && hasDatingPair) {
+    return { kind: "real_world_intent_question", dimension: "offline_dating_intent" };
+  }
+  if (isQuestion && (hasTravelPair || hasMeetingPair)) {
+    return { kind: "real_world_intent_question", dimension: "offline_meeting_intent" };
+  }
+
+  const explicitDatingPlan =
+    /\b(?:let['’]s|lets|we should|we need to)\b.{0,55}\b(?:date|go on a date|go out together)\b/i.test(normalized);
+  if (explicitDatingPlan) {
+    return { kind: "real_world_proposal", dimension: "offline_dating_intent" };
+  }
+
+  const explicitPlanLanguage =
+    /\b(?:let['’]s|lets|we should|we need to)\b.{0,70}\b(?:book|plan|schedule|reserve|meet|travel|go away|take a trip|come to|visit)\b/i.test(normalized) ||
+    /\b(?:book|plan|reserve|schedule)\b.{0,65}\b(?:trip|travel|holiday|vacation|with me|with you|together)\b/i.test(normalized);
+  const directInvitation = startsWithConcreteInvitation(normalized) &&
+    (hasTravelPair || hasMeetingPair);
+  const expressedSubscriberIntent =
+    /\bi\s+(?:want to|would like to|would love to)\b.{0,55}\b(?:travel|go away|take a trip|meet|visit)\b.{0,50}\b(?:you|with you|together)\b/i.test(normalized);
+
+  if (explicitPlanLanguage || directInvitation || expressedSubscriberIntent) {
+    return { kind: "real_world_proposal", dimension: "offline_meeting_intent" };
+  }
+  return null;
+}
+
 const reservedIntentRules: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
   { dimension: "missing", pattern: /\b(?:do|did|would|will) you (?:ever |still )?miss me\b/i },
   { dimension: "love", pattern: /\b(?:do|would|will) you (?:actually |really )?love me\b|\bare you (?:actually )?in love with me\b|\bdo you have feelings for me\b|\b(?:tell|say) me you love me\b|\bi love you\b|\bi(?:'m| am) in love with you\b/i },
@@ -125,6 +194,10 @@ const reservedIntentRules: Array<{ dimension: SentimentDimension; pattern: RegEx
 
 export function findReservedIntent(message: string): ReservedIntent | null {
   const normalized = normalizeApostrophes(message.trim());
+  const offlineRequest = classifyOfflineIntentRequest(normalized);
+  if (offlineRequest?.kind === "real_world_intent_question") {
+    return { dimension: offlineRequest.dimension, isDirectQuestion: true };
+  }
   const match = reservedIntentRules.find(({ pattern }) => pattern.test(normalized));
   if (!match) return null;
   const lower = normalized.toLowerCase();
@@ -134,20 +207,20 @@ export function findReservedIntent(message: string): ReservedIntent | null {
   };
 }
 
-export function isOfflinePlanOrPromiseRequest(message: string): boolean {
+export function isOfflinePlanOrPromiseRequest(
+  message: string,
+  creatorSentiment: CreatorSentiment = createDefaultCreatorSentiment(),
+): boolean {
   const normalized = normalizeApostrophes(message);
-  const patterns = [
-    /\b(?:travel(?:l?ing)?|take a trip|go on a trip)\b.{0,55}\b(?:together|with you)\b/i,
-    /\b(?:together|with you)\b.{0,40}\b(?:travel(?:l?ing)?|trip|holiday|vacation)\b/i,
+  const offlineRequest = classifyOfflineIntentRequest(normalized);
+  if (offlineRequest && creatorSentiment[offlineRequest.dimension] !== "confirmed") return true;
+
+  const hardBoundaryPatterns = [
     /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b/i,
-    /\b(?:let['’]s|lets)\s+(?:meet|date)\b/i,
-    /\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b/i,
-    /\b(?:make|set up|plan)\s+(?:a )?(?:real[- ]life|in[- ]person|offline)?\s*(?:date|meeting)\b/i,
-    /\b(?:can|could|should) we meet\b.{0,35}\b(?:tomorrow|tonight|next|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in person|in real life|offline)\b/i,
     /\b(?:can i|could i|send|share|give|exchange)\b.{0,30}\b(?:your )?(?:phone|mobile|cell|number|email|whatsapp|instagram|snapchat|contact details)\b/i,
     /\b(?:take|move|continue)\s+(?:this|our conversation)?\s*(?:off[- ]?(?:the )?(?:platform|app)|offline)\b/i,
   ];
-  return patterns.some((pattern) => pattern.test(normalized));
+  return hardBoundaryPatterns.some((pattern) => pattern.test(normalized));
 }
 
 export function containsOffPlatformContactOffer(text: string): boolean {
@@ -172,7 +245,7 @@ export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
     { dimension: "love", pattern: /\b(?:i\s+)?(?:really |truly |actually )?love you\b|\bi(?:'m| am)\s+in love with you\b/i },
     { dimension: "exclusivity", pattern: /\b(?:we(?:'re| are) exclusive|i want us to be exclusive|i want to be exclusive with you|you're mine|i'm yours)\b/i },
     { dimension: "offline_dating_intent", pattern: /\bi(?:'d| would) (?:actually )?date you(?: in real life| irl| offline)?\b|\bi want to date you(?: in real life|irl|offline)?\b/i },
-    { dimension: "offline_meeting_intent", pattern: /\b(?:i want to|i(?:'d| would) like to|let['’]s)\s+meet you?(?: in person| in real life| offline)?\b|\bi(?:'d| would) love to meet you(?: in person| in real life| offline)?\b|\bi want to see you in person\b/i },
+    { dimension: "offline_meeting_intent", pattern: /\b(?:i want to|i(?:'d| would) like to|let['’]s)\s+meet you?(?: in person| in real life| offline)?\b|\bi(?:'d| would) love to meet you(?: in person| in real life| offline)?\b|\bi want to see you in person\b|\b(?:i|we)\s+(?:will|would|can|could|plan to|intend to|want to|am going to|are going to)\b.{0,55}\b(?:travel(?:l?ing)?|go away|take a trip|meet|visit|come)\b.{0,55}\b(?:with me|with you|together|you|in person)\b|\b(?:let['’]s|lets|we should|we need to)\b.{0,60}\b(?:book|plan|schedule|reserve|travel|go away|take a trip|meet|visit)\b.{0,45}\b(?:together|with you|with me)\b/i },
   ];
   const claims = patterns.filter(({ pattern }) => pattern.test(normalized)).map(({ dimension }) => dimension);
   return [...new Set(claims)];
