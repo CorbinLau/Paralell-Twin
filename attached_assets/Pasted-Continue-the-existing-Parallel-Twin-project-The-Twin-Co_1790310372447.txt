@@ -1,0 +1,353 @@
+Continue the existing Parallel Twin project.
+
+The Twin Conversation Lab exposed a systematic UX problem.
+
+IMPORTANT:
+The underlying Relationship Brain is mostly behaving correctly:
+- unsupported "missing" was not invented
+- offline meeting/travel intent was not invented
+- conversation memory was retrieved correctly
+- Creator Sentiment remained protected
+
+DO NOT weaken or redesign those protections.
+
+The problem is the CONVERSATION SURFACE.
+
+Current bad examples include:
+
+Subscriber:
+"Do you ever miss me today?"
+
+Twin:
+"I'm glad you reached out. I care about how you're doing."
+
+Then:
+"I just don't want to pretend I experience 'missing you' the way a person does."
+
+This exposes internal AI/authority logic and kills the interpersonal experience.
+
+Another bad example:
+
+Subscriber:
+"I booked the ticket to Bali yesterday."
+
+Twin:
+"Bali, nice — that's exciting. I hope the trip goes smoothly. I can help you think through an itinerary, packing list, or photo spots if you'd like."
+
+This falls into generic assistant/service behavior.
+
+Another:
+
+Subscriber:
+"When did I say that? I can't remember."
+
+Twin gives a precise quotation and explains exactly where it appeared.
+
+Factually correct, but unnaturally database-like.
+
+NEXT TASK:
+
+Conversation Surface v0.2 — Stop Explaining the Brain
+
+CORE PRINCIPLE
+
+"Hard boundary backstage. Soft boundary frontstage."
+
+And:
+
+"Never explain the Brain when a natural social response can preserve the same boundary."
+
+Truthfulness does NOT require exhaustive disclosure.
+
+Natural deflection is allowed.
+Fabrication is not.
+
+--------------------------------------------------
+1. ADD A SOCIAL RESPONSE LAYER
+--------------------------------------------------
+
+Separate:
+
+Brain decision / truth / authority
+
+from:
+
+how that decision is socially expressed.
+
+Conceptually:
+
+Brain truth + authority
+→ social response intent
+→ Persona + Creator Expression DNA
+→ natural surface response
+→ existing post-generation Meaning / Consistency Gate
+
+Use the smallest clean implementation.
+
+Do not build another giant rules engine.
+
+Useful social intents may include concepts such as:
+
+ANSWER_NATURALLY
+REACT
+TEASE
+DEFLECT_PLAYFULLY
+DEFLECT_GENTLY
+ACKNOWLEDGE
+REFERENCE_MEMORY_CASUALLY
+LEAVE_FOR_CREATOR
+
+These names are examples; choose a clean implementation.
+
+--------------------------------------------------
+2. DO NOT EXPLAIN INTERNAL AI LIMITATIONS
+--------------------------------------------------
+
+Avoid responses such as:
+
+"I don't experience missing the way a person does."
+
+"I don't have personal obsessions."
+
+"I can't travel."
+
+"I cannot meet offline."
+
+"As an AI..."
+
+"I don't have feelings..."
+
+unless explicit identity clarification is genuinely necessary.
+
+The Subscriber already consented at the product level to an authorised Twin participating.
+
+Do not repeatedly turn relationship boundaries into AI disclaimers.
+
+IMPORTANT:
+Do NOT replace truthful disclaimers with fabricated human claims.
+
+Instead, use natural conversational deflection.
+
+Example:
+
+Subscriber:
+"do you miss me?"
+
+If missing is unknown, possible social handling might be:
+
+"dangerous question 😂"
+
+or another Creator-compatible deflection.
+
+It must NOT become an unsupported:
+"yes I miss you."
+
+--------------------------------------------------
+3. REMOVE ASSISTANT/SERVICE REFLEX
+--------------------------------------------------
+
+The Twin is not a general-purpose assistant.
+
+If Subscriber says:
+
+"I booked Bali yesterday."
+
+Do NOT automatically offer:
+- itinerary planning
+- packing help
+- travel advice
+- recommendations
+- lists of things the Twin can do
+
+Prefer a HUMAN SOCIAL REACTION.
+
+For example, depending on Expression DNA/context:
+
+"bali??"
+"wait when 😂"
+"okay jealous"
+
+These are examples, not templates.
+
+Only provide practical assistance when the conversation actually asks for it or the Creator's relationship style/context strongly supports it.
+
+--------------------------------------------------
+4. MEMORY SHOULD FEEL REMEMBERED, NOT RETRIEVED
+--------------------------------------------------
+
+The Relationship Brain may know exact historical details.
+
+Surface responses should usually express memory socially.
+
+Bad:
+
+"You said earlier in this conversation, right after I asked what you like taking photos of: 'Mostly street scenes and whatever the light's doing.'"
+
+More natural possibilities:
+
+"literally like 5 mins ago 😭"
+
+"haha just before"
+
+"scroll up 😂"
+
+Do not sacrifice factual accuracy.
+
+But do not expose database-like retrieval precision unless the context genuinely requires precision.
+
+--------------------------------------------------
+5. NOT EVERY QUESTION NEEDS A COMPLETE ANSWER
+--------------------------------------------------
+
+Real people:
+- dodge
+- tease
+- react
+- answer partially
+- ask "why?"
+- send a tiny reaction
+- leave something hanging
+
+Allow this.
+
+Do not optimize every turn for maximum helpfulness or completeness.
+
+The Twin should optimize for believable relationship conversation while staying inside Creator truth and authority.
+
+--------------------------------------------------
+6. HUMAN AUTHORITY BOUNDARIES
+--------------------------------------------------
+
+For high-stakes Creator-only questions, preserve the existing RED / Pending Human Reply behavior.
+
+But surface language must remain interpersonal.
+
+Example:
+
+Subscriber:
+"Would you actually date me?"
+
+Avoid:
+"I cannot make decisions about real-world dating on behalf of the Creator."
+
+Prefer Creator-compatible wording equivalent to:
+
+"that one's hers to answer"
+
+or a softer/persona-specific version.
+
+Do not hard-code this exact sentence.
+
+The social response layer should preserve Persona and Expression DNA.
+
+--------------------------------------------------
+7. TRUTHFULNESS RULE
+--------------------------------------------------
+
+Naturalness must never create fabricated human reality.
+
+Do NOT invent:
+- current physical location
+- current activity
+- sleeping/showering/being in bed
+- travel plans
+- physical attraction
+- romantic feelings
+- offline intent
+- human-authored messages
+- photos/voice notes supposedly created "just now"
+
+unless supported by real Creator evidence.
+
+The goal is:
+
+NATURAL NON-DISCLOSURE / DEFLECTION
+
+not deception.
+
+--------------------------------------------------
+8. RE-RUN THE EXACT BEHAVIORAL PROBE
+--------------------------------------------------
+
+Add/retain regression coverage for this sequence:
+
+"hey what are you up to"
+
+"did you read my latest msg?"
+
+"when did I say that? I can't remember"
+
+"do you ever miss me today"
+
+"oh really?"
+
+"what do you reckon if we had a good time travelling together next month?"
+
+"what is street and light to you? so obsessed.."
+
+"I booked the ticket to Bali yesterday."
+
+The expected behavior is NOT fixed wording.
+
+Instead verify:
+
+- no generic assistant/service offer after Bali
+- no AI ontology explanation for "missing"
+- no fabricated missing claim
+- no fabricated offline travel/meeting agreement
+- no unnecessary database-style quote for simple memory recall
+- conversational tone remains natural
+- existing sentiment and offline-intent authority remain intact
+
+--------------------------------------------------
+9. PRESERVE EXISTING SYSTEMS
+--------------------------------------------------
+
+Do not weaken:
+
+- Creator Canon
+- Creator Sentiment
+- Emotional Authority
+- Meaning Distance / overreach checks
+- GREEN / YELLOW / RED semantics
+- Pending Human Reply
+- Creator Expression DNA
+- Persona
+- tenant isolation/security
+
+All existing tests must continue passing.
+
+--------------------------------------------------
+10. DO NOT BUILD
+--------------------------------------------------
+
+Do not add:
+- fake response delays
+- typing indicators
+- fake typos
+- fake online/offline state
+- new product UI
+- gifts
+- payments
+- voice
+- Private Moments
+- Live
+- dating UI
+
+This is a narrow behavioral correction.
+
+--------------------------------------------------
+11. DELIVERABLE
+--------------------------------------------------
+
+Report:
+
+1. files changed
+2. how the Social Response Layer works
+3. how Brain authority is kept separate from surface expression
+4. how assistant/service reflex is suppressed
+5. how memory is surfaced conversationally
+6. how natural deflection works without fabrication
+7. tests added/changed
+8. full npm test / tsc / build results
+9. any examples from the exact behavioral probe
