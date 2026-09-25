@@ -144,6 +144,10 @@ CREATE TABLE IF NOT EXISTS creator_calibration_sessions (
     CHECK (length(trim(current_step)) BETWEEN 1 AND 60),
   status text NOT NULL DEFAULT 'in_progress'
     CHECK (status IN ('in_progress', 'complete')),
+  calibration_version smallint NOT NULL DEFAULT 1
+    CHECK (calibration_version IN (1, 2)),
+  adaptive_plan jsonb
+    CHECK (adaptive_plan IS NULL OR jsonb_typeof(adaptive_plan) = 'array'),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   completed_at timestamptz,
@@ -191,6 +195,10 @@ CREATE TABLE IF NOT EXISTS creator_calibration_evidence (
     'leaves_space', 'playful_pushback', 'warm_reassurance', 'high_emphasis',
     'emoji_friendly', 'casual_punctuation', 'plain_directness'
   ]::text[]),
+  interaction_moves jsonb NOT NULL DEFAULT '{}'::jsonb
+    CHECK (jsonb_typeof(interaction_moves) = 'object'),
+  adaptive_metadata jsonb
+    CHECK (adaptive_metadata IS NULL OR jsonb_typeof(adaptive_metadata) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (session_id, event_key),
   FOREIGN KEY (session_id, creator_id)

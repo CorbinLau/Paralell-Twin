@@ -662,7 +662,7 @@ export async function submitCreatorCalibrationAnswer(
           SET current_step = $1, status = $2, adaptive_plan = $3::jsonb,
               updated_at = now(),
               completed_at = CASE WHEN $2 = 'complete' THEN now() ELSE NULL END
-        WHERE id = $3::uuid AND creator_id = $4`,
+        WHERE id = $4::uuid AND creator_id = $5`,
       [nextStep, nextStatus, nextAdaptivePlan ? JSON.stringify(nextAdaptivePlan) : null, session.id, creatorId],
     );
     if (nextStep.startsWith("meet_")) {
