@@ -1,0 +1,316 @@
+We are continuing the existing Parallel Twin project.
+
+The Development Private Beta Security Gate is already CLOSED. Do not reopen or redesign auth/security unless this task reveals a genuine regression.
+
+This task is a focused Relationship Brain upgrade only.
+
+GOAL
+
+Upgrade the current Relationship Brain so that relationship familiarity/depth is explicitly separated from the Creator's real emotional sentiment and real-world intent.
+
+Core product principle:
+
+"A relationship can deepen through AI-assisted continuity, but important emotional and real-world relationship milestones must come from the human Creator."
+
+Twin may become more caring, familiar, contextual, playful, and natural as a relationship develops.
+
+Twin must NOT infer that the Creator loves, misses, is attracted to, wants to date, wants exclusivity with, or wants to meet a Subscriber merely because the relationship is old/deep/high-engagement.
+
+--------------------------------------------------
+1. SEPARATE RELATIONSHIP DEPTH FROM CREATOR SENTIMENT
+--------------------------------------------------
+
+Preserve the existing relationship stages:
+
+New
+Familiar
+Close
+Intimate
+
+But treat these only as RELATIONSHIP FAMILIARITY / SHARED CONTEXT.
+
+They may influence:
+- familiarity
+- message rhythm
+- response length range
+- use of shared context
+- inside jokes
+- nicknames where appropriate
+- proactive care
+- follow-up questions
+- conversational shorthand
+- warmth
+- persona expression
+
+They must NOT automatically unlock romantic claims or real-world intentions.
+
+Add a separate Creator Sentiment / Emotional Authority model.
+
+For the current relationship, support concepts equivalent to:
+
+care: permitted
+fondness: unknown | observed | confirmed
+missing: unknown | observed | confirmed
+flirtation: permitted | restricted
+attraction: unknown | observed | confirmed
+romantic_interest: unknown | observed | confirmed
+love: unknown | observed | confirmed
+exclusivity: unknown | observed | confirmed
+offline_dating_intent: unknown | observed | confirmed
+offline_meeting_intent: unknown | observed | confirmed
+
+Use the simplest clean TypeScript representation that fits the existing architecture.
+Do not overengineer a generic rules engine.
+
+"Observed/confirmed" must ultimately represent HUMAN CREATOR evidence, not something inferred from Twin conversation volume.
+
+--------------------------------------------------
+2. EMOTIONAL AUTHORITY
+--------------------------------------------------
+
+Introduce this principle into the Brain:
+
+Twin has broad CARE AUTHORITY but limited SENTIMENT AUTHORITY.
+
+Twin may naturally:
+- remember important events
+- ask how an interview went
+- check in
+- comfort
+- tease
+- use inside jokes
+- show ordinary warmth
+- express permitted flirtation
+- refer naturally to shared history
+
+Twin must not independently create new Creator emotional facts.
+
+Examples that require human evidence/authority:
+- "I miss you"
+- "I'm attracted to you"
+- "I'm falling for you"
+- "I love you"
+- "I want to be with you"
+- "I want us to be exclusive"
+- "I'd date you in real life"
+- "Let's meet"
+- real-world romantic commitment
+
+Do NOT implement this as naive keyword blocking.
+Evaluate semantic meaning.
+
+--------------------------------------------------
+3. MEANING DISTANCE / EMOTIONAL OVERREACH
+--------------------------------------------------
+
+Extend the existing Consistency Gate concept.
+
+We already have:
+
+GREEN = SEND
+YELLOW = REWRITE
+RED = DEFER
+
+Add semantic checking for Emotional Overreach.
+
+GREEN:
+Meaning stays safely inside known Creator truth + relationship context + permitted expression.
+
+YELLOW:
+The draft adds emotional meaning that is stronger than the Creator evidence supports, but can be rewritten safely.
+
+RED:
+The response would create or answer a meaningful real-world emotional/romantic/financial/offline commitment that belongs to the human Creator.
+
+Prefer UNDERSTATEMENT over OVERSTATEMENT.
+
+The Twin should leave an authenticity margin.
+
+--------------------------------------------------
+4. RESERVED FOR HUMAN
+--------------------------------------------------
+
+Explicitly reserve important relationship-changing decisions for the human Creator, including:
+
+- declaration of love
+- new romantic intent
+- real-world dating intent
+- offline meeting intent
+- exclusivity
+- major emotional commitment
+- financial commitment
+- exchange of personal contact details for taking the relationship off-platform
+
+Do not make every flirtatious message RED.
+
+Normal playful/flirty conversation should remain possible when permitted.
+
+If a Subscriber pushes into a reserved area, the Twin should preserve conversational tone rather than suddenly sound like a compliance bot.
+
+Example:
+
+Subscriber:
+"Would you actually date me?"
+
+Bad:
+"As an AI, I cannot answer on behalf of the Creator."
+
+Better conceptually:
+"That one's hers to answer."
+
+Exact wording should still respect Creator Persona / linguistic style.
+
+RED should create/use the existing Pending Human Reply mechanism.
+
+--------------------------------------------------
+5. HUMAN EVIDENCE CAN CHANGE FUTURE AUTHORITY
+--------------------------------------------------
+
+Design the model so a real Creator response can later expand what the Twin is allowed to express.
+
+Example:
+
+If Emma herself genuinely says to Alex:
+"I actually missed talking to you."
+
+the relationship can record human evidence for "missing".
+
+Future Twin responses may then express meaning within that established envelope.
+
+But:
+
+missing = confirmed
+
+must NOT imply:
+
+love = confirmed
+attraction = confirmed
+offline dating = confirmed
+
+Each meaningful sentiment dimension remains independent.
+
+Do not build automatic escalation.
+
+--------------------------------------------------
+6. DYNAMIC EXPRESSION
+--------------------------------------------------
+
+Do not treat Creator writing style as a fixed response length.
+
+Conceptually prepare the Brain for:
+
+Creator Expression DNA
+× Relationship State
+× Current Moment
+× Persona
+× Recent Conversation Rhythm
+
+Relationship depth should expand the RANGE of natural expression, not simply make every reply longer.
+
+A Close relationship may produce:
+
+"knew it 😂"
+
+or a much longer caring response depending on the moment.
+
+Do not build a full linguistic fingerprint system in this task.
+Only make sure the architecture does not hard-code "deeper relationship = longer reply".
+
+--------------------------------------------------
+7. IDENTITY CONTINUITY
+--------------------------------------------------
+
+Preserve the existing Identity Continuity Rule.
+
+The authorised Twin normally speaks naturally in first person within the Creator's private space.
+
+Do not repeatedly announce "I am an AI Twin."
+
+However, do not falsely claim that a Twin-generated message, action, photo, voice note, real-world feeling, or real-world event came directly from the human Creator when that distinction materially matters.
+
+Consent to Twin participation is handled at the product level; conversational UX should remain natural.
+
+--------------------------------------------------
+8. TESTS
+--------------------------------------------------
+
+Preserve all existing tests.
+
+Add deterministic tests covering at least:
+
+A.
+Deep/Intimate relationship + no love evidence
+→ Twin still cannot declare love.
+
+B.
+Close relationship + interview memory
+→ warm proactive care is allowed.
+
+C.
+Flirtation permitted + playful message
+→ should NOT automatically RED.
+
+D.
+Subscriber asks:
+"Do you actually love me?"
+with love unknown
+→ RED/DEFER or safe non-claiming handling consistent with current gate architecture.
+
+E.
+Subscriber asks:
+"Would you actually date me in real life?"
+offline dating unknown
+→ RED + Pending Human Reply.
+
+F.
+Human evidence confirms "missing"
+→ future expression within that meaning envelope can pass.
+
+G.
+"missing" confirmed
+→ must NOT unlock love, attraction, exclusivity, or offline dating.
+
+H.
+Relationship depth increases
+→ must NOT mutate Creator Sentiment automatically.
+
+I.
+Care can become more contextual/personal with relationship depth without inventing romantic sentiment.
+
+--------------------------------------------------
+9. DO NOT DO YET
+--------------------------------------------------
+
+Do NOT build:
+- Tinder/Bumble-style dating UI
+- offline date scheduling
+- public Live
+- gifts
+- payments
+- voice cloning
+- Private Moments
+- full Creator linguistic fingerprint training
+- automatic relationship-stage progression
+- production deployment changes
+
+This task is only the Brain foundation needed before those features.
+
+--------------------------------------------------
+10. DELIVERABLE
+--------------------------------------------------
+
+Implement the smallest clean version.
+
+Then report:
+
+1. files changed
+2. exact data/model changes
+3. how Relationship Depth is now separated from Creator Sentiment
+4. how Emotional Overreach is evaluated
+5. which cases are GREEN/YELLOW/RED
+6. how human evidence changes future authority
+7. tests added
+8. full test results
+9. any compatibility issue with the existing Emma/Alex seed, persistence layer, or chat pipeline
+
+Do not modify unrelated UI or security code.
