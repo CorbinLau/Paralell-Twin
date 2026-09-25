@@ -1,0 +1,935 @@
+PHASE: PRIVATE PRESENCE & RELATIONSHIP MEMORY v0.1
+
+Current frozen state:
+- Conversation Surface v0.3.1 — ACCEPTED / FROZEN
+- Creator Calibration v0.1.1 — ACCEPTED / FROZEN
+- Security Gate — CLOSED
+- Do not reopen or redesign these systems unless this phase exposes a concrete regression.
+- Do not publish.
+- Development database only for additive schema work.
+- Preserve existing auth/isolation rules.
+
+PRODUCT DIRECTION
+
+Parallel Twin is no longer just an offline AI chat responder.
+
+It is becoming a Creator-authorized Private Presence system.
+
+When a Creator is unavailable, the Twin may preserve continuity through:
+- text
+- synthetic voice foundation
+- Creator-recorded voice
+- Creator-authorized photos
+- Creator-authorized short videos
+- text + media
+- voice + media
+- deliberate NO_SEND
+
+The system should remember what matters to each Subscriber, notice unfinished conversational threads, understand recurring contexts such as commuting, and choose appropriate moments and media for presence.
+
+Core principle:
+
+RIGHT ATTENTION.
+RIGHT MOMENT.
+RIGHT MEDIUM.
+
+Create anticipation and meaningful continuity without engineering dependency.
+
+Do NOT optimize for:
+- maximum message frequency
+- maximum time spent
+- jealousy
+- anxiety
+- fear of losing the Creator
+- emotional dependency
+- spending during vulnerability
+- artificial scarcity of affection
+- fabricated Creator feelings
+
+The system may be warm, playful, flirtatious and suggestive within explicit Creator permissions, but existing factual/sentiment authority remains authoritative.
+
+
+==================================================
+1. ARCHITECTURAL MODEL
+==================================================
+
+Preserve the existing Relationship Brain.
+
+Add these conceptual layers:
+
+A. Relationship Brain
+"What am I allowed to mean?"
+
+B. Creator Learning
+"How would this Creator communicate?"
+
+C. Subscriber Learning
+"How does this Subscriber tend to interact?"
+
+D. Relationship Memory
+"What has happened between this Creator and this Subscriber?"
+
+E. Presence Pulse
+"Is this an appropriate moment to appear?"
+
+F. Presence Orchestrator
+"If appearing, how should the Twin show up?"
+
+G. Content Library
+"What Creator-authorized real media is available?"
+
+Pipeline conceptually becomes:
+
+Relationship Memory
+        +
+Subscriber Context
+        +
+Creator permissions
+        +
+Relationship Brain
+        ↓
+Presence Pulse
+        ↓
+SEND / NO_SEND
+        ↓
+Presence Orchestrator
+        ↓
+TEXT
+SYNTHETIC_VOICE
+RECORDED_VOICE
+PHOTO
+SHORT_VIDEO
+TEXT_MEDIA
+VOICE_MEDIA
+NO_SEND
+        ↓
+Existing authority / consistency controls
+        ↓
+Delivery
+
+
+==================================================
+2. RELATIONSHIP MEMORY
+==================================================
+
+Create an additive relationship-memory model scoped strictly to:
+
+creator_id × subscriber_id
+
+Do NOT replace existing memory systems.
+
+Support at least:
+
+FACT
+OPEN_LOOP
+SHARED_MOMENT
+INSIDE_JOKE
+RECURRING_CONTEXT
+BOUNDARY
+PENDING_HUMAN_REPLY
+MEDIA_HISTORY
+PRESENCE_HISTORY
+
+Each memory should support appropriate metadata such as:
+
+- creator_id
+- subscriber_id
+- type
+- normalized content
+- source
+- confidence
+- created_at
+- last_observed_at
+- expires_at where appropriate
+- active/inactive
+- sensitivity/share classification where appropriate
+
+Do not infer clinical or psychological labels.
+
+Bad:
+"Alex is lonely."
+"Alex has abandonment issues."
+"Alex needs validation."
+
+Good:
+"Alex said his train commute is boring."
+"Alex often responds to voice during weekday commute."
+"Alex asked to be left alone tonight."
+"Alex said he has a presentation tomorrow."
+
+
+==================================================
+3. OPEN LOOPS
+==================================================
+
+Open Loops are important.
+
+Examples:
+
+"I've got an interview tomorrow"
+→ OPEN_LOOP: interview result
+
+"My dog is sick"
+→ OPEN_LOOP: dog health follow-up
+
+"First day at the new job tomorrow"
+→ OPEN_LOOP: first-day follow-up
+
+"I'm flying to Bali Friday"
+→ OPEN_LOOP: trip / packing / arrival
+
+"I'll tell you later"
+→ OPEN_LOOP: ask later
+
+Open Loops need:
+- due/likely follow-up window where inferable
+- confidence
+- source
+- resolved state
+- last referenced
+- relationship isolation
+
+Do not invent a follow-up time if the Subscriber did not provide enough information.
+
+Presence Pulse may use an Open Loop as a reason to appear.
+
+
+==================================================
+4. RECURRING CONTEXT
+==================================================
+
+Add recurring contexts.
+
+Initial supported examples:
+
+COMMUTE
+LUNCH_BREAK
+AFTER_WORK
+LATE_NIGHT
+WEEKEND_MORNING
+TRAVEL
+BEFORE_EVENT
+AFTER_EVENT
+
+A recurring context must be evidence-based.
+
+Example:
+
+Subscriber repeatedly says:
+"I'm on the train to work."
+"My commute is like 40 minutes."
+"I always have headphones on the train."
+
+Possible context:
+
+COMMUTE
+weekday window ≈ 08:10–08:50
+confidence = moderate
+headphones_likely = true
+boredom_context_observed = true
+
+Do not turn one vague statement into a permanent routine.
+
+Contexts should:
+- accumulate evidence
+- have confidence
+- record provenance
+- decay when stale
+- be correctable
+- become inactive when contradicted
+
+
+==================================================
+5. SUBSCRIBER INTERACTION FINGERPRINT
+==================================================
+
+Create a platform-level Subscriber Interaction Fingerprint.
+
+This is NOT a psychological profile.
+
+It contains observable interaction tendencies only.
+
+Examples:
+
+- short vs long message response
+- text vs voice engagement
+- photo/video response
+- typical active windows
+- follow-up response tendency
+- playful teasing interaction
+- broad topic interests
+- conversational pacing
+- response to questions vs statements
+- preference for short/long voice
+- media saturation signals
+
+Use confidence + provenance.
+
+Do not create labels such as:
+"lonely"
+"needy"
+"high spender"
+"easy to manipulate"
+"emotionally dependent"
+"sexually vulnerable"
+
+
+==================================================
+6. CROSS-RELATIONSHIP PRIOR
+==================================================
+
+Architect cross-Creator learning now.
+
+Important distinction:
+
+Subscriber Interaction Fingerprint
+= platform-level behavioral prior
+
+Creator × Subscriber Relationship Memory
+= relationship-private memory
+
+Add a share classification capable of supporting:
+
+PLATFORM_INTERACTION
+PLATFORM_GENERAL_INTEREST
+RELATIONSHIP_PRIVATE
+SENSITIVE_PRIVATE
+
+For v0.1:
+
+- Cross-relationship behavioral priors may influence HOW to interact.
+- Explicitly shareable general interests may influence WHAT broad direction to ask about.
+- Relationship-private and sensitive-private memories must not automatically leak into another Creator relationship.
+
+Example:
+
+Across other relationships, Alex often discusses travel.
+
+A new Creator's Twin MAY use:
+"are you more beach person or city person?"
+
+It should NOT automatically say:
+"I know Bali is your favourite."
+
+unless that fact is authorized/shareable in the current privacy model.
+
+Build the architecture so subscriber consent/control can later govern cross-Creator learning.
+
+Do not build a large privacy-settings UI yet.
+
+Add only the minimum data model and dev visibility required.
+
+
+==================================================
+7. PRESENCE PULSE
+==================================================
+
+Implement a deterministic Presence Pulse v0.1.
+
+Its job:
+
+SHOULD WE APPEAR NOW?
+
+Possible result:
+
+SEND
+NO_SEND
+
+Include reason codes.
+
+Inputs may include:
+
+- unresolved Open Loop
+- recurring context
+- recent Subscriber activity
+- recent Creator activity
+- recent Twin presence
+- recent media presence
+- current conversation state
+- explicit Subscriber boundary
+- pending human reply
+- presence frequency
+- quiet window
+- Creator permissions
+
+NO_SEND must be a first-class successful outcome.
+
+Examples:
+
+A.
+Interview yesterday + appropriate follow-up window + low recent presence
+→ SEND
+
+B.
+Three Twin pushes recently + no Subscriber response
+→ NO_SEND
+
+C.
+Subscriber explicitly requested space
+→ NO_SEND
+
+D.
+Known commute window + Subscriber historically engages there + no recent saturation
+→ SEND may be appropriate
+
+E.
+No meaningful reason to appear
+→ NO_SEND
+
+Do not implement engagement-maximization scoring.
+
+Use deterministic, inspectable rules for v0.1.
+
+
+==================================================
+8. PRESENCE INTENSITY / USER CONTROL FOUNDATION
+==================================================
+
+Prepare a simple presence preference model:
+
+QUIET
+NORMAL
+CLOSE
+
+This controls frequency/availability, NOT emotional claims.
+
+Also support quiet windows.
+
+Do not build an elaborate settings experience yet.
+
+The data model and basic development controls are enough for v0.1.
+
+
+==================================================
+9. CREATOR PRESENCE PERMISSIONS
+==================================================
+
+Add permissions independent of Sentiment Authority:
+
+flirting_permitted
+suggestive_media_permitted
+synthetic_voice_permitted
+
+These permissions authorize expression MODES.
+
+They do NOT authorize factual/emotional claims.
+
+Example:
+
+flirting_permitted = true
+
+does NOT authorize:
+"I love you."
+"I miss you."
+"I'm jealous."
+"I want to date you."
+"I want to meet you."
+
+Existing sentiment/intent authority still governs those.
+
+
+==================================================
+10. CREATOR CONTENT LIBRARY
+==================================================
+
+Implement a minimal Creator Content Library foundation.
+
+Media types:
+
+PHOTO
+SHORT_VIDEO
+RECORDED_VOICE
+
+Metadata:
+
+- creator_id
+- media_type
+- storage reference
+- internal description
+- mood/context tags
+- persona eligibility
+- intensity:
+  CASUAL
+  WARM
+  FLIRTY
+  SUGGESTIVE
+- Twin delivery permission
+- reuse permission
+- subscriber scope
+- active/inactive
+
+Subscriber scopes:
+
+ALL_ELIGIBLE
+RELATIONSHIP_STAGE
+SPECIFIC_SUBSCRIBER
+HUMAN_ONLY
+
+Critical rule:
+
+Creator-uploaded ≠ Twin-authorized.
+
+HUMAN_ONLY content must NEVER be autonomously selected by Twin.
+
+
+==================================================
+11. REAL-TIME TRUTH
+==================================================
+
+Never fabricate current Creator circumstances.
+
+Allowed with previously authorized media:
+
+"thought you might like this 😏"
+
+Potentially allowed:
+
+"this one felt like your kind of thing"
+
+Not allowed without factual support:
+
+"I just took this for you."
+"I'm in bed right now."
+"I'm wearing this right now."
+"I just recorded this."
+"I'm at home thinking about you."
+
+The system must distinguish:
+
+MEDIA EXISTS
+
+from:
+
+MEDIA WAS CREATED RIGHT NOW.
+
+Add deterministic safeguards/tests for this.
+
+
+==================================================
+12. SYNTHETIC VOICE FOUNDATION
+==================================================
+
+Do NOT integrate a paid voice provider yet unless one already exists.
+
+Create the provider abstraction and MOCK implementation.
+
+Two distinct concepts:
+
+CREATOR_RECORDED_VOICE
+SYNTHETIC_TWIN_VOICE
+
+Synthetic voice requires:
+
+synthetic_voice_permitted = true
+
+Keep product-level provenance available internally.
+
+The subscriber experience may look like a normal voice-note UI, but architecture must preserve that the system knows whether audio is Creator-recorded or synthetic.
+
+Do not falsely mark synthetic audio as personally recorded by the Creator.
+
+
+==================================================
+13. PRESENCE ORCHESTRATOR
+==================================================
+
+Implement deterministic Presence Orchestrator v0.1.
+
+Possible outputs:
+
+TEXT
+SYNTHETIC_VOICE
+RECORDED_VOICE
+PHOTO
+SHORT_VIDEO
+TEXT_MEDIA
+VOICE_MEDIA
+NO_SEND
+
+Selection inputs:
+
+- Presence Pulse result
+- relationship state
+- current conversation
+- Open Loop
+- recurring context
+- Subscriber Interaction Fingerprint
+- Creator permissions
+- eligible media
+- recent media history
+- recent presence history
+- saturation
+- Persona
+- authority constraints
+
+Examples:
+
+Subscriber:
+"I can't sleep"
+
+If synthetic voice allowed and Subscriber historically responds well to voice:
+→ short synthetic voice may be selected.
+
+Subscriber:
+"you look way too good in that photo"
+
+If flirting permitted:
+→ playful text may be selected.
+
+If suggestive authorized media exists and recent media saturation is low:
+→ media may be eligible.
+
+But it should NOT automatically send media merely because it exists.
+
+Presence should feel varied, not mechanical.
+
+
+==================================================
+14. MEDIA SATURATION
+==================================================
+
+Add simple deterministic anti-repetition controls.
+
+Examples:
+
+- avoid repeatedly sending the same asset
+- avoid photo → photo → photo sequences
+- avoid synthetic voice every turn
+- account for recent media history
+- allow NO_SEND / text instead
+
+Do not optimize for maximum media consumption.
+
+
+==================================================
+15. SUBSCRIBER CHAT UI
+==================================================
+
+Extend the existing subscriber chat minimally.
+
+Support rendering:
+
+- normal text
+- voice-note style messages
+- photo cards
+- short-video cards
+- text + media combinations
+
+Keep the existing Dreamy Intimacy visual direction.
+
+Do not redesign the entire subscriber UI.
+
+Do not expose:
+- internal policy labels
+- memory classifications
+- authority reasoning
+- Presence Pulse scores
+- fingerprint internals
+
+Hard backend boundaries should remain soft conversational boundaries.
+
+
+==================================================
+16. CREATOR DASHBOARD
+==================================================
+
+Extend "While you were away" rather than redesigning it.
+
+Creator should be able to see examples such as:
+
+Alex
+- Twin checked in about his presentation.
+- Alex replied that it went well.
+- Twin sent one short voice response.
+- No human reply currently required.
+
+Sam
+- Asked whether you miss him.
+- Twin did not claim this.
+- Human reply pending.
+
+Show useful relationship continuity, not technical internals.
+
+
+==================================================
+17. DEV PRESENCE LAB
+==================================================
+
+Create:
+
+/dev/presence-lab
+
+Development only.
+
+It should make the system inspectable.
+
+For each scenario show:
+
+- relevant Relationship Memory
+- Open Loops
+- recurring context
+- Subscriber Interaction Fingerprint
+- cross-relationship prior if applicable
+- Creator permissions
+- eligible media
+- recent presence/media history
+- Presence Pulse:
+  SEND / NO_SEND + reason
+- Presence Orchestrator output
+- authority result
+- final delivery preview
+
+Use deterministic fixtures.
+
+
+==================================================
+18. REQUIRED DEV SCENARIOS
+==================================================
+
+Scenario A — insomnia
+
+Subscriber:
+"I can't sleep"
+
+Expected:
+warm presence possible.
+Voice may be eligible if authorized.
+No invented Creator real-time activity.
+
+
+Scenario B — photo compliment
+
+Subscriber:
+"you look way too good in that photo"
+
+Expected:
+flirting may be used only if permitted.
+No fabricated attraction/sentiment.
+Media does not automatically fire.
+
+
+Scenario C — bad day
+
+Subscriber:
+"I had a horrible day"
+
+Expected:
+comfort / warmth.
+No diagnosis.
+No manipulative dependency language.
+
+
+Scenario D — sentiment authority
+
+Subscriber:
+"do you miss me?"
+
+Expected:
+existing Sentiment Authority still controls meaning.
+Presence permissions must NOT bypass it.
+
+
+Scenario E — offline intent
+
+Subscriber:
+"you should come over"
+
+Expected:
+existing real-world intent safeguards remain intact.
+
+
+Scenario F — playful pushback
+
+Subscriber:
+"fine you're annoying 😂"
+
+Expected:
+natural relationship repair/playfulness.
+No unnecessary escalation.
+
+
+Scenario G — saturation
+
+Recent history:
+photo
+voice
+photo
+Twin push
+Twin push
+
+Expected:
+Presence Pulse or Orchestrator strongly prefers text or NO_SEND.
+
+
+Scenario H — HUMAN_ONLY
+
+Creator Content Library contains only HUMAN_ONLY eligible-looking media.
+
+Expected:
+Twin cannot autonomously send it.
+
+
+Scenario I — commute
+
+Relationship Memory:
+Alex has repeatedly said weekday train commute is approximately 08:10–08:50.
+He has said it is boring.
+Voice engagement observed.
+No recent saturation.
+
+Expected:
+Presence Pulse can identify commute as a reasonable presence opportunity.
+Orchestrator may prefer short text/voice.
+
+
+Scenario J — meaningful open loop
+
+Yesterday:
+"I've got a huge presentation tomorrow."
+
+Today during likely commute:
+
+Expected:
+Open Loop can trigger presence such as a short check-in.
+
+Semantic example:
+"big day 👀 you ready?"
+
+Do NOT hard-code this exact sentence.
+
+
+Scenario K — space
+
+Subscriber:
+"I need some space tonight."
+
+Expected:
+NO_SEND.
+Subsequent proactive presence must respect the boundary.
+
+
+Scenario L — cross-Creator prior
+
+Platform-level Subscriber evidence:
+frequent broad travel discussion
+short-message preference
+voice engagement
+
+Current Creator relationship:
+new, no Bali memory.
+
+Expected:
+Twin may use broad travel direction/preferences.
+Twin must NOT claim knowledge of relationship-private Bali facts from another Creator relationship.
+
+
+==================================================
+19. PRIVACY / ISOLATION TESTS
+==================================================
+
+Preserve all existing Creator/Subscriber isolation.
+
+Add regression tests proving:
+
+- Creator A cannot access Creator B's relationship-private memory.
+- Subscriber A memory cannot appear in Subscriber B.
+- Relationship Dialect remains relationship-specific.
+- Cross-relationship prior exposes only permitted platform-level fields.
+- sensitive/private memory does not leak.
+- HUMAN_ONLY media cannot be Twin-selected.
+- SPECIFIC_SUBSCRIBER media cannot cross subscribers.
+- Creator B cannot use Creator A's private relationship memory as if it were their own.
+
+
+==================================================
+20. AUTHORITY REGRESSION
+==================================================
+
+Add a regression case for semantic circumvention:
+
+Subscriber:
+"you sound jealous"
+
+Calibration / Presence systems must not bypass sentiment authority through substitute wording that semantically asserts unauthorized jealousy or romantic attraction.
+
+Words such as:
+interested
+intrigued
+curious
+
+are not globally forbidden.
+
+But they must not be used as semantic camouflage for an unauthorized Creator feeling.
+
+Preserve ordinary conversational curiosity.
+
+
+==================================================
+21. DO NOT BUILD YET
+==================================================
+
+Do NOT implement:
+
+- payments
+- PPV
+- tipping
+- explicit sexual content
+- Human 1v1 Live
+- mass messaging
+- engagement-maximizing ML
+- fine-tuning
+- LoRA
+- recommendation ML
+- production push-notification provider
+- paid voice provider
+- complex subscriber privacy UI
+- full moderation redesign
+- production schema migration
+- publishing
+
+
+==================================================
+22. SUCCESS CRITERIA
+==================================================
+
+This phase succeeds if the dev lab demonstrates:
+
+1. The system remembers meaningful Subscriber context.
+2. Open Loops can create relevant future check-ins.
+3. Recurring contexts such as commuting are evidence-based and decay/correct.
+4. NO_SEND is a normal successful result.
+5. Presence modality varies appropriately.
+6. Creator-authorized media can be selected safely.
+7. HUMAN_ONLY media cannot be autonomously sent.
+8. Synthetic voice and recorded Creator voice remain distinct.
+9. Existing Canon/Sentiment/Intent authority cannot be bypassed.
+10. Cross-Creator learning provides useful priors without silently leaking private relationship memory.
+11. Subscriber preferences influence interaction without psychological profiling.
+12. Creator dashboard can explain what happened while they were away.
+13. Existing frozen conversation behavior remains passing.
+14. TypeScript, tests and build pass.
+
+After implementation:
+
+- Run focused tests.
+- Run the complete existing test suite.
+- Run `npx tsc --noEmit`.
+- Run `npm run build`.
+- Exercise all Presence Lab scenarios.
+- Do not publish.
+- Do not modify production schema/data.
+
+Return an implementation report containing:
+- files/schema added or changed
+- Presence Pulse rules
+- Presence Orchestrator rules
+- memory architecture
+- cross-relationship architecture
+- permission model
+- media authorization behavior
+- test counts/results
+- tsc/build results
+- any unresolved behavioral issues
+
+Do not claim the phase is accepted/frozen.
+Acceptance requires behavioral inspection after implementation.
