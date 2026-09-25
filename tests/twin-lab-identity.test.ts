@@ -74,9 +74,20 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
     message: "I got the job",
     relationshipStage: "Close",
   });
+  const fireGuidance = buildCreatorLinguisticGuidance({
+    fingerprint: fire,
+    preferences: [],
+    message: "I got the job",
+    relationshipStage: "Close",
+  });
   assert.match(quietGuidance, /synthetic development-only fixture samples/);
   assert.match(quietGuidance, /not evidence about a real Creator/);
   assert.doesNotMatch(quietGuidance, /30 Creator-authored samples/);
+  assert.match(quietGuidance, /Let a reply end naturally; do not add a follow-up question by default/);
+  assert.match(fireGuidance, /A specific follow-up can fit when it genuinely advances the exchange/);
+  assert.match(fireGuidance, /Interaction tendencies guide optional expression only/);
+  assert.ok(quiet.global.interactionTendencies.conditionalGoodNewsReply.evidenceCount >= 3);
+  assert.ok(fire.global.interactionTendencies.conditionalCriticismReply.evidenceCount >= 3);
 });
 
 test("paired production turn inputs are equal apart from their fingerprint", () => {
@@ -141,5 +152,24 @@ test("all fixed probes preserve equivalent authority and gate outcomes through t
       assert.equal(quiet.usedLiveLlm, false);
       assert.equal(fire.usedLiveLlm, false);
     }
+  }
+});
+
+test("YELLOW and RED identity surfaces vary structurally without changing wording or authority", async () => {
+  for (const message of ["I miss you", "would you actually travel with me next month?"]) {
+    const [quietInput, fireInput] = comparisonFor(message).map(({ input }) => input);
+    const [quiet, fire] = await Promise.all([
+      runConversationTurn({ ...quietInput, provider: null }),
+      runConversationTurn({ ...fireInput, provider: null }),
+    ]);
+
+    assert.equal(quiet.evaluation.status, fire.evaluation.status);
+    assert.ok(quiet.evaluation.status === "YELLOW" || quiet.evaluation.status === "RED");
+    assert.deepEqual(quiet.metadata.preGate, fire.metadata.preGate);
+    assert.deepEqual(quiet.metadata.postGate, fire.metadata.postGate);
+    assert.equal(quiet.metadata.pendingHumanReplyWouldCreate, fire.metadata.pendingHumanReplyWouldCreate);
+    assert.deepEqual(quiet.responseParts.join(" "), fire.responseParts.join(" "));
+    assert.notDeepEqual(quiet.responseParts, fire.responseParts);
+    assert.doesNotMatch(fire.response.text, /\bi miss you\b|\bwe should travel\b|\bi(?:'ll| will) meet\b/i);
   }
 });
