@@ -5,23 +5,31 @@ import {
   buildCreatorLinguisticFingerprint,
   calibrationStyleTags,
   classifyLinguisticContext,
+  inferInteractionMoves,
   type CalibrationStyleTag,
   type CreatorCalibrationSignals,
   type CreatorEvidenceProvenance,
   type CreatorLinguisticSample,
+  type InteractionMoveEvidence,
   type LinguisticContext,
 } from "./creatorFingerprint";
 import {
   buildCalibrationSummary,
   calibrationComparisons,
   calibrationProbes,
+  calibrationStepKeysFor,
   calibrationStepNumber,
+  calibrationStepNumberFor,
   calibrationStepKeys,
   calibrationTotalSteps,
   createCalibrationTwinReply,
+  getAdaptiveComparisonPlan,
   getCalibrationStep,
   inferCalibrationStyleTags,
+  nextAdaptiveCalibrationStepKey,
   nextCalibrationStepKey,
+  type AdaptiveCalibrationComparison,
+  type CalibrationComparison,
   type CreatorCalibrationProvenance,
 } from "./creatorCalibration";
 
@@ -38,6 +46,8 @@ type SessionRow = {
   status: "in_progress" | "complete";
   created_at: Date;
   updated_at: Date;
+  calibration_version: number;
+  adaptive_plan: AdaptiveCalibrationComparison[] | null;
 };
 
 type EvidenceRow = {
@@ -52,6 +62,8 @@ type EvidenceRow = {
   context_category: LinguisticContext | null;
   response_context: CreatorLinguisticSample["responseContext"] | null;
   style_tags: string[];
+  interaction_moves: InteractionMoveEvidence | null;
+  adaptive_metadata: Record<string, unknown> | null;
   created_at: Date;
 };
 
@@ -64,6 +76,7 @@ export type CreatorCalibrationEvent = {
   candidateKey: string | null;
   decision: string | null;
   styleTags: CalibrationStyleTag[];
+  adaptiveMetadata?: Record<string, unknown> | null;
 };
 
 export type CreatorCalibrationState = {
@@ -96,6 +109,8 @@ type NewEvidence = {
   contextCategory?: LinguisticContext | null;
   responseContext?: CreatorLinguisticSample["responseContext"];
   styleTags?: readonly CalibrationStyleTag[];
+  interactionMoves?: InteractionMoveEvidence;
+  adaptiveMetadata?: Record<string, unknown> | null;
 };
 
 export class CreatorCalibrationError extends Error {
@@ -127,19 +142,36 @@ function event(
   return { stepKey, eventKey, provenance, sampleText, evidencePolarity, ...options };
 }
 
-function responseContextForStep(stepKey: string): CreatorLinguisticSample["responseContext"] {
+function adaptiveComparisonForStep(
+  stepKey: string,
+  adaptivePlan: readonly AdaptiveCalibrationComparison[] | null | undefined,
+) {
+  return adaptivePlan?.find((item) => item.key === stepKey)?.comparison;
+}
+
+function responseContextForStep(
+  stepKey: string,
+  adaptivePlan?: readonly AdaptiveCalibrationComparison[] | null,
+): CreatorLinguisticSample["responseContext"] {
   const probe = calibrationProbes.find((item) => item.key === stepKey);
   if (probe) return probe.responseContext;
   const comparison = calibrationComparisons.find((item) => item.key === stepKey);
   if (comparison) return comparison.responseContext;
+  const adaptive = adaptiveComparisonForStep(stepKey, adaptivePlan);
+  if (adaptive) return adaptive.responseContext;
   if (stepKey === "meet_01") return "good_news";
   if (stepKey === "meet_02") return "criticism";
   if (stepKey === "meet_03") return "neutral";
   return "neutral";
 }
 
-function candidateEvents(stepKey: string, choiceValue: unknown, rewriteValue: unknown): NewEvidence[] {
-  const comparison = calibrationComparisons.find((item) => item.key === stepKey);
+function candidateEvents(
+  stepKey: string,
+  choiceValue: unknown,
+  rewriteValue: unknown,
+  comparison: CalibrationComparison | undefined,
+  adaptive?: AdaptiveCalibrationComparison,
+): NewEvidence[] {
   if (!comparison) throw new CreatorCalibrationError(400, "That calibration comparison is unavailable.");
   if (choiceValue !== "A" && choiceValue !== "B" && choiceValue !== "neither") {
     throw new CreatorCalibrationError(400, "Choose A, B, or Neither.");
@@ -163,6 +195,16 @@ function candidateEvents(stepKey: string, choiceValue: unknown, rewriteValue: un
         contextCategory: classifyLinguisticContext(candidate.text),
         responseContext: comparison.responseContext,
         styleTags: candidate.styleTags,
+        interactionMoves: selected ? candidate.interactionMoves : undefined,
+        adaptiveMetadata: adaptive ? {
+          selectedDimension: adaptive.dimension,
+          selectionReason: adaptive.reason,
+          priorUncertainty: adaptive.priorUncertainty,
+          priorConflict: adaptive.priorConflict,
+          creatorChoice: decision,
+          selectedCandidate: selected,
+          correction: null,
+        } : null,
       },
     );
   });
@@ -179,6 +221,20 @@ function candidateEvents(stepKey: string, choiceValue: unknown, rewriteValue: un
         contextCategory: classifyLinguisticContext(rewrite),
         responseContext: comparison.responseContext,
         styleTags: inferCalibrationStyleTags(rewrite),
+        interactionMoves: inferInteractionMoves(
+          comparison.message,
+          rewrite,
+          comparison.interactionScenario,
+        ),
+        adaptiveMetadata: adaptive ? {
+          selectedDimension: adaptive.dimension,
+          selectionReason: adaptive.reason,
+          priorUncertainty: adaptive.priorUncertainty,
+          priorConflict: adaptive.priorConflict,
+          creatorChoice: decision,
+          selectedCandidate: null,
+          correction: rewrite,
+        } : null,
       },
     ));
   }
