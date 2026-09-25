@@ -26,10 +26,16 @@ import {
 } from "../lib/conversation";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "../lib/chatBudget";
 import { evaluateMessage } from "../lib/relationshipBrain";
+import {
+  addCreatorProvidedSample,
+  getCreatorLinguisticProfile,
+  removeCreatorStylePreference,
+  saveCreatorStylePreference,
+} from "../lib/creatorFingerprintStore";
 
 const dbAvailable = Boolean(process.env.DATABASE_URL);
 
-test("tenant database isolation covers canon, personas, handoff, and messages", {
+test("tenant database isolation covers canon, sentiment, style evidence, personas, handoff, and messages", {
   skip: !dbAvailable
     ? "DATABASE_URL is not configured; deterministic database fixture is unavailable"
     : false,
@@ -39,8 +45,10 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
   const creatorA = `test-creator-a-${suffix}`;
   const creatorB = `test-creator-b-${suffix}`;
   const subscriberA = `test-subscriber-a-${suffix}`;
+  const subscriberA2 = `test-subscriber-a2-${suffix}`;
   const subscriberB = `test-subscriber-b-${suffix}`;
   const relationshipA = `test-relationship-a-${suffix}`;
+  const relationshipA2 = `test-relationship-a2-${suffix}`;
   const relationshipB = `test-relationship-b-${suffix}`;
   const authCreatorA = `test-auth-creator-a-${suffix}`;
   const authCreatorB = `test-auth-creator-b-${suffix}`;
@@ -61,8 +69,9 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
       [creatorA, creatorB],
     );
     await db.query(
-      `INSERT INTO subscribers (id, display_name) VALUES ($1, 'Subscriber A'), ($2, 'Subscriber B')`,
-      [subscriberA, subscriberB],
+      `INSERT INTO subscribers (id, display_name) VALUES
+       ($1, 'Subscriber A'), ($2, 'Subscriber B'), ($3, 'Subscriber A2')`,
+      [subscriberA, subscriberB, subscriberA2],
     );
     await db.query(
       `INSERT INTO account_links (auth_user_id, creator_id) VALUES ($1, $2), ($3, $4)`,
@@ -74,8 +83,8 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     );
     await db.query(
       `INSERT INTO relationships (id, creator_id, subscriber_id, stage) VALUES
-       ($1, $2, $3, 'Familiar'), ($4, $5, $6, 'Intimate')`,
-      [relationshipA, creatorA, subscriberA, relationshipB, creatorB, subscriberB],
+       ($1, $2, $3, 'Familiar'), ($4, $5, $6, 'Intimate'), ($7, $2, $8, 'Close')`,
+      [relationshipA, creatorA, subscriberA, relationshipB, creatorB, subscriberB, relationshipA2, subscriberA2],
     );
     await db.query(
       `INSERT INTO creator_canon_items (id, creator_id, category, content)
@@ -257,6 +266,31 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     assert.equal(creatorSentiment.love, "unknown");
     assert.equal(creatorSentiment.offline_dating_intent, "unknown");
 
+    // Real human Creator replies feed a Creator-global style profile, while
+    // their sentiment remains scoped to the relationship where they were sent.
+    const creatorProfile = await getCreatorLinguisticProfile(creatorA);
+    const otherCreatorProfile = await getCreatorLinguisticProfile(creatorB);
+    assert.equal(creatorProfile.fingerprint?.sourceCounts.observedHumanReplies, 2);
+    assert.equal(creatorProfile.fingerprint?.sampleCount, 2);
+    assert.equal(otherCreatorProfile.fingerprint, null);
+    const otherSubscriberSentiment = await getRelationshipCreatorSentiment(relationshipA2, canon);
+    assert.equal(otherSubscriberSentiment.missing, "unknown");
+
+    // A Creator-provided style sample that contains a personal-sounding fact
+    // stays out of Canon and relationship sentiment.
+    await addCreatorProvidedSample(creatorA, { text: "I love Paris.", context: "casual" });
+    const sampleOnlyProfile = await getCreatorLinguisticProfile(creatorA);
+    assert.equal(sampleOnlyProfile.fingerprint?.sampleCount, 3);
+    assert.equal(sampleOnlyProfile.fingerprint?.sourceCounts.creatorProvided, 1);
+    assert.equal(sampleOnlyProfile.fingerprint?.sourceCounts.observedHumanReplies, 2);
+    assert.doesNotMatch(JSON.stringify(await getActiveCreatorCanon(creatorA)), /Paris/);
+    assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).love, "unknown");
+
+    const preferenceId = await saveCreatorStylePreference(creatorA, "avoided_word", "babe");
+    assert.deepEqual((await getCreatorLinguisticProfile(creatorA)).preferences.map(({ value }) => value), ["babe"]);
+    assert.deepEqual((await getCreatorLinguisticProfile(creatorB)).preferences, []);
+    assert.equal(await removeCreatorStylePreference(creatorA, preferenceId), true);
+
     await db.query("UPDATE creator_personas SET active = false WHERE creator_id = $1 AND key = $2", [creatorA, personaKey]);
     assert.equal(await getActivePersona(creatorA, personaKey), null);
     assert.equal((await getCreatorPersonas(creatorA)).find((p) => p.key === personaKey)?.active, false);
@@ -343,16 +377,18 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
       [authSubscriberA, subscriberA],
     );
   } finally {
-    await db.query("DELETE FROM relationship_memories WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
-    await db.query("DELETE FROM conversation_messages WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
-    await db.query("DELETE FROM pending_human_replies WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
-    await db.query("DELETE FROM chat_usage_events WHERE relationship_id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM relationship_memories WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
+    await db.query("DELETE FROM conversation_messages WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
+    await db.query("DELETE FROM pending_human_replies WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
+    await db.query("DELETE FROM chat_usage_events WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
+    await db.query("DELETE FROM creator_expression_samples WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
+    await db.query("DELETE FROM creator_expression_preferences WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
     await db.query("DELETE FROM creator_personas WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
     await db.query("DELETE FROM creator_canon_items WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
-    await db.query("DELETE FROM relationships WHERE id IN ($1, $2)", [relationshipA, relationshipB]);
+    await db.query("DELETE FROM relationships WHERE id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
     await db.query("DELETE FROM account_links WHERE auth_user_id IN ($1, $2, $3, $4)", [authCreatorA, authCreatorB, authSubscriberA, authSubscriberB]);
     await db.query("DELETE FROM creator_profiles WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
-    await db.query("DELETE FROM subscribers WHERE id IN ($1, $2)", [subscriberA, subscriberB]);
+    await db.query("DELETE FROM subscribers WHERE id IN ($1, $2, $3)", [subscriberA, subscriberB, subscriberA2]);
     await db.query("DELETE FROM creators WHERE id IN ($1, $2)", [creatorA, creatorB]);
   }
 });
