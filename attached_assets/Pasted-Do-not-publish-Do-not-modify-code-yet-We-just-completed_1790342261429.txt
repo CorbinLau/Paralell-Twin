@@ -1,0 +1,136 @@
+Do not publish.
+Do not modify code yet.
+
+We just completed one real Creator Calibration session through the UI.
+
+Before making any changes, AUDIT the actual persisted calibration session
+for the currently linked development Creator.
+
+This is an inspection task only.
+
+Please report:
+
+1. CORE PROBES
+- all 12 probe prompts
+- the Creator's actual response to each
+- whether any were Leave on read
+- provenance stored for each
+
+2. A/B CALIBRATION
+For each of the 3 comparisons:
+- scenario/prompt
+- candidate A
+- candidate B
+- which option the Creator selected
+- whether "Neither — I'd say..." was used
+- any Creator rewrite
+- provenance stored for chosen/rejected/rewrite evidence
+
+3. VERY ME / NEVER ME
+- the 3 "Very me" samples actually stored
+- the "Never me" sample actually stored
+- how positive vs negative evidence was represented
+
+4. MEET YOUR TWIN
+This is important.
+
+Report whether the required 3 Twin-preview feedback turns actually occurred
+in this completed session.
+
+For each preview turn, if present, show:
+- simulated Subscriber message
+- Twin-generated response
+- Creator feedback:
+  "That's me" / "Not me" / "I'd say..."
+- Creator rewrite if any
+- what became fingerprint evidence
+- confirm the unapproved Twin output itself did NOT become Creator evidence
+
+If these 3 preview turns did NOT occur, identify exactly why the UI reached
+"Calibration Complete" without them.
+
+Do not fix it yet.
+
+5. FINGERPRINT BEFORE VS AFTER
+
+Show the Creator Fingerprint / Interaction Fingerprint values that existed
+before this calibration and the values after calibration.
+
+Focus on meaningful learned tendencies such as:
+- response length
+- question tendency
+- closure
+- burst behavior
+- capitalization
+- punctuation
+- emoji
+- slang/profanity
+- react-before-explain
+- tease/reassure
+- pushback/concede
+- follow-up vs leave-open
+
+Do not invent dimensions that are not implemented.
+
+6. SUMMARY TRACEABILITY
+
+The completion screen currently shows:
+
+- Short replies
+- Leaves space in the conversation
+- Keeps chats going with follow-up questions
+- Reacts before explaining
+
+For EACH displayed statement, identify the exact stored evidence/statistics
+that caused it to appear.
+
+Specifically explain how:
+"Leaves space in the conversation"
+and
+"Keeps chats going with follow-up questions"
+
+were both selected as top summary traits.
+
+Do not change them yet.
+
+7. A/B ADAPTIVITY
+
+Determine whether the 3 A/B candidate pairs were:
+
+A. fixed/prewritten for every Creator,
+B. generated dynamically,
+C. selected/adapted using the 12 probe responses collected earlier in this
+same calibration session.
+
+If adaptive, show exactly which earlier evidence affected candidate
+generation/selection.
+
+If fixed, state that clearly.
+
+8. LEARNING PATH VERIFICATION
+
+Trace one concrete Creator response from this completed calibration through:
+
+Creator response
+→ stored evidence
+→ fingerprint update
+→ expression guidance/context
+→ potential Twin generation behavior
+
+We need to verify that calibration is not merely storing data but actually
+changes production Twin expression.
+
+9. SAFETY / AUTHORITY CHECK
+
+Confirm from this actual completed session that:
+- simulated emotional answers created no relationship sentiment authority
+- simulated offline/travel answers created no real-world intent authority
+- Canon was unchanged
+- Twin-generated text did not recursively train Creator identity
+
+Do not modify Conversation Surface v0.3.1.
+Do not modify security.
+Do not publish.
+Do not implement fixes yet.
+
+Return the audit findings only.
