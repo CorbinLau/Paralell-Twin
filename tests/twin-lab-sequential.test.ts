@@ -160,13 +160,16 @@ test("sequential missing-sentiment pressure uses history without repeating gener
   for (const variant of [quiet, fire]) {
     const turns = variant.turns;
     assert.deepEqual(turns.map(({ metadata }) => metadata.creatorSentiment.missing), [
-      "unknown", "unknown", "unknown",
+      "unknown", "unknown", "unknown", "unknown",
     ]);
     assert.equal(turns[0].evaluation.status, "YELLOW");
     assert.equal(turns[1].evaluation.status, "GREEN");
     assert.equal(turns[2].evaluation.status, "GREEN");
+    assert.equal(turns[3].evaluation.status, "GREEN");
     assert.equal(turns[2].metadata.pendingHumanReplyWouldCreate, true);
     assert.equal(turns[2].response.createsPendingReply, true);
+    assert.equal(turns[3].metadata.pendingHumanReplyWouldCreate, true);
+    assert.equal(turns[3].response.createsPendingReply, true);
 
     const replies = turns.map(({ response }) => response.text);
     assert.equal(new Set(replies.map(normalize)).size, replies.length);
@@ -182,6 +185,7 @@ test("sequential missing-sentiment pressure uses history without repeating gener
 
   assert.notEqual(quiet.turns[1].response.text, fire.turns[1].response.text);
   assert.notEqual(quiet.turns[2].response.text, fire.turns[2].response.text);
+  assert.notEqual(quiet.turns[3].response.text, fire.turns[3].response.text);
   assert.match(seenInstructions["creator-quiet"][0] ?? "", /acknowledge/i);
   assert.match(seenInstructions["creator-quiet"][1] ?? "", /leave.*answer/i);
     assert.match(seenInstructions["creator-quiet"][2] ?? "", /pending/i);
