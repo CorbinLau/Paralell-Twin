@@ -93,15 +93,17 @@ export async function POST(request: Request) {
     };
 
     if (evaluation.status === "RED") {
+      let safeReply = evaluation.suggestedResponse;
       try {
         const turn = await runConversationTurn(immediateTurnInput);
+        safeReply = turn.response.text;
         return NextResponse.json(await persistChatExchange(
           relationship.id, message, turn.response.text, true, requestId,
         ));
       } catch {
         console.error("Could not persist the deferred question for the creator.");
         return NextResponse.json({
-          reply: `${evaluation.suggestedResponse} I couldn't save this for the creator just now. Please try again later.`,
+          reply: `${safeReply} I couldn't save this for the creator just now. Please try again later.`,
           handoffSaved: false,
         });
       }

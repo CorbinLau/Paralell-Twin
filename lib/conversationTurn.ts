@@ -120,20 +120,18 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       wasRewritten: false,
       createsPendingReply: true,
     };
-  } else if (socialPlan.immediateReply !== null) {
-    generationSource = "social_response";
-    response = {
-      text: socialPlan.immediateReply,
-      wasRewritten: false,
-      createsPendingReply: false,
-    };
-  } else if (boundedReply !== null) {
-    generationSource = "bounded_response";
-    response = {
-      text: boundedReply,
-      wasRewritten: true,
-      createsPendingReply: false,
-    };
+  } else if (socialPlan.immediateReply !== null || boundedReply !== null) {
+    const surfaceText = socialPlan.immediateReply ?? boundedReply!;
+    generationSource = socialPlan.immediateReply !== null ? "social_response" : "bounded_response";
+    response = applyPostGenerationGate({
+      response: surfaceText,
+      message: input.message,
+      mode,
+      persona,
+      evaluation,
+      canon: input.creatorCanon,
+      creatorSentiment,
+    });
   } else {
     const provider = input.provider === undefined ? getLlmProvider() : input.provider;
     let generatedResponse: string | null = null;
