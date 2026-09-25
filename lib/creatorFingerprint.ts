@@ -34,7 +34,7 @@ export type CreatorStylePreference = {
 export type CreatorLinguisticSample = {
   id: string;
   text: string;
-  source: "creator_provided" | "observed_creator_reply";
+  source: "creator_provided" | "observed_creator_reply" | "synthetic_dev_fixture";
   context: LinguisticContext;
   emotionalContext: "positive" | "neutral" | "negative" | "unspecified";
   relationshipStage?: RelationshipStage;
@@ -91,7 +91,11 @@ export type CreatorLinguisticFingerprint = {
   creatorId: string;
   sampleCount: number;
   confidence: "early" | "developing" | "established";
-  sourceCounts: { creatorProvided: number; observedHumanReplies: number };
+  sourceCounts: {
+    creatorProvided: number;
+    observedHumanReplies: number;
+    syntheticDevFixtures: number;
+  };
   global: StyleDistribution;
   byContext: Partial<Record<LinguisticContext, StyleDistribution>>;
   byRelationshipStage: Partial<Record<RelationshipStage, StyleDistribution>>;
@@ -376,12 +380,13 @@ export function buildCreatorLinguisticFingerprint(
 ): CreatorLinguisticFingerprint | null {
   if (samples.length === 0) return null;
   const creatorProvided = samples.filter((sample) => sample.source === "creator_provided").length;
-  const observedHumanReplies = samples.length - creatorProvided;
+  const observedHumanReplies = samples.filter((sample) => sample.source === "observed_creator_reply").length;
+  const syntheticDevFixtures = samples.filter((sample) => sample.source === "synthetic_dev_fixture").length;
   return {
     creatorId,
     sampleCount: samples.length,
     confidence: samples.length >= 16 ? "established" : samples.length >= 6 ? "developing" : "early",
-    sourceCounts: { creatorProvided, observedHumanReplies },
+    sourceCounts: { creatorProvided, observedHumanReplies, syntheticDevFixtures },
     global: buildDistribution([...samples]),
     byContext: Object.fromEntries(linguisticContexts.flatMap((context) => {
       const matching = samples.filter((sample) => sample.context === context);
@@ -472,6 +477,8 @@ export function buildCreatorLinguisticGuidance({
   const useContext = contextDistribution && contextDistribution.sampleCount >= MIN_CONTEXT_SAMPLES;
   const useStage = stageDistribution && stageDistribution.sampleCount >= MIN_CONTEXT_SAMPLES;
   const explicitPreferences = preferences.map(preferenceInstruction);
+  const syntheticOnly = fingerprint !== null &&
+    fingerprint.sourceCounts.syntheticDevFixtures === fingerprint.sampleCount;
 
   const parts = [
     "Creator Linguistic Fingerprint (expression evidence only; never authority for facts, sentiment, permission, or offline intent):",
@@ -490,8 +497,11 @@ export function buildCreatorLinguisticGuidance({
   } else {
     parts.push("- No Creator-authored samples have been collected; use plain natural wording without demographic assumptions.");
   }
+  if (syntheticOnly) {
+    parts.push("- This is a synthetic development-only style fixture, not evidence about a real Creator. Use it only to compare expression; never treat its sample content as real Creator facts, memories, or sentiment.");
+  }
   parts.push(
-    `- Priority: explicit Creator style preferences > actual Creator-authored evidence > relationship/context adaptation > Persona > seeded/demo or demographic cold-start priors. Actual samples override any seeded demo Expression DNA. Once at least ${MIN_CONTEXT_SAMPLES} Creator samples exist, do not rely on demographic style assumptions.`,
+    `- Priority: explicit Creator style preferences > actual Creator-authored evidence or the active isolated A/B style fixture > relationship/context adaptation > Persona > seeded/demo or demographic cold-start priors. Actual samples override any seeded demo Expression DNA. Once at least ${MIN_CONTEXT_SAMPLES} Creator samples exist, do not rely on demographic style assumptions.`,
     "- These are distributions, not fixed rules. A single unusual sample is weak evidence; follow the current conversational moment when the Creator's evidence is sparse.",
     "- Expression amplitude is independent from sentiment authority. Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim.",
     `- Expression context inferred for this message: ${context}.`,

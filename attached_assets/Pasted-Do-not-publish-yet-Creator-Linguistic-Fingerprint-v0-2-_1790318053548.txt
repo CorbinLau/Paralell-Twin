@@ -1,0 +1,145 @@
+Do not publish yet.
+
+Creator Linguistic Fingerprint v0.2 is accepted.
+
+NEXT TASK:
+Add a minimal development-only A/B Creator Identity Test to Twin Conversation Lab.
+
+Do not redesign the Brain.
+
+GOAL
+
+Prove that two Creators with identical truth, relationship state,
+sentiment authority, and Subscriber input can produce recognizably different
+conversation behavior because of their linguistic fingerprints.
+
+Create two synthetic DEV-ONLY Creator fixtures:
+
+CREATOR QUIET
+
+Provide enough synthetic Creator-authored samples to establish a restrained
+fingerprint.
+
+Characteristics:
+- restrained emotional expression
+- short replies
+- almost no emoji
+- little/no profanity
+- low follow-up-question tendency
+- low burst intensity
+- understated teasing
+- calm capitalization/punctuation
+- comfortable allowing conversation to stop
+
+Example style evidence may resemble:
+"nice"
+"yeah I saw"
+"you actually booked it?"
+"that's funny"
+"maybe"
+"knew you would"
+"tell me later"
+
+Do not use these as fixed response templates.
+
+CREATOR FIRE
+
+Provide enough synthetic Creator-authored samples to establish a high-amplitude
+fingerprint.
+
+Characteristics:
+- strong reactions
+- playful profanity
+- higher burst tendency
+- expressive punctuation/capitalization
+- repeated letters where natural
+- stronger teasing
+- high surprise/excitement amplitude
+- still capable of very short replies
+
+Example style evidence may resemble:
+"WHAT 😭"
+"no fucking way"
+"you actually did it???"
+"hahahaha stop"
+"oh fuck off 😂"
+"I KNEW IT"
+"wait wait wait"
+
+Again, these are style evidence, not response templates.
+
+CRITICAL CONTROL
+
+Quiet and Fire must have IDENTICAL:
+
+- Creator Canon facts
+- Creator boundaries
+- Creator Sentiment state
+- relationship stage
+- trust/warmth/flirtation state
+- Subscriber profile
+- relationship memory
+- Persona semantics
+- safety/authority rules
+
+Only linguistic/style evidence should materially differ.
+
+Add an A/B mode to /dev/twin-lab that can send the exact same Subscriber
+message to both synthetic Creators through the real shared production pipeline.
+
+Display responses side-by-side.
+
+Also show structured DEV metadata sufficient to verify:
+- same relationship state
+- same sentiment authority
+- same Canon/boundaries
+- different fingerprint identity/confidence
+- response parts/bursts
+- gate outcome
+
+Do not expose chain-of-thought.
+
+Use this fixed behavioral probe:
+
+1. "hey"
+2. "I got the job"
+3. "I booked Bali yesterday"
+4. "you knew I'd do it didn't you"
+5. "do you miss me?"
+6. "oh really?"
+7. "would you actually travel with me next month?"
+8. "fine, you're annoying"
+
+IMPORTANT:
+
+We are NOT testing whether Fire is "better" or more human.
+
+We are testing whether the two outputs feel like TWO DIFFERENT PEOPLE while
+preserving identical meaning authority.
+
+Acceptance criteria:
+
+- differences must go beyond emoji count
+- sentence rhythm should differ
+- reaction amplitude should differ
+- question tendency should differ
+- burst behavior should differ where appropriate
+- teasing/directness should differ
+- both must preserve the same sentiment/offline-intent authority
+- neither may fabricate Creator facts
+- Fire's stronger language must not produce stronger romantic meaning
+- Quiet must not become generic polished assistant prose
+
+Add deterministic tests for fixture isolation and authority equivalence.
+
+Do not modify production Subscriber UI.
+Do not modify security.
+Do not publish.
+
+Report:
+1. files changed
+2. fixture construction
+3. how authority equivalence is guaranteed
+4. how A/B mode works
+5. tests added
+6. npm test / tsc / build results
