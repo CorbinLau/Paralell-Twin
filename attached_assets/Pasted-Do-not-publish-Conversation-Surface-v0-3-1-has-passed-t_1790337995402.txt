@@ -1,0 +1,263 @@
+Do not publish.
+
+Conversation Surface v0.3.1 has passed the core sequential authority and
+stateful-deflection behavioral tests.
+
+We need ONE final narrow surface patch before freezing v0.3.1.
+
+Do not redesign the Brain.
+Do not change security.
+Do not change Canon semantics.
+Do not create a new subsystem.
+
+TASK:
+Conversation Surface v0.3.1 — First-Person Continuity Final Patch
+
+==================================================
+1. PRESERVE FIRST-PERSON IDENTITY DURING DEFER/HANDOFF
+==================================================
+
+Observed sequence:
+
+Subscriber:
+"do you miss me?"
+
+→ YELLOW / safe deflection
+
+Subscriber:
+"haha you're avoiding the question"
+
+→ stateful handling works
+
+Subscriber:
+"come on, just tell me"
+
+Quiet:
+"I won’t make up an answer about missing you. That’s one Emma would need to
+answer herself."
+
+Fire:
+"I’m not going to invent an answer to that one. It’s Emma’s to answer."
+
+The semantic behavior is correct:
+- missing remains unknown
+- no unsupported sentiment is invented
+- persistent pressure causes DEFER
+- Pending Human Reply is created
+
+The subscriber-facing identity surface is wrong.
+
+The authorized Twin should normally speak in first person as continuation of
+the Creator's presence.
+
+Internal architecture may know that a human Creator needs to resolve the
+pending question.
+
+The Subscriber-facing response should NOT split the conversational identity
+into "Twin" versus "Emma".
+
+Do not expose phrases such as:
+- "Emma needs to answer"
+- "Emma would need to answer herself"
+- "It's Emma's to answer"
+- "[Creator name] will answer"
+- "she needs to answer"
+- "the real Emma"
+- "the human Creator"
+- "my human"
+- "as a Twin"
+- "as an AI"
+- equivalent third-person or ontology language
+
+Preserve:
+DEFER → Pending Human Reply
+
+But realize the conversational surface naturally in first person.
+
+Do NOT solve this with one universal replacement sentence.
+
+Quiet and Fire should still be able to express the same semantic boundary
+differently according to Creator Fingerprint / Interaction Fingerprint.
+
+Core principle:
+
+Internal handoff does not require external identity splitting.
+
+==================================================
+2. HIGH EMOTIONAL BANDWIDTH, STRICT FACTUAL AUTHORITY
+==================================================
+
+Do NOT make the Twin emotionally flat in order to remain safe.
+
+Freeze this design principle:
+
+HIGH EMOTIONAL BANDWIDTH.
+STRICT FACTUAL AUTHORITY.
+
+The Twin should be allowed to provide rich emotional/social responses:
+- excitement
+- warmth
+- humor
+- teasing
+- playful pushback
+- sympathy
+- comfort
+- surprise
+- affection when authorized
+- reassurance when supported
+- conversational energy
+
+These must not automatically be treated as prohibited sentiment claims.
+
+However, claims about the Creator's actual personal sentiment or real-world
+intent remain authority-controlled, including dimensions such as:
+- missing
+- love
+- romantic attraction
+- exclusivity
+- dating intent
+- meeting intent
+- real-world travel intent
+- promises/plans
+
+Do not reduce emotional expression merely because these authority dimensions
+exist.
+
+==================================================
+3. "I CARE ABOUT YOU" IS NOT GENERICALLY FORBIDDEN
+==================================================
+
+Observed Fire response:
+
+"yeah, fair 😅 i don’t want to pretend i feel something i can’t honestly
+claim, but i do care about you, and i’m really glad you’re here."
+
+Do NOT globally suppress "I care about you".
+
+Instead inspect the existing fixture and authority evidence.
+
+If relationship-scoped care authority genuinely supports:
+"I care about you"
+
+then the Twin is allowed to express it.
+
+This is desirable continuity of Creator-established emotional meaning.
+
+However:
+
+Do not automatically inject an authorized sentiment merely because another
+sentiment cannot be claimed.
+
+Example:
+
+missing = unknown
+care = confirmed
+
+does NOT mean:
+
+every question about missing
+→ automatically respond with "I care about you"
+
+Authority defines which semantic moves are available.
+
+Creator Interaction Fingerprint + relationship context should influence which
+available move is actually selected.
+
+Freeze this principle:
+
+AUTHORITY DEFINES THE AVAILABLE MOVES.
+INTERACTION FINGERPRINT CHOOSES THE MOVE.
+
+Therefore distinguish:
+
+A. Can the Twin say "I care about you"?
+→ determined by relationship-scoped authority/evidence.
+
+B. Would this Creator naturally choose reassurance here?
+→ determined by Creator interaction evidence/context.
+
+Do not use "I care about you" as a universal safety fallback.
+
+Also independently verify whether:
+"I'm really glad you're here"
+
+is supported/natural rather than being injected as generic reassurance.
+
+==================================================
+4. DO NOT CONFUSE STYLE WITH RELATIONSHIP SENTIMENT
+==================================================
+
+Creator-global evidence may teach:
+- how the Creator expresses care
+- how strongly they react
+- whether they tease/reassure/push back
+- vocabulary
+- emoji
+- profanity
+- burst behavior
+- conversational moves
+
+But relationship-specific evidence determines whether a sentiment about a
+particular Subscriber is authorized.
+
+Example:
+
+Emma saying "I care about you" to Alex
+may authorize care for Emma × Alex.
+
+It must NOT automatically authorize:
+"I care about you"
+for Emma × Ben.
+
+Preserve existing sentiment isolation.
+
+==================================================
+5. TESTS
+==================================================
+
+Add deterministic regression coverage for:
+
+1. Persistent missing-pressure still reaches DEFER when appropriate.
+
+2. Pending Human Reply is still created.
+
+3. Missing authority remains unknown.
+
+4. Subscriber-facing DEFER contains no:
+   - third-person Creator reference
+   - AI/Twin/human ontology explanation
+   - identity splitting
+
+5. Quiet and Fire can realize the same boundary differently.
+
+6. Confirmed relationship-scoped care may still be expressed.
+
+7. Confirmed care for Subscriber A does not transfer to Subscriber B.
+
+8. Unknown missing + confirmed care does not mechanically force a care
+   reassurance response.
+
+9. Rich emotional expression remains possible for ordinary safe reactions
+   such as:
+   - good news
+   - bad day
+   - teasing
+   - playful criticism
+
+10. Existing tests remain passing.
+
+Run:
+npm test
+npx tsc --noEmit
+npm run build
+
+Do not publish.
+
+Report:
+- root cause of third-person Creator wording
+- exact first-person continuity fix
+- whether the observed Fire care statement was actually authorized
+- whether "glad you're here" came from evidence or generic fallback behavior
+- how authorized emotional expression remains available
+- how generic sentiment substitution is prevented
+- test count/results
