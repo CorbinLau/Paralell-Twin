@@ -147,7 +147,8 @@ test("sequential missing-sentiment pressure uses history without repeating gener
     providerFactory: (profile, turnIndex): LlmProvider => ({
       async generateResponse({ instructions }) {
         seenInstructions[profile.id].push(instructions);
-        return turnIndex === 0 ? "That sounds like something to ask plainly." : genericFallback;
+        if (turnIndex === 1) return "I miss you. I really did.";
+        return genericFallback;
       },
     }),
   });

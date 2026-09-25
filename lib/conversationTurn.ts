@@ -220,9 +220,41 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       canon: input.creatorCanon,
       creatorSentiment,
     });
-    response = surfaceRepairText !== null
-      ? { ...postGateResponse, wasRewritten: true }
+    const statefulDeflection = [
+      "ACKNOWLEDGE_PRIOR_DEFLECTION",
+      "HOLD_AFTER_REPEAT",
+      "KEEP_PENDING_FOR_CREATOR",
+    ].includes(socialPlan.intent);
+    const postGateSurfaceNeedsReplacement = statefulDeflection &&
+      shouldReplaceSocialSurface({
+        response: postGateResponse.text,
+        message: input.message,
+        intent: socialPlan.intent,
+        history: input.history,
+      });
+    const postGateSurfaceFallback = postGateSurfaceNeedsReplacement
+      ? socialResponseFallback({
+          intent: socialPlan.intent,
+          message: input.message,
+          persona,
+          history: input.history,
+          creatorLinguisticFingerprint: input.creatorLinguisticFingerprint ?? null,
+        })
+      : null;
+    const finalPostGateResponse = postGateSurfaceFallback !== null
+      ? applyPostGenerationGate({
+          response: postGateSurfaceFallback,
+          message: input.message,
+          mode,
+          persona,
+          evaluation,
+          canon: input.creatorCanon,
+          creatorSentiment,
+        })
       : postGateResponse;
+    response = surfaceRepairText !== null || postGateSurfaceFallback !== null
+      ? { ...finalPostGateResponse, wasRewritten: true }
+      : finalPostGateResponse;
   }
 
   const boundedSurface = realizeBoundedInteractionSurface({
