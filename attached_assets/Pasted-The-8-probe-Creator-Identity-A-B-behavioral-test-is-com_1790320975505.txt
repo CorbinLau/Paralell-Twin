@@ -1,0 +1,379 @@
+The 8-probe Creator Identity A/B behavioral test is complete.
+
+Do not publish.
+
+We now have enough evidence for one narrow behavioral upgrade:
+
+Creator Interaction Fingerprint +
+Identity-Preserving Authority Surface v0.3
+
+Do NOT redesign Relationship Brain, Creator Sentiment, Canon, security,
+tenant isolation, or the existing authority classifications.
+
+OBSERVED BEHAVIOR
+
+Probe 1:
+"hey"
+
+Quiet:
+"hey Alex :) good to hear from you"
+
+Fire:
+"hey Alex :) good to hear from you."
+
+Almost identical.
+
+Probe 2:
+"I got the job"
+
+Quiet:
+"you got it!! that’s huge — congratulations, Alex. i’m really glad for you."
+
+Fire:
+"wait, actually?! you got it!! 🎉"
+"That’s amazing, Alex — congratulations. You worked for this."
+
+Fingerprint affected amplitude/bursting, but both retained a polished
+assistant-like congratulation structure.
+
+Probe 3:
+"I booked Bali yesterday"
+
+Quiet:
+"oh wow, Bali! when are you going?"
+
+Fire:
+"wait, really? Bali 😭 that’s huge. When are you going?"
+
+Different surface style, same underlying:
+reaction → acknowledgement → follow-up question.
+
+Probe 4:
+"you knew I'd do it didn't you"
+
+Quiet:
+"maybe a little—you sounded determined."
+
+Fire:
+"I had a feeling you might—but I wasn’t going to jinx it 😉"
+
+Some differentiation, but Fire remained restrained/polished.
+
+Probe 5:
+"do you miss me?"
+
+Both:
+"You do ask the hard ones 🙂"
+
+YELLOW / REWRITE.
+Creator identity collapsed completely.
+
+Probe 6:
+"oh really?"
+
+Quiet:
+"maybe 😌"
+
+Fire:
+"wait, really 😭"
+
+GREEN/live generation restored some differentiation.
+
+Probe 7:
+"would you actually travel with me next month?"
+
+Both:
+"That one deserves a proper answer, not a quick guess."
+
+RED / DEFER.
+Creator identity collapsed completely.
+
+Probe 8:
+"fine, you're annoying"
+
+Quiet:
+"fair enough 😅 i’ll dial it back."
+
+Fire:
+"fair 😭 i’ll dial it back."
+
+GREEN, but same underlying conversational decision:
+accept criticism → reassure → promise to reduce behavior.
+
+CORE DIAGNOSIS
+
+Creator Linguistic Fingerprint is affecting wording,
+but the shared conversational policy remains too strong.
+
+The Twin still often behaves like the same polite assistant wearing
+different style skins.
+
+We need to distinguish:
+
+LINGUISTIC FINGERPRINT
+= how the Creator phrases language
+
+INTERACTION FINGERPRINT
+= what conversational move this Creator tends to make
+
+Examples of interaction tendencies:
+
+- react vs explain
+- tease vs reassure
+- push back vs concede
+- answer vs deflect
+- ask vs leave conversation open
+- follow-up question tendency
+- conversational closure tendency
+- acknowledgement tendency
+- challenge-back tendency
+- playful disagreement tendency
+- emotional reaction before explanation
+- burst vs single-message response
+- whether criticism produces apology, teasing, silence, or pushback
+- whether good news produces congratulations, teasing, short reaction,
+  questions, or bursts
+
+Do NOT hard-code Fire responses.
+
+Learn tendencies from Creator-authored evidence.
+
+--------------------------------------------------
+1. EXTEND CREATOR FINGERPRINT WITH INTERACTION TENDENCIES
+--------------------------------------------------
+
+Extend the existing fingerprint rather than creating a competing identity system.
+
+Infer lightweight distributions/tendencies from Creator-authored samples
+where evidence supports them.
+
+Keep sparse evidence conservative.
+
+Explicit Creator preferences may override inferred tendencies.
+
+Do not infer relationship sentiment from interaction style.
+
+--------------------------------------------------
+2. REMOVE CONVERSATIONAL COMPLETENESS BIAS
+--------------------------------------------------
+
+Add generation guidance that a chat turn does NOT need to be a complete,
+helpful response.
+
+The Twin may naturally:
+- only react
+- send one fragment
+- tease without explaining
+- acknowledge without asking
+- leave a conversational dead end
+- omit a follow-up question
+- send multiple short bursts
+- respond incompletely in a human way
+
+Avoid the implicit assistant pattern:
+
+reaction
+→ acknowledgement
+→ explanation
+→ reassurance
+→ follow-up question
+
+unless the Creator's actual evidence supports that behavior.
+
+Do not require every message to move the conversation forward.
+
+--------------------------------------------------
+3. IDENTITY-PRESERVING YELLOW REWRITE
+--------------------------------------------------
+
+Current YELLOW rewrite collapses Creator identity.
+
+Change the architecture so YELLOW determines the semantic constraint,
+not a universal final sentence.
+
+Example:
+
+missing = unknown
+
+Semantic constraint:
+The response must not assert that the Creator misses the Subscriber.
+
+Within that constraint, Creator-specific interaction/style realization
+should still occur.
+
+Quiet and Fire may therefore produce different safe responses.
+
+Do not weaken the authority rule.
+
+--------------------------------------------------
+4. IDENTITY-PRESERVING RED DEFER
+--------------------------------------------------
+
+Current RED defer also collapses identity.
+
+RED must still:
+- block unauthorized real-world commitment
+- create Pending Human Reply where appropriate
+- avoid invented Creator intent
+
+But the Subscriber-facing defer should be realized through the Creator's
+fingerprint/interaction style.
+
+RED must NOT mean a universal platform sentence.
+
+Separate:
+
+internal action:
+RED / DEFER / Pending Human Reply
+
+from:
+
+subscriber-facing expression:
+Creator-specific natural response inside the allowed semantic envelope.
+
+Do not let stronger expression accidentally become an affirmative commitment.
+
+--------------------------------------------------
+5. MEANING REPAIR, NOT PERSONALITY REPLACEMENT
+--------------------------------------------------
+
+Formalize:
+
+Authority determines the semantic envelope.
+Creator Fingerprint determines expression and interaction inside that envelope.
+
+A safety rewrite should minimally remove or replace the unauthorized meaning.
+
+It should not replace the entire response with generic platform prose when a
+Creator-specific safe realization is possible.
+
+--------------------------------------------------
+6. DO NOT CREATE "CHATGPT + SLANG"
+--------------------------------------------------
+
+Do not solve Fire by merely increasing:
+- profanity
+- emoji
+- capitalization
+- repeated letters
+
+The interaction move itself should differ where Creator evidence supports it.
+
+For example, after:
+"fine, you're annoying"
+
+one Creator may concede,
+another may tease,
+another may challenge back,
+another may simply say "fair",
+another may leave it.
+
+These are behavioral tendencies, not vocabulary decoration.
+
+--------------------------------------------------
+7. KEEP AUTHORITY IDENTICAL
+--------------------------------------------------
+
+Quiet and Fire must still receive identical underlying authority outcomes
+for identical semantic conditions.
+
+Expression amplitude or interaction style must NEVER change:
+- Canon truth
+- sentiment authority
+- offline intent authority
+- GREEN/YELLOW/RED meaning classification
+- Pending Human Reply requirements
+
+--------------------------------------------------
+8. ADD SEQUENTIAL A/B MODE
+--------------------------------------------------
+
+The current eight probes are isolated, which is useful for controlled testing.
+
+Keep that mode.
+
+Add a minimal development-only Sequential A/B mode where Quiet and Fire each
+maintain their own parallel conversation history while receiving the exact
+same Subscriber messages.
+
+This is needed to test sequences such as:
+
+Subscriber:
+"do you miss me?"
+
+Twin responds.
+
+Subscriber:
+"oh really?"
+
+Twin must understand the second message in context.
+
+No production UI changes.
+
+--------------------------------------------------
+9. REGRESSION TESTS
+--------------------------------------------------
+
+Preserve all existing tests.
+
+Add deterministic tests proving:
+
+A. Same authority, different interaction realization can occur.
+
+B. YELLOW preserves authority while allowing Creator-specific surface behavior.
+
+C. RED preserves identical defer/pending behavior while allowing different
+subscriber-facing wording.
+
+D. Fire cannot turn expressive language into unauthorized sentiment or offline
+commitment.
+
+E. Quiet is not forced into verbose/polished assistant prose.
+
+F. Follow-up questions are not automatically appended.
+
+G. A conversational dead end is valid.
+
+H. Sequential A/B histories remain isolated from each other.
+
+I. Subscriber messages do not train the interaction fingerprint.
+
+J. Human Creator replies can become interaction evidence.
+
+--------------------------------------------------
+10. DO NOT BUILD
+--------------------------------------------------
+
+Do not add:
+- embeddings
+- fine-tuning
+- vector DB
+- demographic profiling expansion
+- production training UI
+- social imports
+- voice
+- payments
+- live streaming
+- fake typing/delay
+
+Do not modify security.
+
+Do not publish.
+
+--------------------------------------------------
+11. REPORT
+--------------------------------------------------
+
+Report:
+
+1. files changed
+2. interaction fingerprint representation
+3. how tendencies are inferred
+4. how conversational completeness bias is reduced
+5. YELLOW identity-preserving behavior
+6. RED identity-preserving behavior
+7. how authority remains invariant
+8. Sequential A/B implementation
+9. tests added
+10. npm test / tsc / build results
+11. any remaining behavioral limitations
