@@ -1,4 +1,4 @@
-import type { PersonaName, RelationshipStage } from "./relationshipBrain";
+import type { EvaluationStatus, PersonaName, RelationshipStage } from "./relationshipBrain";
 
 export type ExpressionProvenance = "creator_observed" | "creator_confirmed" | "seeded_demo";
 export type ExpressionTendency = "rare" | "occasional" | "frequent";
@@ -55,6 +55,22 @@ export const emmaDemoExpressionDNA: CreatorExpressionDNA = {
   warmthStyle: "grounded and attentive, with light playfulness",
 };
 
+export function classifyExpressionMoment(message: string, status: EvaluationStatus): ExpressionMoment {
+  const normalized = message.trim().toLowerCase();
+  if (
+    status !== "GREEN" ||
+    normalized.length > 150 ||
+    /\b(?:got the job|interview|passed|promoted|fired|death|died|lost someone|breakup|scared|struggling|miss you|love you|hospital|diagnosis)\b/.test(normalized)
+  ) return "emotionally_important";
+
+  const words = normalized.match(/[\p{L}\p{N}']+/gu) ?? [];
+  if (words.length <= 5 && (
+    /\b(?:guess what|what|look|lol|lmao|haha|no way|you won't believe)\b/.test(normalized) ||
+    normalized.length <= 20
+  )) return "light";
+  return "ordinary";
+}
+
 function normalizedComparable(text: string) {
   return text.toLowerCase().normalize("NFKC")
     .replace(/[^\p{L}\p{N}\s]/gu, " ")
@@ -73,7 +89,7 @@ function recentRhythmCue(replies: readonly string[]) {
   const openers = recent.map((reply) =>
     normalizedComparable(reply).split(" ").slice(0, 3).join(" "),
   ).filter(Boolean);
-  const repeatedOpening = openers.length >= 2 && openers.at(-1) === openers.at(-2);
+  const repeatedOpening = openers.length >= 2 && openers[openers.length - 1] === openers[openers.length - 2];
   const cues: string[] = [];
   if (lastTwoQuestions) cues.push("Recent Creator replies already ended with questions; let this reply stand unless a question is genuinely useful.");
   if (repeatedOpening) cues.push("The last two Creator replies reused an opening; choose a different natural start.");
