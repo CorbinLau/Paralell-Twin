@@ -490,8 +490,8 @@ function presentStep(
 export async function getCreatorCalibrationState(creatorId: string): Promise<CreatorCalibrationState> {
   const db = getDb();
   const sessionResult = await db.query<SessionRow>(
-    `SELECT id::text, creator_id, current_step, status, created_at, updated_at
-            , calibration_version, adaptive_plan
+    `SELECT id::text, creator_id, current_step, status, created_at, updated_at,
+            calibration_version, adaptive_plan
        FROM creator_calibration_sessions
       WHERE creator_id = $1
       ORDER BY created_at DESC
@@ -539,7 +539,8 @@ export async function startCreatorCalibration(creatorId: string): Promise<Creato
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1)::bigint)", [`creator-calibration:${creatorId}`]);
     const active = await client.query<SessionRow>(
-      `SELECT id::text, creator_id, current_step, status, created_at, updated_at
+      `SELECT id::text, creator_id, current_step, status, created_at, updated_at,
+              calibration_version, adaptive_plan
          FROM creator_calibration_sessions
         WHERE creator_id = $1 AND status = 'in_progress'
         ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
@@ -551,7 +552,8 @@ export async function startCreatorCalibration(creatorId: string): Promise<Creato
       return getCreatorCalibrationState(creatorId);
     }
     const latest = await client.query<SessionRow>(
-      `SELECT id::text, creator_id, current_step, status, created_at, updated_at
+      `SELECT id::text, creator_id, current_step, status, created_at, updated_at,
+              calibration_version, adaptive_plan
          FROM creator_calibration_sessions
         WHERE creator_id = $1
         ORDER BY created_at DESC LIMIT 1`,
@@ -563,8 +565,9 @@ export async function startCreatorCalibration(creatorId: string): Promise<Creato
       return getCreatorCalibrationState(creatorId);
     }
     await client.query(
-      `INSERT INTO creator_calibration_sessions (id, creator_id, current_step, status)
-       VALUES ($1::uuid, $2, 'probe_01', 'in_progress')`,
+      `INSERT INTO creator_calibration_sessions
+        (id, creator_id, current_step, status, calibration_version)
+       VALUES ($1::uuid, $2, 'probe_01', 'in_progress', 2)`,
       [randomUUID(), creatorId],
     );
     await client.query("COMMIT");
@@ -582,11 +585,8 @@ export async function submitCreatorCalibrationAnswer(
   creatorId: string,
   body: Record<string, unknown>,
 ): Promise<CreatorCalibrationState> {
-  if (
-    typeof body.stepKey !== "string" ||
-    body.stepKey === "complete" ||
-    !calibrationStepKeys.includes(body.stepKey as typeof calibrationStepKeys[number])
-  ) {
+  const validStepKeys = new Set([...calibrationStepKeys, ...calibrationStepKeysFor(true)]);
+  if (typeof body.stepKey !== "string" || body.stepKey === "complete" || !validStepKeys.has(body.stepKey)) {
     throw new CreatorCalibrationError(400, "That calibration step is unavailable.");
   }
   const stepKey = body.stepKey;
@@ -595,7 +595,8 @@ export async function submitCreatorCalibrationAnswer(
   try {
     await client.query("BEGIN");
     const sessionResult = await client.query<SessionRow>(
-      `SELECT id::text, creator_id, current_step, status, created_at, updated_at
+      `SELECT id::text, creator_id, current_step, status, created_at, updated_at,
+              calibration_version, adaptive_plan
          FROM creator_calibration_sessions
         WHERE creator_id = $1
         ORDER BY created_at DESC LIMIT 1 FOR UPDATE`,
@@ -621,25 +622,48 @@ export async function submitCreatorCalibrationAnswer(
 
     const currentEvents = await client.query<EvidenceRow>(
       `SELECT id::text, step_key, event_key, provenance, sample_text, evidence_polarity,
-              candidate_key, decision, context_category, response_context, style_tags, created_at
+              candidate_key, decision, context_category, response_context, style_tags,
+              interaction_moves, adaptive_metadata, created_at
          FROM creator_calibration_evidence
         WHERE creator_id = $1 AND session_id = $2::uuid AND step_key = $3
         ORDER BY created_at, id`,
       [creatorId, session.id, stepKey],
     );
     const twinReply = currentEvents.rows.find((item) => item.provenance === "TWIN_GENERATED")?.sample_text ?? undefined;
-    const evidence = answerEvents(stepKey, body, twinReply);
+    const adaptivePlan = session.calibration_version >= 2 ? session.adaptive_plan : null;
+    const evidence = answerEvents(stepKey, body, twinReply, adaptivePlan);
     for (const item of evidence) await insertEvidence(client, creatorId, session.id, item);
 
-    const nextStep = nextCalibrationStepKey(stepKey);
+    let nextAdaptivePlan = adaptivePlan;
+    if (session.calibration_version >= 2 && stepKey === "probe_12") {
+      const moveEvidence = await client.query<{ interaction_moves: InteractionMoveEvidence | null }>(
+        `SELECT interaction_moves
+           FROM creator_calibration_evidence
+          WHERE creator_id = $1 AND session_id = $2::uuid
+            AND evidence_polarity = 'positive'
+            AND provenance <> 'TWIN_GENERATED'
+          ORDER BY created_at, id`,
+        [creatorId, session.id],
+      );
+      nextAdaptivePlan = getAdaptiveComparisonPlan(
+        moveEvidence.rows.map((row) => ({ interactionMoves: row.interaction_moves ?? undefined })),
+      );
+    }
+    const nextStep = session.calibration_version >= 2
+      ? nextAdaptiveCalibrationStepKey(stepKey)
+      : nextCalibrationStepKey(stepKey);
+    if (session.calibration_version >= 2 && stepKey === "probe_12") {
+      // The adaptive plan is persisted before the first selected comparison is shown.
+      if (!nextAdaptivePlan?.length) throw new Error("Adaptive calibration plan could not be selected.");
+    }
     const nextStatus = nextStep === "complete" ? "complete" : "in_progress";
     await client.query(
       `UPDATE creator_calibration_sessions
-          SET current_step = $1, status = $2,
+          SET current_step = $1, status = $2, adaptive_plan = $3::jsonb,
               updated_at = now(),
               completed_at = CASE WHEN $2 = 'complete' THEN now() ELSE NULL END
         WHERE id = $3::uuid AND creator_id = $4`,
-      [nextStep, nextStatus, session.id, creatorId],
+      [nextStep, nextStatus, nextAdaptivePlan ? JSON.stringify(nextAdaptivePlan) : null, session.id, creatorId],
     );
     if (nextStep.startsWith("meet_")) {
       await insertTwinPreview(client, creatorId, session.id, nextStep);
