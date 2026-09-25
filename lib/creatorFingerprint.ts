@@ -31,10 +31,41 @@ export type CreatorStylePreference = {
   value: string;
 };
 
+export const calibrationStyleTags = [
+  "short_replies",
+  "more_context",
+  "reaction_first",
+  "follow_up_questions",
+  "leaves_space",
+  "playful_pushback",
+  "warm_reassurance",
+  "high_emphasis",
+  "emoji_friendly",
+  "casual_punctuation",
+  "plain_directness",
+] as const;
+export type CalibrationStyleTag = typeof calibrationStyleTags[number];
+
+export type CreatorCalibrationSignals = {
+  positive: Partial<Record<CalibrationStyleTag, number>>;
+  negative: Partial<Record<CalibrationStyleTag, number>>;
+};
+
+export type CreatorEvidenceProvenance =
+  | "CREATOR_REAL_MESSAGE"
+  | "CREATOR_ONBOARDING_SIMULATION"
+  | "CREATOR_CORRECTION"
+  | "CREATOR_APPROVAL"
+  | "CREATOR_REJECTION"
+  | "CREATOR_VERY_ME"
+  | "CREATOR_NEVER_ME"
+  | "TWIN_GENERATED";
+
 export type CreatorLinguisticSample = {
   id: string;
   text: string;
-  source: "creator_provided" | "observed_creator_reply" | "synthetic_dev_fixture";
+  source: "creator_provided" | "observed_creator_reply" | "creator_calibration" | "synthetic_dev_fixture";
+  provenance?: CreatorEvidenceProvenance;
   context: LinguisticContext;
   emotionalContext: "positive" | "neutral" | "negative" | "unspecified";
   relationshipStage?: RelationshipStage;
@@ -114,8 +145,10 @@ export type CreatorLinguisticFingerprint = {
   sourceCounts: {
     creatorProvided: number;
     observedHumanReplies: number;
+    calibrationEvidence: number;
     syntheticDevFixtures: number;
   };
+  calibrationSignals: CreatorCalibrationSignals;
   global: StyleDistribution;
   byContext: Partial<Record<LinguisticContext, StyleDistribution>>;
   byRelationshipStage: Partial<Record<RelationshipStage, StyleDistribution>>;
@@ -211,6 +244,7 @@ export function creatorReplySamplesFromMessages(messages: readonly CreatorReplyE
         context: classifyLinguisticContext(message.text),
         emotionalContext: message.emotionalContext ?? "unspecified",
         relationshipStage: message.relationshipStage,
+        provenance: "CREATOR_REAL_MESSAGE" as const,
         responseContext: message.responseContext ?? classifyResponseContext(message.originalQuestion),
         createdAt: message.createdAt,
       };
@@ -479,16 +513,22 @@ function buildDistribution(samples: CreatorLinguisticSample[]): StyleDistributio
 export function buildCreatorLinguisticFingerprint(
   creatorId: string,
   samples: readonly CreatorLinguisticSample[],
+  calibrationSignals: CreatorCalibrationSignals = { positive: {}, negative: {} },
 ): CreatorLinguisticFingerprint | null {
   if (samples.length === 0) return null;
   const creatorProvided = samples.filter((sample) => sample.source === "creator_provided").length;
   const observedHumanReplies = samples.filter((sample) => sample.source === "observed_creator_reply").length;
+  const calibrationEvidence = samples.filter((sample) => sample.source === "creator_calibration").length;
   const syntheticDevFixtures = samples.filter((sample) => sample.source === "synthetic_dev_fixture").length;
   return {
     creatorId,
     sampleCount: samples.length,
     confidence: samples.length >= 16 ? "established" : samples.length >= 6 ? "developing" : "early",
-    sourceCounts: { creatorProvided, observedHumanReplies, syntheticDevFixtures },
+    sourceCounts: { creatorProvided, observedHumanReplies, calibrationEvidence, syntheticDevFixtures },
+    calibrationSignals: {
+      positive: { ...calibrationSignals.positive },
+      negative: { ...calibrationSignals.negative },
+    },
     global: buildDistribution([...samples]),
     byContext: Object.fromEntries(linguisticContexts.flatMap((context) => {
       const matching = samples.filter((sample) => sample.context === context);
@@ -703,6 +743,9 @@ export function buildCreatorLinguisticGuidance({
         fingerprint.sourceCounts.observedHumanReplies > 0
           ? `${fingerprint.sourceCounts.observedHumanReplies} observed human Creator replies`
           : "",
+        fingerprint.sourceCounts.calibrationEvidence > 0
+          ? `${fingerprint.sourceCounts.calibrationEvidence} Creator calibration samples`
+          : "",
         fingerprint.sourceCounts.syntheticDevFixtures > 0
           ? `${fingerprint.sourceCounts.syntheticDevFixtures} synthetic development-only fixture samples`
           : "",
@@ -728,6 +771,35 @@ export function buildCreatorLinguisticGuidance({
   }
   if (syntheticOnly) {
     parts.push("- This is a synthetic development-only style fixture, not evidence about a real Creator. Use it only to compare expression; never treat its sample content as real Creator facts, memories, or sentiment.");
+  }
+  const calibrationTagLabels: Record<CalibrationStyleTag, string> = {
+    short_replies: "short replies",
+    more_context: "more context",
+    reaction_first: "reacting before explaining",
+    follow_up_questions: "follow-up questions",
+    leaves_space: "leaving conversational space",
+    playful_pushback: "playful pushback",
+    warm_reassurance: "warm reassurance",
+    high_emphasis: "high emphasis",
+    emoji_friendly: "emoji use",
+    casual_punctuation: "casual punctuation",
+    plain_directness: "plain, direct wording",
+  };
+  const positiveSignals = Object.entries(fingerprint?.calibrationSignals.positive ?? {})
+    .filter((entry): entry is [CalibrationStyleTag, number] => typeof entry[1] === "number" && entry[1] > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([tag]) => calibrationTagLabels[tag]);
+  const negativeSignals = Object.entries(fingerprint?.calibrationSignals.negative ?? {})
+    .filter((entry): entry is [CalibrationStyleTag, number] => typeof entry[1] === "number" && entry[1] > 0)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([tag]) => calibrationTagLabels[tag]);
+  if (positiveSignals.length > 0) {
+    parts.push(`- Creator-selected calibration tendencies (expression only): ${positiveSignals.join(", ")}.`);
+  }
+  if (negativeSignals.length > 0) {
+    parts.push(`- Creator-rejected calibration tendencies (expression only; do not imitate these response shapes): ${negativeSignals.join(", ")}.`);
   }
   parts.push(
     `- Priority: explicit Creator style preferences > actual Creator-authored evidence > the active isolated A/B style fixture > relationship/context adaptation > Persona > seeded/demo or demographic cold-start priors. Actual samples override any seeded demo Expression DNA. Once at least ${MIN_CONTEXT_SAMPLES} samples from actual Creator messages exist, do not rely on demographic style assumptions.`,
