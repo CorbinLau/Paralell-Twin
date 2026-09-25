@@ -43,7 +43,7 @@ async function getDevelopmentCreatorId(): Promise<DevelopmentCreatorAccess> {
 
 export async function GET() {
   const access = await getDevelopmentCreatorId();
-  if (!access.creatorId) return access.response;
+  if (access.creatorId === null) return access.response;
   try {
     const profile = await getCreatorLinguisticProfile(access.creatorId);
     return NextResponse.json(profile, { headers: { "Cache-Control": "no-store" } });
@@ -55,7 +55,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const access = await getDevelopmentCreatorId();
-  if (!access.creatorId) return access.response;
+  if (access.creatorId === null) return access.response;
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -120,7 +120,7 @@ export async function POST(request: Request) {
 
 export async function DELETE(request: Request) {
   const access = await getDevelopmentCreatorId();
-  if (!access.creatorId) return access.response;
+  if (access.creatorId === null) return access.response;
   const id = new URL(request.url).searchParams.get("id") ?? "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return NextResponse.json({ error: "A valid preference id is required." }, { status: 400 });
