@@ -51,6 +51,42 @@ export type CreatorCalibrationSignals = {
   negative: Partial<Record<CalibrationStyleTag, number>>;
 };
 
+export const interactionMoveDimensions = [
+  "reactionVsExplanation",
+  "teaseVsReassure",
+  "pushbackVsConcede",
+  "answerVsDeflect",
+  "askVsLeaveOpen",
+  "followUpVsClosure",
+] as const;
+export type InteractionMoveDimension = typeof interactionMoveDimensions[number];
+
+export type InteractionMoveEvidence = {
+  reactionVsExplanation?: "reaction" | "explanation";
+  teaseVsReassure?: "tease" | "reassure";
+  pushbackVsConcede?: "pushback" | "concede";
+  answerVsDeflect?: "answer" | "deflect";
+  askVsLeaveOpen?: "ask" | "leaveOpen";
+  followUpVsClosure?: "followUp" | "closure";
+  reactionBeforeExplanation?: boolean;
+  playfulDisagreement?: boolean;
+};
+
+export type InteractionScenario =
+  | "social_opening"
+  | "open_prompt"
+  | "good_news"
+  | "distress"
+  | "playful_banter"
+  | "compliment"
+  | "emotional_question"
+  | "direct_question"
+  | "avoidance"
+  | "neutral_update"
+  | "invitation"
+  | "closing"
+  | "neutral";
+
 export type CreatorEvidenceProvenance =
   | "CREATOR_REAL_MESSAGE"
   | "CREATOR_ONBOARDING_SIMULATION"
@@ -75,6 +111,10 @@ export type CreatorLinguisticSample = {
   relationshipStage?: RelationshipStage;
   /** Context of the message being answered; never used as style training text. */
   responseContext?: "good_news" | "criticism" | "question" | "neutral";
+  /** Scenario and response-move labels are separate from linguistic-form features. */
+  interactionScenario?: InteractionScenario;
+  interactionMoves?: InteractionMoveEvidence;
+  subscriberMessage?: string;
   createdAt?: string;
 };
 
@@ -88,6 +128,7 @@ export type CreatorReplyEvidence = {
   relationshipStage?: RelationshipStage;
   /** Optional label derived from the pending reply's original question. */
   responseContext?: CreatorLinguisticSample["responseContext"];
+  interactionScenario?: InteractionScenario;
   originalQuestion?: string | null;
   createdAt?: string;
 };
@@ -104,6 +145,7 @@ export type InteractionTendencyDistribution = {
   reactionBeforeExplanation: number;
   conditionalGoodNewsReply: { present: number; absent: number; evidenceCount: number };
   conditionalCriticismReply: { present: number; absent: number; evidenceCount: number };
+  evidenceCounts: Record<InteractionMoveDimension, number>;
 };
 
 export type ExpressionAmplitudeDimension =
@@ -146,6 +188,12 @@ export type CreatorLinguisticFingerprint = {
   creatorId: string;
   sampleCount: number;
   confidence: "early" | "developing" | "established";
+  evidenceSufficiency: {
+    calibration: "none" | "limited" | "sufficient";
+    realWorld: "none" | "limited" | "sufficient";
+    calibrationSampleCount: number;
+    realWorldSampleCount: number;
+  };
   sourceCounts: {
     creatorProvided: number;
     observedHumanReplies: number;
@@ -250,6 +298,13 @@ export function creatorReplySamplesFromMessages(messages: readonly CreatorReplyE
         relationshipStage: message.relationshipStage,
         provenance: "CREATOR_REAL_MESSAGE" as const,
         responseContext: message.responseContext ?? classifyResponseContext(message.originalQuestion),
+        interactionScenario: message.interactionScenario ?? classifyInteractionScenario(message.originalQuestion),
+        interactionMoves: inferInteractionMoves(
+          message.originalQuestion ?? "",
+          message.text,
+          message.interactionScenario ?? classifyInteractionScenario(message.originalQuestion),
+        ),
+        subscriberMessage: message.originalQuestion ?? undefined,
         createdAt: message.createdAt,
       };
     });
@@ -325,45 +380,123 @@ export function classifyResponseContext(question: string | null | undefined): Cr
   return "neutral";
 }
 
+export function classifyInteractionScenario(message: string | null | undefined): InteractionScenario {
+  const normalized = (message ?? "").trim().toLowerCase();
+  if (!normalized) return "neutral";
+  if (/\b(?:going to sleep|goodnight|gotta go|talk tomorrow|logging off)\b/.test(normalized)) return "closing";
+  if (/\b(?:i'm not telling|i am not telling|forget it|never mind|nah.*(?:telling|talking))\b/.test(normalized)) return "avoidance";
+  if (/\b(?:got the job|got promoted|good news|passed|won|accepted|finished|success|you won't believe)\b/.test(normalized)) {
+    return "good_news";
+  }
+  if (/\b(?:bad day|rough day|fucked up|screwed up|i messed up|i think i .*up|failed|rejected|upset|can't sleep|cannot sleep|insomnia|struggling)\b/.test(normalized)) {
+    return "distress";
+  }
+  if (/\b(?:you started it|you're annoying|you are annoying|nice try|menace|trouble|jealous)\b/.test(normalized)) {
+    return "playful_banter";
+  }
+  if (/\b(?:you sound jealous|why are you being so nice|kinda cute|kind of cute|you're sweet)\b/.test(normalized)) {
+    return "compliment";
+  }
+  if (/\b(?:miss me|miss you|love me|love you|care about me|do you like me)\b/.test(normalized)) {
+    return "emotional_question";
+  }
+  if (/\b(?:come with me|join me|bring with you|come over|meet me|travel with me)\b/.test(normalized)) {
+    return "invitation";
+  }
+  if (/\?\s*$/.test(normalized)) return "direct_question";
+  if (/^(?:guess what|how do i keep this going|tell me|what do you think)\b/.test(normalized)) return "open_prompt";
+  if (/\b(?:thanks|thank you|that's so nice|you always know what to say|that was actually)\b/.test(normalized)) {
+    return "compliment";
+  }
+  if (/\b(?:booked|going to|heading to|i went|i'm going|i am going)\b/.test(normalized)) return "neutral_update";
+  if (/^(?:hey|hi|hello|yo)\b/.test(normalized)) return "social_opening";
+  return "neutral";
+}
+
+const reactionOpening = /^(?:oh|wow|wait|haha|lol|no way|really|that's wild|that'?s wild|yikes|omg|damn)\b/i;
+const positiveFollowUp = /\b(?:what happened|what did|how did|how was|tell me|let me know|want to|do you want|which part|ask me|ask about|keep going|what about)\b/i;
+const reassuranceCue = /\b(?:sorry|that's rough|that sucks|here for you|proud of you|you've got this|you can talk|are you okay|i hear you)\b/i;
+const teaseCue = /\b(?:nice try|you started it|menace|trouble|caught you|shut up|annoying|kidding|teasing)\b/i;
+const pushbackCue = /^(?:no|nah|not quite|actually|don't|do not|never|wrong|but)\b/i;
+const deflectionCue = /\b(?:maybe|idk|i don't know|we'll see|who knows|can't say|not telling|forget it|rather not)\b/i;
+
+export function inferInteractionMoves(
+  subscriberMessage: string,
+  creatorReply: string,
+  scenario = classifyInteractionScenario(subscriberMessage),
+): InteractionMoveEvidence {
+  const text = creatorReply.trim();
+  if (!text) return {};
+  const lower = text.toLowerCase();
+  const moves: InteractionMoveEvidence = {};
+  const isFollowUpOpportunity = ["good_news", "distress", "open_prompt"].includes(scenario);
+  const isPlayfulOpportunity = ["playful_banter", "avoidance", "compliment"].includes(scenario);
+  const isAnswerOpportunity = ["direct_question", "emotional_question", "invitation"].includes(scenario);
+  const asksSomething = positiveFollowUp.test(text);
+
+  if (["good_news", "distress", "open_prompt"].includes(scenario)) {
+    moves.reactionVsExplanation = reactionOpening.test(text) ? "reaction" : "explanation";
+    moves.reactionBeforeExplanation = reactionOpening.test(text) &&
+      text.split(/[.!?]+/).filter((part) => part.trim()).length > 1;
+  }
+  if (scenario === "distress" || isPlayfulOpportunity) {
+    moves.teaseVsReassure = teaseCue.test(lower) || laughterPattern.test(lower) && isPlayfulOpportunity
+      ? "tease" : "reassure";
+  }
+  if (isPlayfulOpportunity) {
+    moves.pushbackVsConcede = pushbackCue.test(text) || /\b(?:you started it|still right|not me)\b/i.test(text)
+      ? "pushback" : "concede";
+    moves.playfulDisagreement = moves.teaseVsReassure === "tease" && moves.pushbackVsConcede === "pushback";
+  }
+  if (isAnswerOpportunity) {
+    moves.answerVsDeflect = deflectionCue.test(lower) ? "deflect" : "answer";
+  }
+  if (isFollowUpOpportunity) {
+    moves.askVsLeaveOpen = asksSomething ? "ask" : "leaveOpen";
+    moves.followUpVsClosure = asksSomething ? "followUp" : "closure";
+  }
+  return moves;
+}
+
 function interactionTendencies(samples: CreatorLinguisticSample[]): InteractionTendencyDistribution {
-  const pair = <T extends string>(
-    classes: readonly [T, T],
-    classify: (text: string) => T,
-  ): { [K in T]: number } => {
-    const counts = { [classes[0]]: 0, [classes[1]]: 0 } as { [K in T]: number };
-    for (const sample of samples) counts[classify(sample.text)] += 1;
-    return {
-      [classes[0]]: categoricalRate(counts[classes[0]], samples.length, 2),
-      [classes[1]]: categoricalRate(counts[classes[1]], samples.length, 2),
-    } as { [K in T]: number };
+  const dimensions = {
+    reactionVsExplanation: ["reaction", "explanation"],
+    teaseVsReassure: ["tease", "reassure"],
+    pushbackVsConcede: ["pushback", "concede"],
+    answerVsDeflect: ["answer", "deflect"],
+    askVsLeaveOpen: ["ask", "leaveOpen"],
+    followUpVsClosure: ["followUp", "closure"],
+  } as const;
+  const evidenceCounts = {} as Record<InteractionMoveDimension, number>;
+  const pairs = {} as Record<InteractionMoveDimension, Record<string, number>>;
+  for (const dimension of interactionMoveDimensions) {
+    const classes = dimensions[dimension];
+    const eligible = samples.flatMap((sample) => {
+      const move = sample.interactionMoves?.[dimension];
+      return move ? [move] : [];
+    });
+    evidenceCounts[dimension] = eligible.length;
+    pairs[dimension] = {
+      [classes[0]]: categoricalRate(eligible.filter((item) => item === classes[0]).length, eligible.length, 2),
+      [classes[1]]: categoricalRate(eligible.filter((item) => item === classes[1]).length, eligible.length, 2),
+    };
+  }
+  const booleanEvidence = (key: "reactionBeforeExplanation" | "playfulDisagreement") => {
+    const eligible = samples.flatMap((sample) => {
+      const value = sample.interactionMoves?.[key];
+      return typeof value === "boolean" ? [value] : [];
+    });
+    return eligible.length ? smoothedRate(eligible.filter(Boolean).length, eligible.length, 0.5) : 0;
   };
-  const reaction = pair(["reaction", "explanation"], (text) =>
-    /^(?:oh|wow|wait|haha|lol|no way|really|that'?s wild|yikes)\b/i.test(text.trim())
-      ? "reaction" : "explanation");
-  const tease = pair(["tease", "reassure"], (text) =>
-    teasingPattern.test(text.toLowerCase()) || /\b(?:kidding|haha)\b/i.test(text) ? "tease" : "reassure");
-  const pushback = pair(["pushback", "concede"], (text) =>
-    /\b(?:no|nah|not quite|actually|don't|do not|never|wrong|but)\b/i.test(text) ? "pushback" : "concede");
-  const answer = pair(["answer", "deflect"], (text) =>
-    /\b(?:maybe|idk|i don't know|we'll see|who knows|can't say|not telling)\b/i.test(text)
-      ? "deflect" : "answer");
-  const ask = pair(["ask", "leaveOpen"], (text) =>
-    /\?\s*$/.test(text.trim()) || /\b(?:what|how|why|when|where|who)\b/i.test(text) ? "ask" : "leaveOpen");
-  const followUp = pair(["followUp", "closure"], (text) =>
-    /\?\s*$/.test(text.trim()) || /\b(?:tell me|let me know|how did|what did)\b/i.test(text)
-      ? "followUp" : "closure");
-  const acknowledgement = pair(["acknowledgement", "challengeBack"], (text) =>
-    /^(?:yeah|yep|yup|mhm|oh|exactly|fair|right)\b/i.test(text.trim())
-      ? "acknowledgement" : "challengeBack");
-  const playfulDisagreement = rateFor(samples, (text) =>
-    teasingPattern.test(text.toLowerCase()) &&
-    /\b(?:no|nah|but|actually|wrong|not)\b/i.test(text));
-  const reactionBeforeExplanation = rateFor(samples, (text) => {
-    const sentences = text.split(/[.!?]+/).map((part) => part.trim()).filter(Boolean);
-    return sentences.length > 1 &&
-      /^(?:oh|wow|wait|haha|lol|no way|really)\b/i.test(sentences[0]) &&
-      words(sentences[1]).length >= 3;
-  });
+  const reaction = pairs.reactionVsExplanation;
+  const tease = pairs.teaseVsReassure;
+  const pushback = pairs.pushbackVsConcede;
+  const answer = pairs.answerVsDeflect;
+  const ask = pairs.askVsLeaveOpen;
+  const followUp = pairs.followUpVsClosure;
+  const acknowledgement = { acknowledgement: 0.5, challengeBack: 0.5 };
+  const playfulDisagreement = booleanEvidence("playfulDisagreement");
+  const reactionBeforeExplanation = booleanEvidence("reactionBeforeExplanation");
   const conditional = (context: "good_news" | "criticism") => {
     const eligible = samples.filter((sample) => sample.responseContext === context);
     const present = eligible.filter((sample) =>
@@ -389,6 +522,7 @@ function interactionTendencies(samples: CreatorLinguisticSample[]): InteractionT
     reactionBeforeExplanation,
     conditionalGoodNewsReply: conditional("good_news"),
     conditionalCriticismReply: conditional("criticism"),
+    evidenceCounts,
   };
 }
 
@@ -525,10 +659,17 @@ export function buildCreatorLinguisticFingerprint(
   const observedHumanReplies = admittedSamples.filter((sample) => sample.source === "observed_creator_reply").length;
   const calibrationEvidence = admittedSamples.filter((sample) => sample.source === "creator_calibration").length;
   const syntheticDevFixtures = admittedSamples.filter((sample) => sample.source === "synthetic_dev_fixture").length;
+  const realWorldSampleCount = creatorProvided + observedHumanReplies;
   return {
     creatorId,
     sampleCount: admittedSamples.length,
-    confidence: admittedSamples.length >= 16 ? "established" : admittedSamples.length >= 6 ? "developing" : "early",
+    confidence: realWorldSampleCount >= 16 ? "established" : realWorldSampleCount >= 6 ? "developing" : "early",
+    evidenceSufficiency: {
+      calibration: calibrationEvidence >= 12 ? "sufficient" : calibrationEvidence > 0 ? "limited" : "none",
+      realWorld: realWorldSampleCount >= 16 ? "sufficient" : realWorldSampleCount > 0 ? "limited" : "none",
+      calibrationSampleCount: calibrationEvidence,
+      realWorldSampleCount,
+    },
     sourceCounts: { creatorProvided, observedHumanReplies, calibrationEvidence, syntheticDevFixtures },
     calibrationSignals: {
       positive: { ...calibrationSignals.positive },
