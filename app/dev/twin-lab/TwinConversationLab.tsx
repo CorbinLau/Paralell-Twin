@@ -14,7 +14,12 @@ type TranscriptItem = TwinLabTranscriptEntry & {
   metadata?: TurnMetadata;
 };
 
-function copyTranscript(scenario: TwinLabScenario, transcript: TranscriptItem[]) {
+function copyTranscript(
+  scenario: TwinLabScenario,
+  transcript: TranscriptItem[],
+  pendingHumanReplies: string[],
+) {
+  let turnNumber = 0;
   return {
     format: "twin-conversation-lab",
     version: 1,
@@ -30,12 +35,13 @@ function copyTranscript(scenario: TwinLabScenario, transcript: TranscriptItem[])
     transcript: transcript.map(({ sender, text }) => ({ sender, text })),
     turns: transcript.flatMap((entry, index) => entry.metadata
       ? [{
-          turn: index + 1,
+          turn: ++turnNumber,
           subscriberMessage: entry.question ?? "",
           twinReply: entry.text,
           metadata: entry.metadata,
         }]
       : []),
+    pendingHumanReplies,
   };
 }
 
@@ -110,6 +116,7 @@ function ScenarioSession({ scenario }: { scenario: TwinLabScenario }) {
   );
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [pendingHumanReplies, setPendingHumanReplies] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -145,6 +152,9 @@ function ScenarioSession({ scenario }: { scenario: TwinLabScenario }) {
         { sender: "subscriber", text: message },
         { sender: "twin", text: data.reply, question: message, metadata },
       ]);
+      if (metadata.pendingHumanReplyWouldCreate) {
+        setPendingHumanReplies((current) => [...current, message]);
+      }
       setDraft("");
     } catch {
       setError("The test turn could not be completed. Check the development server and try again.");
@@ -155,7 +165,9 @@ function ScenarioSession({ scenario }: { scenario: TwinLabScenario }) {
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(JSON.stringify(copyTranscript(scenario, transcript), null, 2));
+      await navigator.clipboard.writeText(
+        JSON.stringify(copyTranscript(scenario, transcript, pendingHumanReplies), null, 2),
+      );
       setNotice("Transcript and turn metadata copied.");
       setError("");
     } catch {
@@ -164,7 +176,7 @@ function ScenarioSession({ scenario }: { scenario: TwinLabScenario }) {
   }
 
   function handleDownload() {
-    const payload = JSON.stringify(copyTranscript(scenario, transcript), null, 2);
+    const payload = JSON.stringify(copyTranscript(scenario, transcript, pendingHumanReplies), null, 2);
     const blob = new Blob([payload], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -179,6 +191,7 @@ function ScenarioSession({ scenario }: { scenario: TwinLabScenario }) {
   function resetConversation() {
     setTranscript(scenario.initialTranscript.map((entry) => ({ ...entry })));
     setDraft("");
+    setPendingHumanReplies([]);
     setNotice("Conversation reset to its scenario fixture.");
     setError("");
   }
@@ -223,6 +236,20 @@ function ScenarioSession({ scenario }: { scenario: TwinLabScenario }) {
           </article>
         ))}
       </div>
+
+      {pendingHumanReplies.length > 0 && (
+        <section className="twinLabPendingQueue" aria-labelledby="pending-queue-title">
+          <div>
+            <h3 id="pending-queue-title">Pending Human Replies · lab only</h3>
+            <p>These questions would be handed to the Creator. They are not saved to the database.</p>
+          </div>
+          <ol>
+            {pendingHumanReplies.map((question, index) => (
+              <li key={`${index}-${question}`}>{question}</li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <div className="twinLabComposerSection">
         <div className="twinLabSuggestions" aria-label="Suggested test messages">

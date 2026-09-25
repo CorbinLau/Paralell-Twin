@@ -318,6 +318,38 @@
   font-size: 13px;
 }
 
+.twinLabPendingQueue {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.8fr) minmax(0, 1.2fr);
+  gap: 15px 24px;
+  padding: 16px 24px;
+  border-top: 1px solid #ead9b5;
+  border-bottom: 1px solid #ead9b5;
+  background: #fff9eb;
+}
+
+.twinLabPendingQueue h3 {
+  margin-bottom: 5px;
+  color: #584317;
+}
+
+.twinLabPendingQueue p {
+  margin-bottom: 0;
+  color: #746344;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.twinLabPendingQueue ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 19px;
+  color: #463b26;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
 .twinLabInspection {
   margin-top: 12px;
   padding-top: 10px;
@@ -522,6 +554,11 @@
 
   .twinLabComposerSection {
     padding: 17px 14px 19px;
+  }
+
+  .twinLabPendingQueue {
+    grid-template-columns: 1fr;
+    padding: 15px;
   }
 
   .twinLabMetadataGrid,

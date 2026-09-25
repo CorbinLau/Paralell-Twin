@@ -119,12 +119,13 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     let generatedResponse: string | null = null;
     if (provider) {
       try {
-        generatedResponse = await provider.generateResponse({
+        const providerResponse = await provider.generateResponse({
           instructions: buildRelationshipInstructions(context),
           history: input.history,
           message: input.message,
         });
-        usedLiveLlm = true;
+        generatedResponse = providerResponse.trim() || null;
+        usedLiveLlm = generatedResponse !== null;
       } catch (error) {
         console.warn(
           "LLM unavailable — using local fallback.",
