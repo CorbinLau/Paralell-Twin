@@ -13,6 +13,11 @@ import {
   type CreatorExpressionDNA,
 } from "./creatorExpression";
 import {
+  buildCreatorLinguisticGuidance,
+  type CreatorLinguisticFingerprint,
+  type CreatorStylePreference,
+} from "./creatorFingerprint";
+import {
   createDefaultCreatorSentiment,
   sentimentDimensionLabels,
   type CreatorSentiment,
@@ -65,6 +70,9 @@ export type RelationshipContext = {
   };
   creatorSentiment: CreatorSentiment;
   creatorExpressionDNA: CreatorExpressionDNA | null;
+  creatorLinguisticFingerprint: CreatorLinguisticFingerprint | null;
+  creatorStylePreferences: CreatorStylePreference[];
+  incomingMessage: string;
   expressionMoment: "light" | "ordinary" | "emotionally_important";
   recentCreatorReplies: string[];
   recentContext: string[];
@@ -104,6 +112,8 @@ export function buildRelationshipContext({
   recentCreatorReplies = [],
   relationshipMetrics,
   creatorExpressionDNA,
+  creatorLinguisticFingerprint = null,
+  creatorStylePreferences = [],
   socialResponseIntent = "ANSWER_NATURALLY",
 }: {
   message: string;
@@ -118,6 +128,8 @@ export function buildRelationshipContext({
   recentCreatorReplies?: string[];
   relationshipMetrics?: { trust: number; warmth: number; flirtation: number };
   creatorExpressionDNA?: CreatorExpressionDNA | null;
+  creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null;
+  creatorStylePreferences?: CreatorStylePreference[];
   socialResponseIntent?: SocialResponseIntent;
 }): RelationshipContext {
   // Legacy mock context belongs exclusively to the seeded demo relationship.
@@ -136,6 +148,9 @@ export function buildRelationshipContext({
     creatorExpressionDNA: creatorExpressionDNA === undefined
       ? isDemo ? emmaDemoExpressionDNA : null
       : creatorExpressionDNA,
+    creatorLinguisticFingerprint,
+    creatorStylePreferences,
+    incomingMessage: message,
     expressionMoment: classifyExpressionMoment(message, evaluation.status),
     recentCreatorReplies: recentCreatorReplies.slice(-4),
     recentContext: isDemo ? recentContext : [],
@@ -165,6 +180,12 @@ export function buildRelationshipInstructions(context: RelationshipContext) {
     stage: context.relationshipState.stage,
     moment: context.expressionMoment,
     recentCreatorReplies: context.recentCreatorReplies,
+  });
+  const linguisticGuidance = buildCreatorLinguisticGuidance({
+    fingerprint: context.creatorLinguisticFingerprint,
+    preferences: context.creatorStylePreferences,
+    message: context.incomingMessage,
+    relationshipStage: context.relationshipState.stage,
   });
   const styleCue = persona.playfulness >= 70
     ? "Use playful teasing when it naturally fits. Do not force it into serious, direct, or emotionally important replies."
@@ -215,6 +236,8 @@ Selected style (expression only; never a different person, a new fact, a new int
 - Emoji use: ${persona.emojiLevel}
 
 ${expressionGuidance}
+
+${linguisticGuidance}
 
 Pre-gate result: ${context.preGate.classification} / ${context.preGate.action}
 Applicable Canon boundary: ${context.applicableCanonBoundaries.join(" ")}
