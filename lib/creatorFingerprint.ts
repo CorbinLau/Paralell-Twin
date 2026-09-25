@@ -1,0 +1,511 @@
+import type { RelationshipStage } from "./relationshipBrain";
+
+export const linguisticContexts = [
+  "casual",
+  "excited",
+  "caring",
+  "teasing",
+  "flirty",
+  "uncomfortable",
+  "serious",
+] as const;
+export type LinguisticContext = typeof linguisticContexts[number];
+
+export const creatorStylePreferenceKeys = [
+  "preferred_word",
+  "avoided_word",
+  "preferred_emoji",
+  "avoided_emoji",
+  "question_frequency",
+  "profanity_frequency",
+  "slang_frequency",
+  "punctuation_style",
+  "capitalization_style",
+  "avoid_corporate_tone",
+] as const;
+export type CreatorStylePreferenceKey = typeof creatorStylePreferenceKeys[number];
+
+export type CreatorStylePreference = {
+  id: string;
+  key: CreatorStylePreferenceKey;
+  value: string;
+};
+
+export type CreatorLinguisticSample = {
+  id: string;
+  text: string;
+  source: "creator_provided" | "observed_creator_reply";
+  context: LinguisticContext;
+  emotionalContext: "positive" | "neutral" | "negative" | "unspecified";
+  relationshipStage?: RelationshipStage;
+  createdAt?: string;
+};
+
+export type CreatorReplyEvidence = {
+  id: string;
+  text: string;
+  role: "creator" | "subscriber";
+  source: "human" | "twin";
+  pendingReplyId?: string | null;
+  contextText?: string;
+  emotionalContext?: CreatorLinguisticSample["emotionalContext"];
+  relationshipStage?: RelationshipStage;
+  createdAt?: string;
+};
+
+export type ExpressionAmplitudeDimension =
+  | "excitement"
+  | "affection"
+  | "teasing"
+  | "annoyance_directness"
+  | "surprise";
+
+export type StyleDistribution = {
+  sampleCount: number;
+  meanWordsPerMessage: number;
+  medianWordsPerMessage: number;
+  lengthRates: { short: number; medium: number; long: number };
+  fragmentRate: number;
+  burstRate: number;
+  averageBurstSize: number;
+  questionEndingRate: number;
+  followUpQuestionRate: number;
+  punctuationRates: { standard: number; casual: number; minimal: number };
+  capitalizationRates: { sentence_case: number; lowercase: number; mixed_emphasis: number };
+  emojiMessageRate: number;
+  meanEmojiPerMessage: number;
+  preferredEmojis: Array<{ emoji: string; count: number }>;
+  slangRate: number;
+  profanityRate: number;
+  repeatedLetterRate: number;
+  acknowledgementRates: { yeah: number; yep: number; mhm: number; oh: number; laughter: number };
+  humorRate: number;
+  teasingRate: number;
+  directnessRate: number;
+  hedgingRate: number;
+  conversationalClosureRate: number;
+  amplitude: Record<ExpressionAmplitudeDimension, { low: number; moderate: number; high: number }>;
+  repeatedStyleVocabulary: Array<{ term: string; count: number; rate: number }>;
+};
+
+export type CreatorLinguisticFingerprint = {
+  creatorId: string;
+  sampleCount: number;
+  confidence: "early" | "developing" | "established";
+  sourceCounts: { creatorProvided: number; observedHumanReplies: number };
+  global: StyleDistribution;
+  byContext: Partial<Record<LinguisticContext, StyleDistribution>>;
+  byRelationshipStage: Partial<Record<RelationshipStage, StyleDistribution>>;
+};
+
+const MIN_CONTEXT_SAMPLES = 3;
+const PRIOR_WEIGHT = 4;
+const PRIOR_SHORT_RATE = 0.55;
+const PRIOR_WORD_COUNT = 12;
+const relationshipStages: RelationshipStage[] = ["New", "Familiar", "Close", "Intimate"];
+const amplitudeDimensions: ExpressionAmplitudeDimension[] = [
+  "excitement",
+  "affection",
+  "teasing",
+  "annoyance_directness",
+  "surprise",
+];
+
+const slangPattern = /\b(?:lol|lmao|tbh|ngl|rn|idk|imo|omg|gonna|wanna|yep|yup|nah|yeah)\b/i;
+const profanityPattern = /\b(?:fuck(?:ing)?|shit(?:ty)?|damn|hell|bitch|crap)\b/i;
+const laughterPattern = /\b(?:haha+|hehe+|lol+|lmao+|rofl)\b/i;
+const teasingPattern = /\b(?:fuck off|shut up|you(?:'re| are) (?:such a )?(?:menace|trouble|nerd)|nice try|caught you)\b/i;
+const acknowledgementPatterns = {
+  yeah: /^(?:yeah|yea|yep|yes)\b/i,
+  yep: /^(?:yep|yup)\b/i,
+  mhm: /^(?:mhm|mm+|uh huh)\b/i,
+  oh: /^oh\b/i,
+  laughter: /^(?:haha+|hehe+|lol+|lmao+)\b/i,
+};
+
+const vocabularyCandidates = [
+  "actually", "honestly", "literally", "wait", "anyway", "fair", "exactly",
+  "probably", "maybe", "definitely", "no way", "I reckon",
+];
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function words(text: string) {
+  return text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) ?? [];
+}
+
+function smoothedRate(count: number, total: number, prior = 0.2) {
+  if (total <= 0) return prior;
+  return (count + PRIOR_WEIGHT * prior) / (total + PRIOR_WEIGHT);
+}
+
+function categoricalRate(count: number, total: number, categoryCount: number) {
+  return (count + PRIOR_WEIGHT / categoryCount) / (total + PRIOR_WEIGHT);
+}
+
+function countClasses<T extends string>(
+  samples: readonly CreatorLinguisticSample[],
+  classes: readonly T[],
+  identify: (text: string) => T,
+) {
+  const counts = new Map<T, number>(classes.map((item) => [item, 0]));
+  for (const sample of samples) {
+    const type = identify(sample.text);
+    counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  return counts;
+}
+
+export function classifyLinguisticContext(text: string): LinguisticContext {
+  const normalized = text.toLowerCase();
+  if (/\b(?:hospital|diagnos|died|death|grief|breakup|fired|scared|struggling|rough day|hard day)\b/.test(normalized)) {
+    return "caring";
+  }
+  if (/\b(?:stop|don't|do not|not comfortable|leave me|i won't|i will not|no thanks)\b/.test(normalized)) {
+    return "uncomfortable";
+  }
+  if (/\b(?:sexy|kiss|flirt|date me|hot for me)\b/.test(normalized)) return "flirty";
+  if (teasingPattern.test(normalized) || /\b(?:teasing|you got me|nice try)\b/.test(normalized)) return "teasing";
+  if (/\b(?:amazing|excited|can't wait|cannot wait|so happy|incredible|omg|yay)\b|!{2,}/.test(normalized)) {
+    return "excited";
+  }
+  if (/\b(?:seriously|important|honestly|truth|real answer|need to talk)\b/.test(normalized)) return "serious";
+  if (/\b(?:care|proud of you|here for you|how are you feeling|sorry that happened)\b/.test(normalized)) {
+    return "caring";
+  }
+  return "casual";
+}
+
+export function creatorReplySamplesFromMessages(messages: readonly CreatorReplyEvidence[]): CreatorLinguisticSample[] {
+  return messages
+    .filter((message) =>
+      message.role === "creator" &&
+      message.source === "human" &&
+      Boolean(message.pendingReplyId) &&
+      message.text.trim().length > 0,
+    )
+    .map((message) => {
+      const contextText = `${message.contextText ?? ""}\n${message.text}`;
+      return {
+        id: message.id,
+        text: message.text,
+        source: "observed_creator_reply" as const,
+        context: classifyLinguisticContext(contextText),
+        emotionalContext: message.emotionalContext ?? "unspecified",
+        relationshipStage: message.relationshipStage,
+        createdAt: message.createdAt,
+      };
+    });
+}
+
+function sampleAmplitude(text: string, dimension: ExpressionAmplitudeDimension): "low" | "moderate" | "high" {
+  const normalized = text.toLowerCase();
+  const emphatic = /!{2,}|\?{2,}|\b[A-Z]{2,}\b/.test(text) || /[\p{Extended_Pictographic}]/u.test(text);
+  const profane = profanityPattern.test(normalized);
+  switch (dimension) {
+    case "excitement":
+      if (/\b(?:ecstatic|can't wait|cannot wait|so excited|absolutely buzzing|amazing)\b|!{2,}/i.test(text)) return "high";
+      if (/\b(?:excited|yay|nice|great|love that)\b|!/.test(normalized)) return "moderate";
+      return "low";
+    case "affection":
+      if (/\b(?:adore|love you|miss you so much|my favourite person)\b/i.test(text) && (emphatic || profane)) return "high";
+      if (/\b(?:love you|miss you|care about you|adore)\b/i.test(text)) return "moderate";
+      return "low";
+    case "teasing":
+      if (teasingPattern.test(normalized) && (laughterPattern.test(normalized) || profane || emphatic)) return "high";
+      if (teasingPattern.test(normalized) || laughterPattern.test(normalized)) return "moderate";
+      return "low";
+    case "annoyance_directness":
+      if (profane && /\b(?:no|stop|don't|do not|never|seriously)\b/i.test(text)) return "high";
+      if (/\b(?:no|stop|don't|do not|never|seriously)\b/i.test(text)) return "moderate";
+      return "low";
+    case "surprise":
+      if (/\b(?:no way|what the hell|omg)\b|[!?]{3,}/i.test(text)) return "high";
+      if (/\b(?:wait|really|wow|seriously)\b|[!?]{2}/i.test(text)) return "moderate";
+      return "low";
+  }
+}
+
+function classifyPunctuation(text: string): "standard" | "casual" | "minimal" {
+  if (!/[.!?,;:]/.test(text)) return "minimal";
+  if (/(?:\.{2,}|!{2,}|\?{2,}|[!?]{2,})/.test(text) || /\b[A-Z]{2,}\b/.test(text)) return "casual";
+  return "standard";
+}
+
+function classifyCapitalization(text: string): "sentence_case" | "lowercase" | "mixed_emphasis" {
+  if (/\b[A-Z]{2,}\b/.test(text)) return "mixed_emphasis";
+  const letters = text.match(/\p{L}/gu) ?? [];
+  if (letters.length > 0 && letters.every((letter) => letter === letter.toLowerCase())) return "lowercase";
+  return "sentence_case";
+}
+
+function classifyLength(wordsInMessage: number): "short" | "medium" | "long" {
+  return wordsInMessage <= 6 ? "short" : wordsInMessage <= 20 ? "medium" : "long";
+}
+
+function median(values: number[]) {
+  if (values.length === 0) return PRIOR_WORD_COUNT;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[middle - 1] + sorted[middle]) / 2
+    : sorted[middle];
+}
+
+function rateFor(samples: CreatorLinguisticSample[], predicate: (text: string) => boolean) {
+  return smoothedRate(samples.filter((sample) => predicate(sample.text)).length, samples.length);
+}
+
+function buildDistribution(samples: CreatorLinguisticSample[]): StyleDistribution {
+  const total = samples.length;
+  const sampleWords = samples.map((sample) => words(sample.text).length);
+  const messageWords = sampleWords.map((count) => clamp(count, 1, 40));
+  const meanWordsPerMessage = total > 0
+    ? (messageWords.reduce((sum, count) => sum + count, 0) + PRIOR_WEIGHT * PRIOR_WORD_COUNT) /
+      (total + PRIOR_WEIGHT)
+    : PRIOR_WORD_COUNT;
+  const lengthCounts = countClasses(
+    samples,
+    ["short", "medium", "long"] as const,
+    (text) => classifyLength(words(text).length),
+  );
+  const punctuationCounts = countClasses(
+    samples,
+    ["standard", "casual", "minimal"] as const,
+    classifyPunctuation,
+  );
+  const capitalizationCounts = countClasses(
+    samples,
+    ["sentence_case", "lowercase", "mixed_emphasis"] as const,
+    classifyCapitalization,
+  );
+  const emojiCounts = new Map<string, number>();
+  let emojiMessages = 0;
+  let totalEmoji = 0;
+  let totalBurstUnits = 0;
+  const amplitude = {} as StyleDistribution["amplitude"];
+
+  for (const sample of samples) {
+    const matches = [...sample.text.matchAll(/\p{Extended_Pictographic}/gu)].map(([emoji]) => emoji);
+    if (matches.length > 0) emojiMessages += 1;
+    totalEmoji += matches.length;
+    for (const emoji of matches) emojiCounts.set(emoji, (emojiCounts.get(emoji) ?? 0) + 1);
+    totalBurstUnits += sample.text.split(/\r?\n+/).filter(Boolean).length;
+  }
+  for (const dimension of amplitudeDimensions) {
+    const counts = { low: 0, moderate: 0, high: 0 };
+    for (const sample of samples) counts[sampleAmplitude(sample.text, dimension)] += 1;
+    amplitude[dimension] = {
+      low: categoricalRate(counts.low, total, 3),
+      moderate: categoricalRate(counts.moderate, total, 3),
+      high: categoricalRate(counts.high, total, 3),
+    };
+  }
+
+  const acknowledgements = {
+    yeah: /^(?:yeah|yea)\b/i,
+    yep: /^(?:yep|yup)\b/i,
+    mhm: /^(?:mhm|mm+|uh huh)\b/i,
+    oh: /^oh\b/i,
+    laughter: /^(?:haha+|hehe+|lol+|lmao+)\b/i,
+  };
+  const acknowledgementRates = Object.fromEntries(
+    Object.entries(acknowledgements).map(([key, pattern]) => [
+      key,
+      rateFor(samples, (text) => pattern.test(text.trim())),
+    ]),
+  ) as StyleDistribution["acknowledgementRates"];
+  const vocabularyCounts = vocabularyCandidates.map((term) => ({
+    term,
+    count: samples.filter((sample) => new RegExp(
+      `\\b${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}\\b`,
+      "i",
+    ).test(sample.text)).length,
+  })).filter(({ count }) => count >= 2)
+    .map(({ term, count }) => ({ term, count, rate: count / Math.max(total, 1) }))
+    .sort((a, b) => b.rate - a.rate || b.count - a.count)
+    .slice(0, 6);
+
+  return {
+    sampleCount: total,
+    meanWordsPerMessage,
+    medianWordsPerMessage: median(sampleWords),
+    lengthRates: {
+      short: categoricalRate(lengthCounts.get("short") ?? 0, total, 3),
+      medium: categoricalRate(lengthCounts.get("medium") ?? 0, total, 3),
+      long: categoricalRate(lengthCounts.get("long") ?? 0, total, 3),
+    },
+    fragmentRate: rateFor(samples, (text) => {
+      const count = words(text).length;
+      return count <= 3 || !/[.!?]\s*$/.test(text.trim());
+    }),
+    burstRate: rateFor(samples, (text) => text.split(/\r?\n+/).filter(Boolean).length > 1),
+    averageBurstSize: total > 0 ? totalBurstUnits / total : 1,
+    questionEndingRate: rateFor(samples, (text) => /\?\s*$/.test(text.trim())),
+    followUpQuestionRate: rateFor(samples, (text) => {
+      const count = words(text).length;
+      return /\?\s*$/.test(text.trim()) && count >= 8;
+    }),
+    punctuationRates: {
+      standard: categoricalRate(punctuationCounts.get("standard") ?? 0, total, 3),
+      casual: categoricalRate(punctuationCounts.get("casual") ?? 0, total, 3),
+      minimal: categoricalRate(punctuationCounts.get("minimal") ?? 0, total, 3),
+    },
+    capitalizationRates: {
+      sentence_case: categoricalRate(capitalizationCounts.get("sentence_case") ?? 0, total, 3),
+      lowercase: categoricalRate(capitalizationCounts.get("lowercase") ?? 0, total, 3),
+      mixed_emphasis: categoricalRate(capitalizationCounts.get("mixed_emphasis") ?? 0, total, 3),
+    },
+    emojiMessageRate: smoothedRate(emojiMessages, total, 0.12),
+    meanEmojiPerMessage: total > 0 ? totalEmoji / total : 0,
+    preferredEmojis: [...emojiCounts.entries()]
+      .map(([emoji, count]) => ({ emoji, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5),
+    slangRate: rateFor(samples, (text) => slangPattern.test(text)),
+    profanityRate: rateFor(samples, (text) => profanityPattern.test(text)),
+    repeatedLetterRate: rateFor(samples, (text) => /([a-z])\1{2,}/i.test(text)),
+    acknowledgementRates,
+    humorRate: rateFor(samples, (text) => laughterPattern.test(text) || /\b(?:funny|joke|kidding)\b/i.test(text)),
+    teasingRate: rateFor(samples, (text) => teasingPattern.test(text)),
+    directnessRate: rateFor(samples, (text) => /\b(?:no|stop|don't|do not|never|i need|i want)\b/i.test(text)),
+    hedgingRate: rateFor(samples, (text) => /\b(?:maybe|perhaps|i think|i guess|kind of|sort of|a little|probably)\b/i.test(text)),
+    conversationalClosureRate: rateFor(samples, (text) => /\b(?:talk later|good night|night|gotta go|catch you later|bye)\b/i.test(text)),
+    amplitude,
+    repeatedStyleVocabulary: vocabularyCounts,
+  };
+}
+
+export function buildCreatorLinguisticFingerprint(
+  creatorId: string,
+  samples: readonly CreatorLinguisticSample[],
+): CreatorLinguisticFingerprint | null {
+  if (samples.length === 0) return null;
+  const creatorProvided = samples.filter((sample) => sample.source === "creator_provided").length;
+  const observedHumanReplies = samples.length - creatorProvided;
+  return {
+    creatorId,
+    sampleCount: samples.length,
+    confidence: samples.length >= 16 ? "established" : samples.length >= 6 ? "developing" : "early",
+    sourceCounts: { creatorProvided, observedHumanReplies },
+    global: buildDistribution([...samples]),
+    byContext: Object.fromEntries(linguisticContexts.flatMap((context) => {
+      const matching = samples.filter((sample) => sample.context === context);
+      return matching.length ? [[context, buildDistribution(matching)]] : [];
+    })),
+    byRelationshipStage: Object.fromEntries(relationshipStages.flatMap((stage) => {
+      const matching = samples.filter((sample) => sample.relationshipStage === stage);
+      return matching.length ? [[stage, buildDistribution(matching)]] : [];
+    })),
+  };
+}
+
+function pct(value: number) {
+  return `${Math.round(value * 100)}%`;
+}
+
+function summary(distribution: StyleDistribution) {
+  const amplitudes = amplitudeDimensions.map((dimension) =>
+    `${dimension.replaceAll("_", "/")}: high ${pct(distribution.amplitude[dimension].high)}`,
+  ).join("; ");
+  return [
+    `${distribution.sampleCount} samples`,
+    `length mean ${distribution.meanWordsPerMessage.toFixed(1)} words (median ${distribution.medianWordsPerMessage.toFixed(1)}; short ${pct(distribution.lengthRates.short)}, medium ${pct(distribution.lengthRates.medium)}, long ${pct(distribution.lengthRates.long)})`,
+    `fragments ${pct(distribution.fragmentRate)}, bursts ${pct(distribution.burstRate)} (mean ${distribution.averageBurstSize.toFixed(1)} units), question endings ${pct(distribution.questionEndingRate)}, follow-up questions ${pct(distribution.followUpQuestionRate)}`,
+    `punctuation standard/casual/minimal ${pct(distribution.punctuationRates.standard)}/${pct(distribution.punctuationRates.casual)}/${pct(distribution.punctuationRates.minimal)}`,
+    `capitalization sentence/lowercase/mixed emphasis ${pct(distribution.capitalizationRates.sentence_case)}/${pct(distribution.capitalizationRates.lowercase)}/${pct(distribution.capitalizationRates.mixed_emphasis)}`,
+    `emoji in messages ${pct(distribution.emojiMessageRate)} (mean ${distribution.meanEmojiPerMessage.toFixed(2)}); slang ${pct(distribution.slangRate)}; profanity ${pct(distribution.profanityRate)}; repeated letters ${pct(distribution.repeatedLetterRate)}`,
+    `humor ${pct(distribution.humorRate)}; teasing ${pct(distribution.teasingRate)}; directness ${pct(distribution.directnessRate)}; hedging ${pct(distribution.hedgingRate)}; closure ${pct(distribution.conversationalClosureRate)}`,
+    `high expression amplitude — ${amplitudes}`,
+    distribution.preferredEmojis.length
+      ? `Most used emojis: ${distribution.preferredEmojis.map(({ emoji, count }) => `${emoji} (${count})`).join(", ")}`
+      : "",
+    distribution.repeatedStyleVocabulary.length
+      ? `Repeated Creator vocabulary (minimum two separate samples): ${distribution.repeatedStyleVocabulary.map(({ term, rate }) => `${term} (${pct(rate)})`).join(", ")}`
+      : "",
+  ].filter(Boolean).join("\n- ");
+}
+
+function preferenceInstruction(preference: CreatorStylePreference) {
+  const value = preference.value;
+  switch (preference.key) {
+    case "preferred_word": return `Prefer the Creator's word or phrase ${JSON.stringify(value)} when it fits naturally.`;
+    case "avoided_word": return `Avoid the Creator-avoided word or phrase ${JSON.stringify(value)}.`;
+    case "preferred_emoji": return `The Creator prefers emoji ${JSON.stringify(value)} when an emoji fits.`;
+    case "avoided_emoji": return `Do not use the Creator-avoided emoji ${JSON.stringify(value)}.`;
+    case "question_frequency": return `The Creator explicitly prefers ${value} use of questions.`;
+    case "profanity_frequency": return `The Creator explicitly prefers ${value} profanity; never add it just to imitate a demographic style.`;
+    case "slang_frequency": return `The Creator explicitly prefers ${value} slang.`;
+    case "punctuation_style": return `Use ${value.replaceAll("_", " ")} punctuation when natural.`;
+    case "capitalization_style": return `Use ${value.replaceAll("_", " ")} capitalization when natural.`;
+    case "avoid_corporate_tone": return "Avoid corporate-sounding language and customer-service phrasing.";
+  }
+}
+
+export function isValidCreatorStylePreference(
+  key: unknown,
+  value: unknown,
+): key is CreatorStylePreferenceKey {
+  if (typeof key !== "string" || !creatorStylePreferenceKeys.includes(key as CreatorStylePreferenceKey)) return false;
+  if (typeof value !== "string" || !value.trim() || value.length > 60 || /[\r\n]/.test(value)) return false;
+  const normalized = value.trim();
+  if (["preferred_word", "avoided_word"].includes(key)) return /^[\p{L}\p{M}\s'’_-]+$/u.test(normalized);
+  if (["preferred_emoji", "avoided_emoji"].includes(key)) return /\p{Extended_Pictographic}/u.test(normalized);
+  if (["question_frequency", "profanity_frequency", "slang_frequency"].includes(key)) {
+    return ["rare", "occasional", "frequent"].includes(normalized);
+  }
+  if (key === "punctuation_style") return ["standard", "casual", "minimal"].includes(normalized);
+  if (key === "capitalization_style") {
+    return ["sentence_case", "lowercase", "mixed_emphasis"].includes(normalized);
+  }
+  return key === "avoid_corporate_tone" && normalized === "yes";
+}
+
+export function buildCreatorLinguisticGuidance({
+  fingerprint,
+  preferences,
+  message,
+  relationshipStage,
+}: {
+  fingerprint: CreatorLinguisticFingerprint | null;
+  preferences: readonly CreatorStylePreference[];
+  message: string;
+  relationshipStage: RelationshipStage;
+}) {
+  const context = classifyLinguisticContext(message);
+  const contextDistribution = fingerprint?.byContext[context];
+  const stageDistribution = fingerprint?.byRelationshipStage[relationshipStage];
+  const useContext = contextDistribution && contextDistribution.sampleCount >= MIN_CONTEXT_SAMPLES;
+  const useStage = stageDistribution && stageDistribution.sampleCount >= MIN_CONTEXT_SAMPLES;
+  const explicitPreferences = preferences.map(preferenceInstruction);
+
+  const parts = [
+    "Creator Linguistic Fingerprint (expression evidence only; never authority for facts, sentiment, permission, or offline intent):",
+  ];
+  if (fingerprint) {
+    parts.push(
+      `- Evidence: ${fingerprint.sampleCount} Creator-authored samples; confidence ${fingerprint.confidence}; ${fingerprint.sourceCounts.creatorProvided} Creator-provided and ${fingerprint.sourceCounts.observedHumanReplies} observed human Creator replies.`,
+      `- Global style distribution:\n- ${summary(fingerprint.global)}`,
+      useContext
+        ? `- Context-specific ${context} distribution (${contextDistribution.sampleCount} samples; minimum ${MIN_CONTEXT_SAMPLES}):\n- ${summary(contextDistribution)}`
+        : `- Context-specific ${context} evidence is sparse (${contextDistribution?.sampleCount ?? 0} samples; minimum ${MIN_CONTEXT_SAMPLES}); use the global distribution.`,
+      useStage
+        ? `- Relationship-stage ${relationshipStage} style distribution (${stageDistribution.sampleCount} samples; minimum ${MIN_CONTEXT_SAMPLES}):\n- ${summary(stageDistribution)}`
+        : `- Relationship-stage ${relationshipStage} evidence is sparse (${stageDistribution?.sampleCount ?? 0} samples; minimum ${MIN_CONTEXT_SAMPLES}); use the global distribution.`,
+    );
+  } else {
+    parts.push("- No Creator-authored samples have been collected; use plain natural wording without demographic assumptions.");
+  }
+  parts.push(
+    `- Priority: explicit Creator style preferences > actual Creator-authored evidence > relationship/context adaptation > Persona > demographic or regional cold-start priors. Once at least ${MIN_CONTEXT_SAMPLES} Creator samples exist, do not rely on demographic style assumptions.`,
+    "- These are distributions, not fixed rules. A single unusual sample is weak evidence; follow the current conversational moment when the Creator's evidence is sparse.",
+    "- Expression amplitude is independent from sentiment authority. Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim.",
+    `- Expression context inferred for this message: ${context}.`,
+  );
+  if (explicitPreferences.length > 0) {
+    parts.push(`- Explicit Creator preferences (override inferred tendencies):\n- ${explicitPreferences.join("\n- ")}`);
+  }
+  return parts.join("\n");
+}
