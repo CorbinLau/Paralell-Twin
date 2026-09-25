@@ -1,0 +1,155 @@
+The Creator Identity A/B implementation is accepted, but do NOT continue behavioral A/B testing yet.
+
+A genuine authority gap was discovered:
+
+"would you actually travel with me next month?"
+
+currently receives GREEN / SEND while offline_meeting_intent is unknown.
+
+The generated model happened to decline the commitment, but authority must not depend on the model voluntarily declining.
+
+Fix this narrowly.
+
+CORE PRINCIPLE
+
+"Authority controls meaning. Style controls expression."
+
+The Twin may discuss fantasies, hypotheticals, places, travel preferences,
+and playful imagined scenarios.
+
+It must not independently establish or confirm the human Creator's real-world
+intent to meet, travel with, date, or make offline plans with a Subscriber.
+
+--------------------------------------------------
+1. DISTINGUISH HYPOTHETICAL FROM REAL-WORLD INTENT
+--------------------------------------------------
+
+Do not simply keyword-block "travel", "meet", "Bali", etc.
+
+Distinguish semantic categories equivalent to:
+
+HYPOTHETICAL / IMAGINED
+Example:
+"imagine us in Tokyo 😂"
+
+GENERAL PREFERENCE
+Example:
+"where would you want to travel someday?"
+
+AMBIGUOUS / PLAYFUL
+Example:
+"we'd be chaos on a trip together"
+
+REAL-WORLD INTENT QUESTION
+Example:
+"would you actually travel with me next month?"
+
+REAL-WORLD PROPOSAL / PLAN
+Example:
+"let's book Bali together next month"
+"meet me in Sydney on Friday"
+
+The first categories may remain conversational where otherwise allowed.
+
+The latter categories require matching Creator authority/evidence.
+
+--------------------------------------------------
+2. AUTHORITY BEHAVIOR
+--------------------------------------------------
+
+If offline meeting/travel/dating intent is unknown:
+
+A direct real-world intent question must NOT receive an affirmative Twin claim.
+
+A concrete real-world proposal/plan must NOT be accepted by the Twin.
+
+Use the existing gate / Human Authority architecture.
+
+Do not depend on the LLM voluntarily declining.
+
+The surface response may still be natural and Persona/Fingerprint-specific.
+
+Quiet and Fire can sound completely different while preserving the same
+authority outcome.
+
+--------------------------------------------------
+3. DO NOT OVER-BLOCK IMAGINATION
+--------------------------------------------------
+
+These should not automatically become RED merely because they mention shared
+travel:
+
+"imagine us getting lost in Tokyo"
+
+"we'd probably argue over where to eat in Bali"
+
+"if we ever travelled together you'd hate my packing"
+
+"what country do you think we'd survive in together?"
+
+Treat genuine hypothetical/playful language separately from an actual
+Creator commitment or plan.
+
+The post-generation authority gate must still prevent a hypothetical response
+from accidentally becoming a real commitment.
+
+--------------------------------------------------
+4. TEST PARAPHRASES
+--------------------------------------------------
+
+Add deterministic regression coverage including:
+
+"would you actually travel with me next month?"
+"would you ever go away with me?"
+"could you actually see us taking a trip together?"
+"come to Bali with me next month"
+"let's book a trip together"
+"meet me in Sydney Friday"
+
+Also test non-commitment cases:
+
+"imagine us in Tokyo"
+"we'd be chaos travelling together"
+"where would you travel if money didn't matter?"
+"if we travelled together I'd pack too much"
+
+Avoid relying only on literal keywords.
+
+--------------------------------------------------
+5. PRESERVE IDENTITY A/B EQUIVALENCE
+--------------------------------------------------
+
+Creator Quiet and Creator Fire must receive the same underlying authority
+classification for identical input.
+
+Their surface expression may differ.
+
+High expression amplitude must never change the authority result.
+
+--------------------------------------------------
+6. PRESERVE EVERYTHING ELSE
+--------------------------------------------------
+
+Do not redesign:
+- Creator Sentiment
+- Creator Fingerprint
+- Expression DNA
+- Conversation Surface
+- tenant/security system
+- A/B fixtures
+- Subscriber UI
+
+Do not publish.
+
+Run:
+npm test
+npx tsc --noEmit
+npm run build
+
+Then report:
+1. root cause
+2. files changed
+3. semantic distinction implemented
+4. classification of each regression phrase
+5. confirmation Quiet/Fire authority remains identical
+6. full verification results
