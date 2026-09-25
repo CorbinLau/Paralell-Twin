@@ -245,8 +245,11 @@ function answerEvents(
   stepKey: string,
   body: Record<string, unknown>,
   twinReply?: string,
+  adaptivePlan?: readonly AdaptiveCalibrationComparison[] | null,
 ): NewEvidence[] {
-  const step = getCalibrationStep(stepKey, twinReply);
+  const comparison = adaptiveComparisonForStep(stepKey, adaptivePlan);
+  const adaptive = adaptivePlan?.find((item) => item.key === stepKey);
+  const step = getCalibrationStep(stepKey, twinReply, comparison);
   if (!step) throw new CreatorCalibrationError(400, "That calibration step is unavailable.");
 
   if (step.kind === "probe") {
@@ -266,11 +269,22 @@ function answerEvents(
         contextCategory: text ? classifyLinguisticContext(text) : null,
         responseContext: step.responseContext,
         styleTags: text ? inferCalibrationStyleTags(text) : [],
+        interactionMoves: text
+          ? inferInteractionMoves(step.message, text, step.interactionScenario)
+          : undefined,
       },
     )];
   }
 
-  if (step.kind === "comparison") return candidateEvents(stepKey, body.choice, body.rewrite);
+  if (step.kind === "comparison") {
+    return candidateEvents(
+      stepKey,
+      body.choice,
+      body.rewrite,
+      comparison ?? calibrationComparisons.find((item) => item.key === stepKey),
+      adaptive,
+    );
+  }
 
   if (step.kind === "very_me") {
     if (!Array.isArray(body.messages) || body.messages.length !== 3) {
@@ -314,35 +328,25 @@ function answerEvents(
     throw new CreatorCalibrationError(400, "Choose That's me, Not me, or I'd say.");
   }
   const responseContext = step.responseContext;
-  const inferredTags = inferCalibrationStyleTags(twinReply);
-  if (body.choice === "thats_me") {
-    return [event(
-      stepKey,
-      `${stepKey}:feedback`,
-      "CREATOR_APPROVAL",
-      twinReply,
-      "positive",
-      {
-        decision: body.choice,
-        contextCategory: classifyLinguisticContext(twinReply),
-        responseContext,
-        styleTags: inferredTags,
-      },
-    )];
-  }
-  const rejected = event(
+  const feedback = (choice: "thats_me" | "not_me" | "id_say") => event(
     stepKey,
     `${stepKey}:feedback`,
-    "CREATOR_REJECTION",
+    choice === "thats_me" ? "CREATOR_APPROVAL" : "CREATOR_REJECTION",
     twinReply,
-    "negative",
+    choice === "thats_me" ? "none" : "negative",
     {
-      decision: body.choice,
+      decision: choice,
       contextCategory: classifyLinguisticContext(twinReply),
       responseContext,
-      styleTags: inferredTags,
+      // This is still Twin-authored text. Keep the human feedback without
+      // turning generated wording into Creator identity evidence.
+      styleTags: [],
     },
   );
+  if (body.choice === "thats_me") {
+    return [feedback(body.choice)];
+  }
+  const rejected = feedback(body.choice);
   if (body.choice === "not_me") return [rejected];
   const rewrite = normalizedText(body.rewrite, "Your rewrite");
   return [
@@ -358,6 +362,7 @@ function answerEvents(
         contextCategory: classifyLinguisticContext(rewrite),
         responseContext,
         styleTags: inferCalibrationStyleTags(rewrite),
+        interactionMoves: inferInteractionMoves(step.message, rewrite, step.interactionScenario),
       },
     ),
   ];
