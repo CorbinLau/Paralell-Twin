@@ -1,0 +1,331 @@
+Continue the existing Parallel Twin project.
+
+The Relationship Brain / Creator Sentiment upgrade has passed:
+- npm test: 15 passed
+- TypeScript passed
+- build passed
+- Relationship Depth and Creator Sentiment are now separate
+- human Creator evidence provenance is implemented
+
+Do not reopen security work or redesign the sentiment model.
+
+NEXT TASK:
+Creator Expression DNA v0.1
+
+GOAL
+
+Make Twin messages feel like messages from a specific real person rather than polished AI prose.
+
+Core principle:
+
+"Relationship intelligence can be deep while the visible message can be extremely simple."
+
+Also:
+
+"Persona changes expression, not truth."
+
+The existing Creator Canon, Creator Sentiment, Emotional Authority,
+Consistency Gate, and Pending Human Reply rules remain authoritative.
+
+Expression DNA may change HOW something is said.
+It must never change WHAT the Twin is allowed to mean.
+
+--------------------------------------------------
+1. SEPARATE PERSONA FROM LINGUISTIC IDENTITY
+--------------------------------------------------
+
+Introduce a lightweight Creator Expression DNA model.
+
+Persona answers:
+"Which side of me is speaking?"
+
+Expression DNA answers:
+"How do I naturally type?"
+
+Do not merge these concepts.
+
+Support attributes equivalent to:
+
+- preferred vocabulary
+- avoided vocabulary
+- slang tendencies
+- emoji tendencies
+- punctuation style
+- capitalization style
+- average message shape
+- multi-message / burst tendency
+- humor style
+- teasing style
+- question style
+- acknowledgement style
+- verbosity range
+- use of shorthand
+- warmth style
+
+Use the smallest clean TypeScript representation.
+
+Do NOT build ML training or embeddings.
+
+--------------------------------------------------
+2. CREATOR-SPECIFIC STYLE OVERRIDES GENERATION PRIOR
+--------------------------------------------------
+
+Prepare for a cold-start prior such as:
+
+generation / age cohort
+region
+language
+
+But do NOT build a large demographic corpus yet.
+
+The architecture must follow:
+
+Creator's observed/confirmed language habits
+    >
+relationship/contextual adaptation
+    >
+persona
+    >
+generation/region cold-start prior
+
+A generation prior must never force slang onto a Creator.
+
+For example:
+A young Creator must not automatically say
+"fr", "bro", "💀", etc.
+
+--------------------------------------------------
+3. DYNAMIC MESSAGE SHAPE
+--------------------------------------------------
+
+Do NOT define a fixed Creator response length.
+
+Response shape should conceptually depend on:
+
+Creator Expression DNA
+× Relationship State
+× Current Moment
+× Persona
+× Recent Conversation Rhythm
+
+Relationship depth expands the RANGE of possible expression.
+
+It does NOT mean:
+deeper relationship = longer message.
+
+Examples:
+
+Close relationship + light moment:
+"knew it 😂"
+
+Close relationship + emotionally important moment:
+may naturally produce several messages or a longer response.
+
+New relationship:
+may be slightly more explicit/context-complete.
+
+Deep relationship:
+may use more shorthand, shared references, inside jokes,
+unfinished sentences, and context-dependent phrasing.
+
+--------------------------------------------------
+4. NATURAL CHAT RHYTHM
+--------------------------------------------------
+
+Support the concept of message bursts.
+
+A Twin response should be able to consist of multiple short message units.
+
+Example:
+
+Subscriber:
+"guess what"
+
+Possible natural response:
+"what"
+
+Subscriber:
+"I got the job"
+
+Possible Twin output:
+"SHUT UP"
+"no way 😭"
+"okay wait I'm actually so happy for you"
+
+Do not force every generated response into one polished paragraph.
+
+If the existing API/UI currently assumes one message,
+implement the smallest backwards-compatible representation
+or preparation needed for future burst rendering.
+
+Do not redesign the chat UI in this task.
+
+--------------------------------------------------
+5. ANTI-AI NATURALNESS RULES
+--------------------------------------------------
+
+Add lightweight naturalness guidance/checking.
+
+Avoid systematic AI habits such as:
+
+- always writing grammatically complete sentences
+- restating the Subscriber's message
+- excessive validation
+- excessive emotional summarization
+- always asking a follow-up question
+- overly polished romantic prose
+- unnecessary metaphors
+- customer-service acknowledgements
+- long responses when a short reaction is more natural
+- repeatedly using phrases such as:
+  "That sounds like..."
+  "I can imagine..."
+  "It seems like..."
+  "I'm glad to hear that..."
+  unless they genuinely fit the Creator's style
+
+Do not implement a brittle blacklist that makes normal language impossible.
+
+This is style guidance / naturalness evaluation,
+not a new truth/safety authority layer.
+
+--------------------------------------------------
+6. HUMAN IMPERFECTION WITHOUT FABRICATION
+--------------------------------------------------
+
+Allow natural conversational imperfection:
+
+"wait"
+"what 😭"
+"no way"
+"oh shit yeah"
+"wasn't that today??"
+
+Allow:
+- fragments
+- repeated letters
+- casual punctuation
+- lowercase
+- message bursts
+- brief reactions
+
+when compatible with the Creator Expression DNA.
+
+But do NOT intentionally introduce factual mistakes,
+fake typos attributed to the Creator,
+or fabricated human states/events.
+
+Naturalness must not become deception.
+
+--------------------------------------------------
+7. RELATIONSHIP ADAPTATION
+--------------------------------------------------
+
+Relationship depth may change expression naturally.
+
+For example:
+
+New:
+"What kind of photography are you interested in?"
+
+Familiar:
+"still looking at that camera? 😂"
+
+Close:
+"don't tell me you bought it"
+
+These are examples of increasing shared-context density,
+not mandatory templates.
+
+IMPORTANT:
+
+Relationship familiarity may affect linguistic intimacy.
+
+It must NOT change Creator Sentiment.
+
+Do not weaken the newly implemented Emotional Authority model.
+
+--------------------------------------------------
+8. EMMA SEED
+--------------------------------------------------
+
+Give the existing Emma demo a simple, recognizable Expression DNA
+suitable for testing.
+
+For example, choose a coherent casual contemporary style rather than
+generic polished assistant prose.
+
+Keep it subtle.
+
+Do not make Emma a caricature of Gen Z slang.
+
+Her different Personas should still sound recognizably like Emma,
+while changing warmth/playfulness/directness within existing Persona rules.
+
+--------------------------------------------------
+9. TESTS
+--------------------------------------------------
+
+Preserve all existing tests.
+
+Add deterministic tests for at least:
+
+A. Same semantic meaning can be rendered differently by two Expression DNA profiles.
+
+B. Persona changes expression without changing Creator truth/sentiment authority.
+
+C. Close relationship does not always produce a longer response.
+
+D. A light conversational moment can prefer a short reaction.
+
+E. A serious/high-context moment may permit longer or multi-message expression.
+
+F. Generation prior does not override explicit Creator language habits.
+
+G. Creator avoided vocabulary is respected where practical.
+
+H. Naturalness processing cannot convert an unsupported sentiment claim into an allowed claim.
+
+I. Message-burst representation remains compatible with the current chat pipeline.
+
+J. Existing Emotional Authority / GREEN-YELLOW-RED behavior remains unchanged.
+
+--------------------------------------------------
+10. DO NOT BUILD YET
+--------------------------------------------------
+
+Do not build:
+
+- large Gen Z / Millennial / Gen X corpora
+- ML style training
+- embeddings
+- automatic scraping of social accounts
+- Creator import from Instagram/TikTok
+- voice cloning
+- Private Moments
+- public Live
+- gifts/payments
+- dating/offline meeting UI
+- major chat UI redesign
+
+--------------------------------------------------
+11. DELIVERABLE
+--------------------------------------------------
+
+Implement the smallest clean v0.1.
+
+Then report:
+
+1. files changed
+2. Expression DNA data model
+3. how Persona and Expression DNA are separated
+4. how relationship depth affects expression without affecting sentiment
+5. how generation/region prior is subordinated to Creator-specific habits
+6. how short replies / bursts are represented
+7. anti-AI naturalness behavior
+8. Emma's test Expression DNA
+9. tests added
+10. full npm test / tsc / build results
+11. any compatibility issue with the existing chat pipeline
+
+Do not modify unrelated security or product UI.
