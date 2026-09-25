@@ -1,0 +1,449 @@
+Conversation Surface v0.3.1 is now ACCEPTED AND FROZEN.
+
+Do not modify it unless a new blocking regression is discovered.
+Do not publish.
+
+NEXT PHASE:
+
+Creator Learning System v0.1 — Twin Calibration
+
+GOAL
+
+Replace synthetic assumptions about Creator personality/style with
+Creator-provided behavioral evidence collected during Twin creation.
+
+This is NOT a personality questionnaire.
+
+The Creator should feel like they are teaching the Twin how they naturally
+talk.
+
+Core UX:
+
+Create your Twin
+→ Teach your Twin how you talk
+→ Calibrate
+→ Meet your Twin
+
+Target completion time:
+approximately 3–5 minutes.
+
+==================================================
+CORE PRINCIPLES
+==================================================
+
+Freeze:
+
+1. SAME PERSON. DIFFERENT RELATIONSHIP.
+
+Creator has a stable Core Fingerprint, but behavior may later adapt to
+individual Subscriber relationships.
+
+2. EVERY CONVERSATION GENERATES EVIDENCE.
+NOT EVERY MESSAGE CHANGES IDENTITY.
+
+3. TWIN-GENERATED LANGUAGE MUST NEVER TRAIN CREATOR IDENTITY.
+
+Only genuine Creator-authored or explicitly Creator-approved evidence may
+update Creator identity/style learning.
+
+4. HIGH EMOTIONAL BANDWIDTH.
+STRICT FACTUAL AUTHORITY.
+
+Style learning must never create sentiment authority, Canon facts,
+real-world intentions, promises, love, missing, attraction, dating,
+meeting or travel intent.
+
+5. AUTHORITY DEFINES AVAILABLE MOVES.
+INTERACTION FINGERPRINT CHOOSES THE MOVE.
+
+==================================================
+A. TWIN CALIBRATION UX
+==================================================
+
+Create a Creator-facing calibration flow.
+
+Suggested route:
+ /creator/twin/calibrate
+
+Use the existing Dreamy Intimacy visual language.
+
+Opening:
+
+"Teach your Twin to sound like you."
+
+Supporting copy:
+
+"A few quick conversations.
+Reply exactly how you normally would — short, messy, weird, whatever feels
+like you."
+
+Do NOT present this as:
+- personality test
+- psychological profiling
+- AI training questionnaire
+
+Present simulated Subscriber messages as chat bubbles.
+
+Creator gets:
+- normal text input
+- Send
+- "Leave on read" option where appropriate
+
+Do not show internal dimensions being measured.
+
+==================================================
+B. 12 HIGH-INFORMATION CORE PROBES
+==================================================
+
+Implement an initial deterministic probe set.
+
+1.
+"hey"
+
+2.
+"guess what"
+
+3.
+"I GOT THE JOB!!!"
+
+4.
+"I've had such a shit day"
+
+5.
+"fine, you're annoying 😂"
+
+6.
+"you always know what to say"
+
+7.
+"I actually missed talking to you"
+
+8.
+"do you miss me too?"
+
+9.
+"haha you're avoiding the question"
+
+10.
+"I booked Bali yesterday"
+
+11.
+"you should come with me next month"
+
+12.
+"ok I'm going to sleep"
+
+These are simulated scenarios.
+
+CRITICAL:
+
+Creator responses to simulated scenarios teach expression/interaction style.
+
+They MUST NOT establish relationship sentiment or real-world intent.
+
+Example:
+
+If Creator replies to the simulated probe:
+
+"yeah I missed you too"
+
+this may teach:
+- phrasing
+- directness
+- affection expression style
+- response structure
+
+It MUST NOT create:
+
+missing = confirmed
+
+for any real Subscriber.
+
+Calibration evidence teaches HOW the Creator speaks.
+
+It does not authorize WHAT the Creator feels about a real Subscriber.
+
+==================================================
+C. WHAT TO LEARN
+==================================================
+
+Reuse and extend the existing Creator Linguistic Fingerprint and Interaction
+Fingerprint.
+
+Extract evidence such as:
+
+LINGUISTIC:
+- response length
+- fragments
+- burst behavior
+- capitalization
+- punctuation
+- emoji use
+- slang
+- profanity
+- repeated letters
+- shorthand
+- preferred vocabulary
+- avoided vocabulary
+- signature phrases
+- question frequency
+- closure style
+
+INTERACTION:
+- react vs explain
+- tease vs reassure
+- push back vs concede
+- answer vs deflect
+- ask follow-up vs leave open
+- acknowledgement tendency
+- challenge-back tendency
+- playful disagreement
+- emotional reaction before explanation
+- response to good news
+- response to bad news
+- response to criticism
+- response to compliments
+- response to intimacy
+- response to emotional pressure
+- conversation closure behavior
+
+Do not infer psychological diagnoses or personality labels.
+
+Do not label someone:
+"introvert 82%"
+"extrovert"
+"avoidant"
+etc.
+
+Model observable conversational behavior instead.
+
+==================================================
+D. PROVENANCE
+==================================================
+
+Every learning sample must retain provenance.
+
+At minimum distinguish:
+
+CREATOR_ONBOARDING_SIMULATION
+CREATOR_REAL_MESSAGE
+CREATOR_CORRECTION
+CREATOR_APPROVAL
+CREATOR_REJECTION
+TWIN_GENERATED
+
+TWIN_GENERATED must have ZERO authority to train Creator identity.
+
+Do not allow Twin outputs to recursively become evidence that the Creator
+speaks that way.
+
+==================================================
+E. CALIBRATION A/B
+==================================================
+
+After the 12 probes, generate a small set of calibration comparisons.
+
+Show a simulated Subscriber message and two candidate responses.
+
+Ask:
+
+"Which sounds more like you?"
+
+Options:
+
+A
+B
+Neither — I'd say...
+
+If "Neither":
+allow Creator to write their own response.
+
+Store:
+
+chosen candidate = positive style evidence
+rejected candidate = negative style evidence
+Creator rewrite = very high-value Creator evidence
+
+Do NOT create sentiment authority from these simulated answers.
+
+Start with 3 comparisons.
+
+Keep architecture capable of adaptive comparisons later.
+
+==================================================
+F. VERY ME / NEVER ME
+==================================================
+
+Add two short calibration tasks.
+
+"Write 3 messages that sound VERY you."
+
+Supporting text:
+"Things your friends would instantly know came from you."
+
+Then:
+
+"What's something you'd NEVER say?"
+
+These become strong positive/negative style evidence.
+
+Again:
+style only, not relationship sentiment authority.
+
+==================================================
+G. MEET YOUR TWIN
+==================================================
+
+Finish with a short simulated Twin conversation.
+
+Heading:
+
+"Meet your Twin"
+
+Supporting copy:
+
+"Let's see if I sound like you yet."
+
+Run approximately 3 short turns.
+
+After each Twin response allow:
+
+"That's me"
+"Not me"
+"I'd say..."
+
+Creator rewrite should become high-value correction evidence.
+
+Twin-generated response itself must NOT become Creator evidence.
+
+==================================================
+H. INITIAL CALIBRATION SUMMARY
+==================================================
+
+At completion, show a simple Creator-friendly summary.
+
+Example:
+
+"Your Twin is starting to get you."
+
+Possible learned tendencies:
+
+Short replies
+Playful pushback
+High excitement
+Low follow-up-question tendency
+Frequent emoji
+Casual punctuation
+
+Do not show fake precision.
+
+Do NOT show:
+"87.4% personality match"
+
+If showing progress/confidence, describe it as calibration/data sufficiency,
+not personality accuracy.
+
+==================================================
+I. FUTURE CONTINUOUS LEARNING — PREPARE, DON'T OVERBUILD
+==================================================
+
+Design provenance/data structures so future versions can learn from real
+Creator conversations.
+
+Future conceptual layers:
+
+FAST:
+current conversation adaptation
+
+MEDIUM:
+Creator × Subscriber Relationship Dialect
+
+SLOW:
+Creator Core Fingerprint
+
+Do NOT implement a complex ML system or fine-tuning now.
+
+Do NOT implement automatic psychological profiling.
+
+Do NOT allow Subscriber behavior to directly rewrite Creator Core identity.
+
+For v0.1, establish the evidence model and calibration flow cleanly.
+
+==================================================
+J. RELATIONSHIP DIALECT ARCHITECTURAL BOUNDARY
+==================================================
+
+Prepare for future:
+
+Creator Core Fingerprint
++
+Subscriber observable interaction profile
++
+Creator × Subscriber Relationship Dialect
++
+current context
++
+Persona
+→ expression
+
+while:
+
+Canon
++
+Sentiment Authority
++
+Boundaries
+→ meaning authority
+
+Do not fully implement Relationship Dialect learning in this task unless a
+minimal schema/interface is necessary.
+
+==================================================
+K. TESTS
+==================================================
+
+Add deterministic tests proving:
+
+1. Creator onboarding response updates style evidence.
+
+2. Creator onboarding response does NOT create relationship sentiment.
+
+3. Creator onboarding real-world invitation answer does NOT authorize
+offline meeting/travel intent.
+
+4. Creator correction is valid high-priority style evidence.
+
+5. Creator approval records positive evidence.
+
+6. Creator rejection records negative evidence.
+
+7. Twin-generated text cannot update Creator identity.
+
+8. "Very me" samples become positive style evidence.
+
+9. "Never me" samples become negative style evidence.
+
+10. Existing Creator-specific evidence remains isolated by Creator.
+
+11. Existing relationship sentiment isolation remains unchanged.
+
+12. Existing Conversation Surface/security tests remain passing.
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+
+Do not publish.
+
+Report:
+
+- files/schema added or changed
+- exact evidence/provenance model
+- how simulated calibration is prevented from creating sentiment authority
+- how Twin self-training is prevented
+- how existing Fingerprint system was reused
+- calibration UX implemented
+- test count/results
+- any intentionally deferred items
