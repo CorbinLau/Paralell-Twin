@@ -345,7 +345,7 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     const calibratedProfile = await getCreatorLinguisticProfile(creatorA);
     assert.equal(calibratedProfile.fingerprint?.sourceCounts.calibrationEvidence, 20);
     assert.equal(calibratedProfile.fingerprint?.sampleCount, 24);
-    assert.ok((calibratedProfile.fingerprint?.calibrationSignals.negative.short_replies ?? 0) >= 0);
+    assert.ok((calibratedProfile.fingerprint?.calibrationSignals.negative.short_replies ?? 0) > 0);
     assert.equal((await getCreatorLinguisticProfile(creatorB)).fingerprint, null);
     assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).love, "unknown");
     assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).personal_care, "unknown");
