@@ -21,6 +21,7 @@ import {
   getLiveMessages,
   getRecentHistory,
   getRelevantHumanMemories,
+  getRelationshipCreatorSentiment,
   persistChatExchange,
 } from "../lib/conversation";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "../lib/chatBudget";
@@ -243,6 +244,13 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
     assert.deepEqual(memories, [
       `Subscriber A asked: What happened in my interview? Creator A answered: ${exactReply}`,
     ]);
+
+    const sentimentPendingId = await createPendingHumanReply(relationshipA, "Do you miss talking with me?");
+    await sendPendingHumanReply(creatorA, sentimentPendingId, "I actually missed talking to you.");
+    const creatorSentiment = await getRelationshipCreatorSentiment(relationshipA, canon);
+    assert.equal(creatorSentiment.missing, "confirmed");
+    assert.equal(creatorSentiment.love, "unknown");
+    assert.equal(creatorSentiment.offline_dating_intent, "unknown");
 
     await db.query("UPDATE creator_personas SET active = false WHERE creator_id = $1 AND key = $2", [creatorA, personaKey]);
     assert.equal(await getActivePersona(creatorA, personaKey), null);
