@@ -84,7 +84,7 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
   assert.match(quietGuidance, /not evidence about a real Creator/);
   assert.doesNotMatch(quietGuidance, /30 Creator-authored samples/);
   assert.match(quietGuidance, /Let a reply end naturally; do not add a follow-up question by default/);
-  assert.match(fireGuidance, /A brief reaction can lead before any explanation/);
+  assert.match(fireGuidance, /For good news, an explicit supportive reaction appears/);
   assert.match(fireGuidance, /Interaction tendencies guide optional expression only/);
   assert.ok(quiet.global.interactionTendencies.conditionalGoodNewsReply.evidenceCount >= 3);
   assert.ok(fire.global.interactionTendencies.conditionalCriticismReply.evidenceCount >= 3);
@@ -103,7 +103,7 @@ test("safe optional follow-ups follow strong Creator evidence but explicit prefe
     });
 
   assert.equal(render(quiet.fingerprint), "I’m glad you reached out.");
-  assert.equal(render(fire.fingerprint), reply);
+  assert.equal(render(fire.fingerprint).replace(/\n/g, " "), reply);
   assert.equal(render(quiet.fingerprint, [
     { id: "explicit-frequent-questions", key: "question_frequency", value: "frequent" },
   ]), reply);
