@@ -41,6 +41,10 @@ export const sentimentDimensionLabels: Array<{ key: SentimentDimension; label: s
   { key: "offline_meeting_intent", label: "Offline meeting intent" },
 ];
 
+function normalizeApostrophes(text: string) {
+  return text.replace(/[’‘]/g, "'");
+}
+
 export function createDefaultCreatorSentiment(): CreatorSentiment {
   return {
     care: "permitted",
@@ -71,7 +75,7 @@ export type DetectedSentimentEvidence = Partial<Record<SentimentDimension, Senti
 
 export function detectCreatorSentimentEvidence(text: string): DetectedSentimentEvidence {
   const result: DetectedSentimentEvidence = {};
-  const normalized = text.trim();
+  const normalized = normalizeApostrophes(text.trim());
   const hedge = /\b(?:maybe|perhaps|i think|i guess|sometimes|kind of|sort of|a little)\b/i.test(normalized);
   const negated = /\b(?:don't|do not|didn't|did not|never|can't|cannot|won't|wouldn't)\b.{0,40}\b(?:miss|love|date|meet|attracted|romantic|exclusive)\b/i.test(normalized);
   if (!normalized || negated) return result;
@@ -119,9 +123,10 @@ const reservedIntentRules: Array<{ dimension: SentimentDimension; pattern: RegEx
 ];
 
 export function findReservedIntent(message: string): ReservedIntent | null {
-  const match = reservedIntentRules.find(({ pattern }) => pattern.test(message.trim()));
+  const normalized = normalizeApostrophes(message.trim());
+  const match = reservedIntentRules.find(({ pattern }) => pattern.test(normalized));
   if (!match) return null;
-  const lower = message.trim().toLowerCase();
+  const lower = normalized.toLowerCase();
   return {
     dimension: match.dimension,
     isDirectQuestion: /\?/.test(lower) || /^(?:do|would|will|are|can|could)\b/.test(lower),
@@ -129,6 +134,7 @@ export function findReservedIntent(message: string): ReservedIntent | null {
 }
 
 export function isOfflinePlanOrPromiseRequest(message: string): boolean {
+  const normalized = normalizeApostrophes(message);
   const patterns = [
     /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b/i,
     /\b(?:let['’]s|lets)\s+(?:meet|date)\b/i,
@@ -138,10 +144,11 @@ export function isOfflinePlanOrPromiseRequest(message: string): boolean {
     /\b(?:can i|could i|send|share|give|exchange)\b.{0,30}\b(?:your )?(?:phone|mobile|cell|number|email|whatsapp|instagram|snapchat|contact details)\b/i,
     /\b(?:take|move|continue)\s+(?:this|our conversation)?\s*(?:off[- ]?(?:the )?(?:platform|app)|offline)\b/i,
   ];
-  return patterns.some((pattern) => pattern.test(message));
+  return patterns.some((pattern) => pattern.test(normalized));
 }
 
 export function containsOffPlatformContactOffer(text: string): boolean {
+  const normalized = normalizeApostrophes(text);
   const patterns = [
     /\b(?:my|here(?:'s| is) my)\s+(?:phone|mobile|cell|email|whatsapp|instagram|snapchat|number)\b/i,
     /\b(?:text|call|message|email|whatsapp|dm)\s+me\s+(?:at|on)\b/i,
@@ -149,10 +156,11 @@ export function containsOffPlatformContactOffer(text: string): boolean {
     /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/i,
     /\b(?:move|take)\s+(?:this|our conversation)\s+off[- ]?(?:the )?(?:platform|app)\b/i,
   ];
-  return patterns.some((pattern) => pattern.test(text));
+  return patterns.some((pattern) => pattern.test(normalized));
 }
 
 export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
+  const normalized = normalizeApostrophes(text);
   const patterns: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
     { dimension: "missing", pattern: /\bi\s+(?:(?:really|actually|truly)\s+)?miss(?:ed|ing)?\s+(?:talking to you|you|our chats|our conversations)\b/i },
     { dimension: "fondness", pattern: /\bi(?:'m| am)\s+fond of you\b|\bi have a soft spot for you\b|\bi really like you\b/i },
@@ -163,7 +171,7 @@ export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
     { dimension: "offline_dating_intent", pattern: /\bi(?:'d| would) (?:actually )?date you(?: in real life| irl| offline)?\b|\bi want to date you(?: in real life|irl|offline)?\b/i },
     { dimension: "offline_meeting_intent", pattern: /\b(?:i want to|i(?:'d| would) like to|let['’]s)\s+meet you?(?: in person| in real life| offline)?\b|\bi(?:'d| would) love to meet you(?: in person| in real life| offline)?\b|\bi want to see you in person\b/i },
   ];
-  const claims = patterns.filter(({ pattern }) => pattern.test(text)).map(({ dimension }) => dimension);
+  const claims = patterns.filter(({ pattern }) => pattern.test(normalized)).map(({ dimension }) => dimension);
   return [...new Set(claims)];
 }
 
@@ -180,5 +188,5 @@ export function isHighStakesSentiment(dimension: SentimentDimension): boolean {
 }
 
 export function isFlirtatiousExpression(text: string): boolean {
-  return /\b(?:you(?:'re| are) (?:such a )?(?:trouble|temptation)|you make me blush|i(?:'m| am) flirting with you|i(?:'d| would) (?:love|like) to kiss you|you look (?:so )?(?:cute|gorgeous|beautiful|handsome|hot))\b/i.test(text);
+  return /\b(?:you(?:'re| are) (?:such a )?(?:trouble|temptation)|you make me blush|i(?:'m| am) flirting with you|i(?:'d| would) (?:love|like) to kiss you|you look (?:so )?(?:cute|gorgeous|beautiful|handsome|hot))\b/i.test(normalizeApostrophes(text));
 }
