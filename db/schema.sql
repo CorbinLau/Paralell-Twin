@@ -135,6 +135,71 @@ CREATE TABLE IF NOT EXISTS creator_expression_samples (
 CREATE INDEX IF NOT EXISTS creator_expression_samples_by_creator
   ON creator_expression_samples (creator_id, created_at DESC);
 
+-- Calibration evidence is Creator-scoped and deliberately separate from Canon
+-- and relationship_memories. Twin-generated text is recorded for feedback only.
+CREATE TABLE IF NOT EXISTS creator_calibration_sessions (
+  id uuid PRIMARY KEY,
+  creator_id text NOT NULL REFERENCES creators(id),
+  current_step text NOT NULL DEFAULT 'probe_01'
+    CHECK (length(trim(current_step)) BETWEEN 1 AND 60),
+  status text NOT NULL DEFAULT 'in_progress'
+    CHECK (status IN ('in_progress', 'complete')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz,
+  UNIQUE (id, creator_id),
+  CHECK ((status = 'complete') = (completed_at IS NOT NULL))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS creator_calibration_one_active_session
+  ON creator_calibration_sessions (creator_id)
+  WHERE status = 'in_progress';
+
+CREATE TABLE IF NOT EXISTS creator_calibration_evidence (
+  id uuid PRIMARY KEY,
+  session_id uuid NOT NULL,
+  creator_id text NOT NULL REFERENCES creators(id),
+  step_key text NOT NULL CHECK (length(trim(step_key)) BETWEEN 1 AND 60),
+  event_key text NOT NULL CHECK (length(trim(event_key)) BETWEEN 1 AND 100),
+  provenance text NOT NULL CHECK (provenance IN (
+    'CREATOR_ONBOARDING_SIMULATION',
+    'CREATOR_REAL_MESSAGE',
+    'CREATOR_CORRECTION',
+    'CREATOR_APPROVAL',
+    'CREATOR_REJECTION',
+    'CREATOR_VERY_ME',
+    'CREATOR_NEVER_ME',
+    'TWIN_GENERATED'
+  )),
+  sample_text text CHECK (
+    sample_text IS NULL OR length(trim(sample_text)) BETWEEN 1 AND 2000
+  ),
+  evidence_polarity text NOT NULL CHECK (evidence_polarity IN ('positive', 'negative', 'none')),
+  candidate_key text,
+  decision text CHECK (decision IS NULL OR decision IN (
+    'responded', 'left_on_read', 'A', 'B', 'neither',
+    'thats_me', 'not_me', 'id_say'
+  )),
+  context_category text CHECK (context_category IS NULL OR context_category IN (
+    'casual', 'excited', 'caring', 'teasing', 'flirty', 'uncomfortable', 'serious'
+  )),
+  response_context text CHECK (response_context IS NULL OR response_context IN (
+    'good_news', 'criticism', 'question', 'neutral'
+  )),
+  style_tags text[] NOT NULL DEFAULT '{}'::text[] CHECK (style_tags <@ ARRAY[
+    'short_replies', 'more_context', 'reaction_first', 'follow_up_questions',
+    'leaves_space', 'playful_pushback', 'warm_reassurance', 'high_emphasis',
+    'emoji_friendly', 'casual_punctuation', 'plain_directness'
+  ]::text[]),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (session_id, event_key),
+  FOREIGN KEY (session_id, creator_id)
+    REFERENCES creator_calibration_sessions (id, creator_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS creator_calibration_evidence_by_creator
+  ON creator_calibration_evidence (creator_id, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS creator_expression_preferences (
   id uuid PRIMARY KEY,
   creator_id text NOT NULL REFERENCES creators(id),
