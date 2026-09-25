@@ -519,27 +519,28 @@ export function buildCreatorLinguisticFingerprint(
   samples: readonly CreatorLinguisticSample[],
   calibrationSignals: CreatorCalibrationSignals = { positive: {}, negative: {} },
 ): CreatorLinguisticFingerprint | null {
-  if (samples.length === 0) return null;
-  const creatorProvided = samples.filter((sample) => sample.source === "creator_provided").length;
-  const observedHumanReplies = samples.filter((sample) => sample.source === "observed_creator_reply").length;
-  const calibrationEvidence = samples.filter((sample) => sample.source === "creator_calibration").length;
-  const syntheticDevFixtures = samples.filter((sample) => sample.source === "synthetic_dev_fixture").length;
+  const admittedSamples = samples.filter((sample) => sample.provenance !== "TWIN_GENERATED");
+  if (admittedSamples.length === 0) return null;
+  const creatorProvided = admittedSamples.filter((sample) => sample.source === "creator_provided").length;
+  const observedHumanReplies = admittedSamples.filter((sample) => sample.source === "observed_creator_reply").length;
+  const calibrationEvidence = admittedSamples.filter((sample) => sample.source === "creator_calibration").length;
+  const syntheticDevFixtures = admittedSamples.filter((sample) => sample.source === "synthetic_dev_fixture").length;
   return {
     creatorId,
-    sampleCount: samples.length,
-    confidence: samples.length >= 16 ? "established" : samples.length >= 6 ? "developing" : "early",
+    sampleCount: admittedSamples.length,
+    confidence: admittedSamples.length >= 16 ? "established" : admittedSamples.length >= 6 ? "developing" : "early",
     sourceCounts: { creatorProvided, observedHumanReplies, calibrationEvidence, syntheticDevFixtures },
     calibrationSignals: {
       positive: { ...calibrationSignals.positive },
       negative: { ...calibrationSignals.negative },
     },
-    global: buildDistribution([...samples]),
+    global: buildDistribution([...admittedSamples]),
     byContext: Object.fromEntries(linguisticContexts.flatMap((context) => {
-      const matching = samples.filter((sample) => sample.context === context);
+      const matching = admittedSamples.filter((sample) => sample.context === context);
       return matching.length ? [[context, buildDistribution(matching)]] : [];
     })),
     byRelationshipStage: Object.fromEntries(relationshipStages.flatMap((stage) => {
-      const matching = samples.filter((sample) => sample.relationshipStage === stage);
+      const matching = admittedSamples.filter((sample) => sample.relationshipStage === stage);
       return matching.length ? [[stage, buildDistribution(matching)]] : [];
     })),
   };

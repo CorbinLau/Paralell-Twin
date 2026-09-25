@@ -146,6 +146,7 @@ export default function CreatorDashboardPage() {
           <Link href="/creator/dashboard" aria-current="page">Dashboard</Link>
           <Link href="/creator/canon">What my Twin knows</Link>
           <Link href="/creator/personas">How my Twin sounds</Link>
+          <Link href="/creator/twin/calibrate">Calibrate my Twin</Link>
           <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
         </nav>
         <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>

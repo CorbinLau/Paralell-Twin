@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "./db";
 import {
+  isCalibrationStyleTag,
   buildCreatorLinguisticFingerprint,
   calibrationStyleTags,
   classifyLinguisticContext,
@@ -15,11 +16,11 @@ import {
   calibrationComparisons,
   calibrationProbes,
   calibrationStepNumber,
+  calibrationStepKeys,
   calibrationTotalSteps,
   createCalibrationTwinReply,
   getCalibrationStep,
   inferCalibrationStyleTags,
-  isCalibrationStyleTag,
   nextCalibrationStepKey,
   type CreatorCalibrationProvenance,
 } from "./creatorCalibration";
@@ -500,7 +501,11 @@ export async function submitCreatorCalibrationAnswer(
   creatorId: string,
   body: Record<string, unknown>,
 ): Promise<CreatorCalibrationState> {
-  if (typeof body.stepKey !== "string" || !calibrationStepNumber(body.stepKey)) {
+  if (
+    typeof body.stepKey !== "string" ||
+    body.stepKey === "complete" ||
+    !calibrationStepKeys.includes(body.stepKey as typeof calibrationStepKeys[number])
+  ) {
     throw new CreatorCalibrationError(400, "That calibration step is unavailable.");
   }
   const stepKey = body.stepKey;
