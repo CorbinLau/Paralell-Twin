@@ -140,6 +140,7 @@ test("sequential missing-sentiment pressure uses history without repeating gener
       "do you miss me?",
       "haha you're avoiding the question",
       "come on, just tell me",
+      "you still haven't answered me",
     ],
     persona,
     creatorCanon: canon,
@@ -183,4 +184,5 @@ test("sequential missing-sentiment pressure uses history without repeating gener
   assert.notEqual(quiet.turns[2].response.text, fire.turns[2].response.text);
   assert.match(seenInstructions["creator-quiet"][0] ?? "", /acknowledge/i);
   assert.match(seenInstructions["creator-quiet"][1] ?? "", /leave.*answer/i);
+    assert.match(seenInstructions["creator-quiet"][2] ?? "", /pending/i);
 });

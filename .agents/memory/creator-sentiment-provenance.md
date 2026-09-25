@@ -20,3 +20,9 @@ Conversation history may guide a response move, but it never establishes Creator
 **Why:** Earlier Subscriber messages and Twin replies are context, not human Creator evidence. Letting them change authority can turn a non-authoritative travel update into permission or a prior deflection into an affirmative feeling.
 
 **How to apply:** Keep `evaluateMessage` and its authority evidence inputs consistent across modes. Use history only for safe surface escalation, and assert that sentiment values and authority outcomes remain unchanged in paired tests.
+
+History-aware loop prevention must inspect both the raw generated reply and the final post-gate reply. A safety rewrite can replace an unsupported claim with generic boilerplate and accidentally restart the same deflection loop.
+
+**Why:** Preventing repetition before the authority gate is insufficient when the gate itself rewrites an unsafe draft to an older generic fallback.
+
+**How to apply:** For stateful dialogue paths, run duplicate/reflex checks after the final claim gate too, and repair only the surface while retaining the gate's authority and pending-human result.
