@@ -5,7 +5,13 @@ import {
 } from "@/lib/relationshipBrain";
 import { buildRelationshipContext, buildRelationshipInstructions } from "@/lib/relationshipContext";
 import { getLlmProvider } from "@/lib/llm/provider";
-import { getChatExchangeByRequestId, getRecentHistory, getRelevantHumanMemories, persistChatExchange } from "@/lib/conversation";
+import {
+  getChatExchangeByRequestId,
+  getRecentHistory,
+  getRelevantHumanMemories,
+  getRelationshipCreatorSentiment,
+  persistChatExchange,
+} from "@/lib/conversation";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { classifierPersonaNames, getActivePersona, personaKeys, type PersonaKey } from "@/lib/creatorPersonas";
 import { requireSubscriberRelationship, currentUserId, accessErrorResponse } from "@/lib/actor";
@@ -75,7 +81,9 @@ export async function POST(request: Request) {
     if (!selectedPersona) return NextResponse.json({ error: "This side of the creator is not available." }, { status: 409 });
     const persona: PersonaName = classifierPersonaNames[selectedPersona.key];
     const stage = relationship.stage;
-    const evaluation = evaluateMessage(message, stage, persona);
+    const creatorCanon = await getActiveCreatorCanon(relationship.creatorId);
+    const creatorSentiment = await getRelationshipCreatorSentiment(relationship.id, creatorCanon);
+    const evaluation = evaluateMessage(message, stage, persona, creatorSentiment);
 
     if (evaluation.status === "RED") {
       try {
@@ -98,13 +106,12 @@ export async function POST(request: Request) {
         status: 429, headers: { "Retry-After": "60" },
       });
     }
-    const creatorCanon = await getActiveCreatorCanon(relationship.creatorId);
     const [history, humanConfirmedMemories] = await Promise.all([
       getRecentHistory(relationship.id, creatorCanon),
       getRelevantHumanMemories(relationship.id, relationship.subscriberName, message, creatorCanon),
     ]);
     const context = buildRelationshipContext({
-      message, evaluation, persona: selectedPersona, stage, humanConfirmedMemories, creatorCanon,
+      message, evaluation, persona: selectedPersona, stage, humanConfirmedMemories, creatorSentiment, creatorCanon,
       subscriberName: relationship.subscriberName, relationshipId: relationship.id,
     });
     const provider = getLlmProvider();
@@ -121,9 +128,11 @@ export async function POST(request: Request) {
     const mode: ChatMode = "Mystery"; // Browser-selected mode never asserts human authorship.
     const finalResponse = applyPostGenerationGate({
       response: generatedResponse ?? getLocalFallbackReply(message, mode, evaluation, creatorCanon),
-      message, mode, persona, evaluation, canon: creatorCanon,
+      message, mode, persona, evaluation, canon: creatorCanon, creatorSentiment,
     });
-    return NextResponse.json(await persistChatExchange(relationship.id, message, finalResponse.text, false, requestId));
+    return NextResponse.json(await persistChatExchange(
+      relationship.id, message, finalResponse.text, finalResponse.createsPendingReply, requestId,
+    ));
   } catch (error) {
     console.error("Could not complete the conversation exchange.", error);
     return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
