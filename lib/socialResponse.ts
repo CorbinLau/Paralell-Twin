@@ -42,6 +42,10 @@ function isCasualReaction(message: string) {
   return /^(?:oh really|really|no way|lol|haha|huh|wow)[?!.\s]*$/i.test(message.trim());
 }
 
+function isStreetAndLightQuestion(message: string) {
+  return /\bstreet\s*(?:and|&)\s*light\b/i.test(message);
+}
+
 export function buildMissingSentimentDeflection(persona: PersonaName) {
   return {
     "Real Me": "You do ask the hard ones 🙂",
@@ -104,9 +108,9 @@ export function selectSocialResponsePlan({
     return {
       intent: "REACT",
       immediateReply: {
-        "Real Me": "What made you ask? 🙂",
-        "Midnight Me": "What's with the interrogation? 😏",
-        "Parallel Me": "What are you getting into?",
+        "Real Me": "Just here chatting with you for a minute 🙂 What about you?",
+        "Midnight Me": "Just enjoying the conversation 😏 what are you up to?",
+        "Parallel Me": "Just here talking with you. What are you up to?",
       }[persona],
     };
   }
@@ -174,6 +178,13 @@ export function socialResponseFallback({
   }
   if (intent === "REACT" && isCasualReaction(message)) {
     return persona === "Midnight Me" ? "Oh, absolutely 😏" : "You sound skeptical 🙂";
+  }
+  if (intent === "ANSWER_NATURALLY" && isStreetAndLightQuestion(message)) {
+    return {
+      "Real Me": "That contrast—the way light can change the whole mood of an ordinary street. What is it about it that gets you?",
+      "Midnight Me": "That little shift where the light makes an ordinary street feel cinematic 😏 what about it has you obsessed?",
+      "Parallel Me": "The contrast: a familiar street can feel completely different in the right light. What part has you hooked?",
+    }[persona];
   }
   return null;
 }
