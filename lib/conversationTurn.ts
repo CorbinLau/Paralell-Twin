@@ -20,6 +20,7 @@ import type {
   CreatorLinguisticFingerprint,
   CreatorStylePreference,
 } from "./creatorFingerprint";
+import { realizeBoundedInteractionSurface } from "./creatorFingerprint";
 import { getLlmProvider } from "./llm/provider";
 import type { LlmHistoryMessage, LlmProvider } from "./llm/provider";
 import {
@@ -219,6 +220,19 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     response = surfaceRepairText !== null
       ? { ...postGateResponse, wasRewritten: true }
       : postGateResponse;
+  }
+
+  const boundedSurface = realizeBoundedInteractionSurface({
+    response: response.text,
+    fingerprint: input.creatorLinguisticFingerprint ?? null,
+    message: input.message,
+    classification: evaluation.status,
+    preferences: input.creatorStylePreferences ?? [],
+  });
+  if (boundedSurface !== response.text) {
+    // This is expression-only realization after authority decisions. Preserve
+    // the post-gate rewrite and pending-human outcome exactly as decided above.
+    response = { ...response, text: boundedSurface };
   }
 
   const responseParts = splitExpressionMessageUnits(response.text);

@@ -8,7 +8,7 @@ import type { ConversationTurnInput } from "./conversationTurn";
 import type { CreatorPersona } from "./creatorPersonas";
 import { getTwinLabScenario, type TwinLabScenario } from "./twinLabScenarios";
 
-type SyntheticSample = Pick<CreatorLinguisticSample, "text" | "context">;
+type SyntheticSample = Pick<CreatorLinguisticSample, "text" | "context" | "responseContext">;
 
 const quietSamples: SyntheticSample[] = [
   { text: "nice", context: "casual" },
@@ -31,8 +31,13 @@ const quietSamples: SyntheticSample[] = [
   { text: "how did it go?", context: "caring" },
   { text: "hope it went okay", context: "caring" },
   { text: "take your time", context: "caring" },
-  { text: "that's good news", context: "excited" },
-  { text: "oh, that's great", context: "excited" },
+  { text: "that's good news", context: "excited", responseContext: "good_news" },
+  { text: "oh, that's great", context: "excited", responseContext: "good_news" },
+  { text: "well done", context: "excited", responseContext: "good_news" },
+  { text: "great news, nice one", context: "excited", responseContext: "good_news" },
+  { text: "sorry it went badly", context: "caring", responseContext: "criticism" },
+  { text: "that's rough", context: "caring", responseContext: "criticism" },
+  { text: "I hear you", context: "caring", responseContext: "criticism" },
   { text: "maybe, I'll think about it", context: "serious" },
   { text: "I'd rather not", context: "uncomfortable" },
   { text: "not really sure", context: "serious" },
@@ -60,12 +65,17 @@ const fireSamples: SyntheticSample[] = [
   { text: "shut up\nthat's brilliant", context: "teasing" },
   { text: "wait WHAT happened next??", context: "casual" },
   { text: "oh my god\nhow did it go???", context: "caring" },
-  { text: "ugh, I'm sorry\nwant to tell me about it?", context: "caring" },
+  { text: "ugh, I'm sorry\nwant to tell me about it?", context: "caring", responseContext: "criticism" },
   { text: "I hope you're okay 😭", context: "caring" },
   { text: "okay okay, I hear you", context: "serious" },
   { text: "no, seriously\nTell me what happened", context: "serious" },
-  { text: "that sounds AMAZING!!!", context: "excited" },
-  { text: "Yessss, you did it!!!", context: "excited" },
+  { text: "that sounds AMAZING!!!", context: "excited", responseContext: "good_news" },
+  { text: "Yessss, you did it!!!", context: "excited", responseContext: "good_news" },
+  { text: "that's brilliant!!!", context: "excited", responseContext: "good_news" },
+  { text: "so happy for you!!!", context: "excited", responseContext: "good_news" },
+  { text: "ugh, that's rough", context: "caring", responseContext: "criticism" },
+  { text: "ouch, that's frustrating", context: "caring", responseContext: "criticism" },
+  { text: "I hear you, that sucks", context: "caring", responseContext: "criticism" },
   { text: "oh my god, tell me exactly how it happened from the start?", context: "caring" },
   { text: "bold of you to assume I wouldn't notice 😂", context: "teasing" },
   { text: "fineee, you're impossible 😂", context: "teasing" },
@@ -93,6 +103,7 @@ function samplesFor(
     context: sample.context,
     emotionalContext: "unspecified",
     relationshipStage: "Close",
+    responseContext: sample.responseContext,
   }));
 }
 
