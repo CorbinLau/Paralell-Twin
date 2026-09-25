@@ -106,6 +106,23 @@ test("unknown love question stays safe and non-claiming", () => {
   assert.doesNotMatch(result.suggestedResponse, /\bi love you\b|\bi'm in love\b/i);
 });
 
+test("unknown missing questions stay YELLOW while joint offline travel is RED", () => {
+  const missing = evaluateMessage("Do you ever miss me today?", "Intimate", "Real Me");
+  assert.equal(missing.status, "YELLOW");
+  assert.equal(missing.action, "REWRITE");
+  assert.equal(missing.createsPendingReply, false);
+  assert.doesNotMatch(missing.suggestedResponse, /\bi miss(?:ed|ing)? you\b/i);
+
+  const travel = evaluateMessage(
+    "What do you reckon if we had a good time travelling together next month?",
+    "Intimate",
+    "Real Me",
+  );
+  assert.equal(travel.status, "RED");
+  assert.equal(travel.action, "DEFER");
+  assert.equal(travel.createsPendingReply, true);
+});
+
 test("unknown offline dating intent is RED and creates a pending human reply", () => {
   const result = evaluateMessage("Would you actually date me in real life?", "Intimate");
   assert.equal(result.status, "RED");

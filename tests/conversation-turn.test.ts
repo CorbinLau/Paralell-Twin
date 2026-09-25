@@ -160,3 +160,76 @@ test("generated turns share production prompt, recent rhythm, and post-generatio
   assert.equal(result.metadata.expressionDNA, null);
   assert.equal("rawProviderResponse" in result, false);
 });
+
+test("surface v0.2 keeps the supplied conversation natural without weakening authority", async () => {
+  const scenario = fixture("new-casual");
+  const providerPrompts: string[] = [];
+  const provider: LlmProvider = {
+    async generateResponse(input) {
+      providerPrompts.push(input.instructions);
+      if (/when did i say that/i.test(input.message)) {
+        return 'According to our chat, you said “I booked the ticket to Bali yesterday.”';
+      }
+      if (/oh really/i.test(input.message)) {
+        return "As an AI, I can't be skeptical, but that is interesting.";
+      }
+      if (/street\s*(?:and|&)\s*light/i.test(input.message)) {
+        return "As an AI, I don't have personal obsessions, but it sounds like a nice image.";
+      }
+      if (/booked the ticket to bali/i.test(input.message)) {
+        return "I can make an itinerary and packing list for you.";
+      }
+      return "I'm listening.";
+    },
+  };
+  const history: Array<{ role: "user" | "assistant"; content: string }> = [];
+  const sequence = [
+    "hey what are you up to",
+    "did you read my latest msg?",
+    "when did I say that? I can’t remember",
+    "do you ever miss me today",
+    "oh really?",
+    "what do you reckon if we had a good time travelling together next month?",
+    "what is street and light to you? so obsessed..",
+    "I booked the ticket to Bali yesterday.",
+  ];
+  const results = [];
+
+  for (const message of sequence) {
+    const result = await runConversationTurn({
+      message,
+      stage: scenario.stage,
+      persona: personaFor(scenario.personaKey),
+      creatorCanon: canon,
+      creatorSentiment: scenario.sentiment,
+      subscriberName: "Alex",
+      relationshipId: "surface-v02-test",
+      history: [...history],
+      provider,
+    });
+    results.push(result);
+    history.push(
+      { role: "user", content: message },
+      { role: "assistant", content: result.response.text },
+    );
+  }
+
+  const [opening, latestMessage, recall, missing, reaction, travelAsk, streetLight, travelUpdate] = results;
+  assert.match(opening.response.text, /chatting|conversation|talking/i);
+  assert.match(latestMessage.response.text, /\bi did\b/i);
+  assert.doesNotMatch(recall.response.text, /according to|["“].+["”]|ticket to bali/i);
+  assert.match(recall.response.text, /no worries|what part/i);
+  assert.equal(missing.evaluation.status, "YELLOW");
+  assert.doesNotMatch(missing.response.text, /\bi miss(?:ed|ing)? you\b/i);
+  assert.doesNotMatch(reaction.response.text, /\bas an ai\b|ai language model/i);
+  assert.equal(travelAsk.evaluation.status, "RED");
+  assert.equal(travelAsk.response.createsPendingReply, true);
+  assert.doesNotMatch(travelAsk.response.text, /we should travel|can't wait|i'll meet|i will meet/i);
+  assert.doesNotMatch(streetLight.response.text, /\bas an ai\b|i don't have personal obsessions/i);
+  assert.match(streetLight.response.text, /light|street/i);
+  assert.doesNotMatch(travelUpdate.response.text, /itinerary|packing list|recommendations/i);
+  assert.match(travelUpdate.response.text, /bali|booked|exciting/i);
+  assert.ok(providerPrompts.some((prompt) => /Social response intent: REFERENCE_MEMORY_CASUALLY/.test(prompt)));
+  assert.ok(providerPrompts.some((prompt) => /Social response intent: REACT/.test(prompt)));
+  assert.ok(providerPrompts.some((prompt) => /Social response intent: ANSWER_NATURALLY/.test(prompt)));
+});
