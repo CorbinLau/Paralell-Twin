@@ -122,6 +122,7 @@ export type CreatorLinguisticFingerprint = {
 };
 
 const MIN_CONTEXT_SAMPLES = 3;
+const MIN_INTERACTION_SAMPLES = 6;
 const PRIOR_WEIGHT = 4;
 const PRIOR_SHORT_RATE = 0.55;
 const PRIOR_WORD_COUNT = 12;
@@ -542,6 +543,119 @@ function preferenceInstruction(preference: CreatorStylePreference) {
   }
 }
 
+function selectInteractionDistribution(
+  fingerprint: CreatorLinguisticFingerprint | null,
+  message: string,
+) {
+  if (!fingerprint) return null;
+  const contextDistribution = fingerprint.byContext[classifyLinguisticContext(message)];
+  if (contextDistribution && contextDistribution.sampleCount >= MIN_CONTEXT_SAMPLES) {
+    return contextDistribution;
+  }
+  return fingerprint.global.sampleCount >= MIN_INTERACTION_SAMPLES
+    ? fingerprint.global
+    : null;
+}
+
+function interactionTendencyGuidance(distribution: StyleDistribution | null) {
+  if (!distribution || distribution.sampleCount < MIN_CONTEXT_SAMPLES) {
+    return "Interaction tendency evidence is sparse; choose the response move from the current conversation rather than inferring a Creator habit.";
+  }
+
+  const tendencies = distribution.interactionTendencies;
+  const cues: string[] = [];
+  const margin = 0.2;
+  if (tendencies.reactionVsExplanation.reaction - tendencies.reactionVsExplanation.explanation >= margin) {
+    cues.push("A brief reaction can lead before any explanation when the moment supports it.");
+  } else if (tendencies.reactionVsExplanation.explanation - tendencies.reactionVsExplanation.reaction >= margin) {
+    cues.push("A direct explanation is more typical than a standalone reaction when an answer is needed.");
+  }
+  if (tendencies.followUpVsClosure.closure - tendencies.followUpVsClosure.followUp >= margin) {
+    cues.push("Let a reply end naturally; do not add a follow-up question by default.");
+  } else if (tendencies.followUpVsClosure.followUp - tendencies.followUpVsClosure.closure >= margin) {
+    cues.push("A specific follow-up can fit when it genuinely advances the exchange, but it is never required.");
+  }
+  if (tendencies.teaseVsReassure.tease - tendencies.teaseVsReassure.reassure >= margin) {
+    cues.push("Light teasing may fit a clearly playful, low-stakes moment; never use it to imply romance or dismiss distress.");
+  }
+  if (tendencies.pushbackVsConcede.pushback - tendencies.pushbackVsConcede.concede >= margin) {
+    cues.push("A grounded challenge-back may fit playful disagreement; never contradict facts or soften a safety boundary.");
+  }
+  if (tendencies.acknowledgementVsChallengeBack.acknowledgement -
+      tendencies.acknowledgementVsChallengeBack.challengeBack >= margin) {
+    cues.push("A concise acknowledgement can stand on its own when it fits.");
+  }
+  if (tendencies.reactionBeforeExplanation >= 0.55) {
+    cues.push("When both are useful, put an existing brief reaction before the explanation; do not add a reaction just to satisfy the pattern.");
+  }
+
+  for (const [label, conditional] of [
+    ["good news", tendencies.conditionalGoodNewsReply],
+    ["criticism", tendencies.conditionalCriticismReply],
+  ] as const) {
+    if (conditional.evidenceCount >= MIN_CONTEXT_SAMPLES) {
+      cues.push(
+        `For ${label}, an explicit supportive reaction appears in about ${pct(conditional.present)} of ${conditional.evidenceCount} labeled Creator replies; use only when it suits the actual message.`,
+      );
+    }
+  }
+
+  return cues.length > 0
+    ? `Optional interaction tendencies from ${distribution.sampleCount} samples: ${cues.join(" ")}`
+    : `No interaction tendency is strong enough in these ${distribution.sampleCount} samples to guide this turn.`;
+}
+
+/**
+ * Realize a safe YELLOW/RED reply using only its existing words. Interaction
+ * tendencies may remove an optional closing question or change burst separators;
+ * they never add sentiment, facts, answers, or offline intent.
+ */
+export function realizeBoundedInteractionSurface({
+  response,
+  fingerprint,
+  message,
+  classification,
+  preferences = [],
+}: {
+  response: string;
+  fingerprint: CreatorLinguisticFingerprint | null;
+  message: string;
+  classification: "GREEN" | "YELLOW" | "RED";
+  preferences?: readonly CreatorStylePreference[];
+}) {
+  if (classification === "GREEN" || !response.trim()) return response;
+  const distribution = selectInteractionDistribution(fingerprint, message);
+  if (!distribution) return response;
+
+  let text = response.trim();
+  const explicitQuestionFrequency = preferences.find(({ key }) => key === "question_frequency")?.value;
+  const tendencies = distribution.interactionTendencies;
+  const prefersClosure =
+    tendencies.followUpVsClosure.closure - tendencies.followUpVsClosure.followUp >= 0.25 &&
+    tendencies.askVsLeaveOpen.leaveOpen - tendencies.askVsLeaveOpen.ask >= 0.15;
+  if (prefersClosure && explicitQuestionFrequency !== "frequent") {
+    const optionalQuestion = /(?:^|[.!]\s+)([^.!?]*\?)\s*$/u.exec(text);
+    if (optionalQuestion && /\b(?:how are you doing|how have you been|what about you|want to tell me|tell me more)\b/i
+      .test(optionalQuestion[1])) {
+      text = text.slice(0, optionalQuestion.index).trim();
+    }
+  }
+
+  const prefersBurst = distribution.burstRate >= 0.5;
+  const prefersSingleMessage = distribution.burstRate <= 0.18;
+  if (prefersBurst && !text.includes("\n")) {
+    const sentenceUnits = text.split(/(?<=[.!?])\s+(?=[\p{Lu}"“])/u);
+    if (sentenceUnits.length > 1) return sentenceUnits.join("\n");
+
+    const contrast = /^(.+?),\s+(?=(?:not|but)\b)(.+)$/iu.exec(text);
+    if (contrast) return `${contrast[1]},\n${contrast[2]}`;
+  }
+  if (prefersSingleMessage && text.includes("\n")) {
+    return text.split(/\r?\n+/).map((unit) => unit.trim()).filter(Boolean).join(" ");
+  }
+  return text;
+}
+
 export function isValidCreatorStylePreference(
   key: unknown,
   value: unknown,
@@ -577,6 +691,7 @@ export function buildCreatorLinguisticGuidance({
   const stageDistribution = fingerprint?.byRelationshipStage[relationshipStage];
   const useContext = contextDistribution && contextDistribution.sampleCount >= MIN_CONTEXT_SAMPLES;
   const useStage = stageDistribution && stageDistribution.sampleCount >= MIN_CONTEXT_SAMPLES;
+  const interactionDistribution = selectInteractionDistribution(fingerprint, message);
   const explicitPreferences = preferences.map(preferenceInstruction);
   const syntheticOnly = fingerprint !== null &&
     fingerprint.sourceCounts.syntheticDevFixtures === fingerprint.sampleCount;
@@ -620,6 +735,8 @@ export function buildCreatorLinguisticGuidance({
     "- Expression amplitude is independent from sentiment authority. Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim.",
     `- Expression context inferred for this message: ${context}.`,
      `- Interaction tendencies (lightweight, Creator-authored replies only): ${JSON.stringify(fingerprint?.global.interactionTendencies ?? null)}.`,
+    `- ${interactionTendencyGuidance(interactionDistribution)}`,
+    "- Interaction tendencies guide optional expression only. They never authorize facts, sentiment, flirtation, permissions, answers blocked by YELLOW/RED, or offline commitments.",
   );
   if (explicitPreferences.length > 0) {
     parts.push(`- Explicit Creator preferences (override inferred tendencies):\n- ${explicitPreferences.join("\n- ")}`);
