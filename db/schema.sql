@@ -114,6 +114,40 @@ ALTER TABLE conversation_messages DROP CONSTRAINT IF EXISTS conversation_message
 CREATE INDEX IF NOT EXISTS conversation_messages_relationship_sequence
   ON conversation_messages (relationship_id, message_order);
 
+-- Creator-authored style samples are intentionally separate from Canon and relationship memory.
+CREATE TABLE IF NOT EXISTS creator_expression_samples (
+  id uuid PRIMARY KEY,
+  creator_id text NOT NULL REFERENCES creators(id),
+  sample_text text NOT NULL CHECK (length(trim(sample_text)) BETWEEN 1 AND 2000),
+  source_kind text NOT NULL DEFAULT 'creator_provided' CHECK (source_kind = 'creator_provided'),
+  context_category text NOT NULL CHECK (
+    context_category IN ('casual', 'excited', 'caring', 'teasing', 'flirty', 'uncomfortable', 'serious')
+  ),
+  emotional_context text NOT NULL DEFAULT 'unspecified' CHECK (
+    emotional_context IN ('positive', 'neutral', 'negative', 'unspecified')
+  ),
+  relationship_stage text CHECK (
+    relationship_stage IS NULL OR relationship_stage IN ('New', 'Familiar', 'Close', 'Intimate')
+  ),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS creator_expression_samples_by_creator
+  ON creator_expression_samples (creator_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS creator_expression_preferences (
+  id uuid PRIMARY KEY,
+  creator_id text NOT NULL REFERENCES creators(id),
+  preference_key text NOT NULL CHECK (preference_key IN (
+    'preferred_word', 'avoided_word', 'preferred_emoji', 'avoided_emoji',
+    'question_frequency', 'profanity_frequency', 'slang_frequency',
+    'punctuation_style', 'capitalization_style', 'avoid_corporate_tone'
+  )),
+  preference_value text NOT NULL CHECK (length(trim(preference_value)) BETWEEN 1 AND 60),
+  confirmed_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (creator_id, preference_key, preference_value)
+);
+
 CREATE TABLE IF NOT EXISTS relationship_memories (
   id uuid PRIMARY KEY,
   relationship_id text NOT NULL REFERENCES relationships(id),
