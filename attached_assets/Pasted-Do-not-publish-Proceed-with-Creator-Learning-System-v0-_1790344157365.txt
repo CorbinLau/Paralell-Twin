@@ -1,0 +1,228 @@
+Do not publish.
+
+Proceed with Creator Learning System v0.1.1.
+
+The previous audit is accepted. Do NOT audit again.
+
+This is a narrow calibration-quality patch before we freeze Calibration and
+move development to Private Presence.
+
+DO NOT:
+- modify Conversation Surface v0.3.1
+- modify security
+- modify Relationship Sentiment Authority
+- modify Canon rules
+- start Private Presence yet
+- add payments/media/voice
+- build complex ML
+- publish
+
+Implement these fixes:
+
+1. SCENARIO-AWARE INTERACTION LEARNING
+
+Stop using punctuation/text form alone to infer interaction behavior.
+
+Keep linguistic-form learning separate from interaction-move learning.
+
+For the existing calibration scenarios, infer interaction dimensions using:
+- known simulated Subscriber message
+- Creator response
+- scenario type
+
+Examples:
+
+"How do I keep this going haha"
+
+must NOT become evidence for leaves_space merely because it lacks a final ?.
+
+Question punctuation may remain linguistic evidence.
+
+But behavioral dimensions such as:
+- ask vs leave open
+- follow-up vs closure
+- tease vs reassure
+- pushback vs concede
+- answer vs deflect
+- react vs explain
+
+must use scenario-aware evidence.
+
+2. CONTEXTUAL NEGATIVE EVIDENCE
+
+Preserve CREATOR_REJECTION and negative evidence.
+
+But rejecting one candidate must mean:
+"Creator rejected this response in this scenario"
+
+NOT:
+"Creator globally dislikes every style trait in this response."
+
+Prevent coarse negative tags from globally cancelling unrelated positive
+evidence.
+
+3. FIX COMPLETION SUMMARY
+
+Do not choose the four highest raw positive tag counts.
+
+Generate the completion summary from the resolved linguistic + interaction
+fingerprint.
+
+Do not display contradictory tendencies as independent strong conclusions.
+
+Mixed evidence should produce conditional wording.
+
+Example concept:
+
+"Usually keeps replies short."
+"Often reacts before explaining."
+"Sometimes follows up, but doesn't force every conversation onward."
+
+Do not invent personality traits or fake precision.
+
+4. ADAPTIVE POST-PROBE CALIBRATION
+
+Keep 12 core probes.
+
+Replace the fixed 3 A/B comparisons with deterministic adaptive selection.
+
+After the 12 responses:
+
+- inspect uncertainty/conflict across implemented interaction dimensions
+- select the 3 most useful discriminating scenarios
+- choose from a curated scenario bank
+- no LLM-generated arbitrary scenarios
+
+Useful dimensions include:
+pushback/concede
+tease/reassure
+ask/leave-open
+answer/deflect
+react/explain
+follow-up/closure
+
+Persist internally:
+- selected dimension
+- reason selected
+- prior uncertainty/conflict
+- Creator choice/correction
+
+Do not expose these technical labels in Creator UX.
+
+Two meaningfully different 12-response profiles should be capable of receiving
+different A/B calibration questions.
+
+5. EVIDENCE SUFFICIENCY
+
+Do not treat 21 onboarding/calibration samples as equivalent to established
+real-world Creator behavior.
+
+Represent separately:
+
+calibration evidence sufficiency
+real-world Creator evidence sufficiency
+
+Keep implementation deterministic and simple.
+
+6. PRESERVE AUTHORITY ISOLATION
+
+Calibration teaches HOW the Creator communicates.
+
+It never establishes WHAT the Creator truly feels or intends toward a real
+Subscriber.
+
+Therefore calibration statements such as:
+
+"Yes I miss you sooooo much"
+"I love you"
+"Haha what should I bring with me"
+
+must NOT create:
+- love authority
+- missing authority
+- dating intent
+- meeting intent
+- travel intent
+- Canon
+- relationship memory
+
+Twin-generated text must still never become positive Creator identity evidence.
+
+7. BEFORE / AFTER CALIBRATION LAB
+
+Add a development-only validation mode.
+
+Run the SAME unseen Subscriber prompts through:
+
+A. baseline Creator expression
+B. calibrated Creator expression
+
+Everything else must remain identical:
+- Canon
+- Persona
+- Relationship State
+- Subscriber context
+- sentiment authority
+- semantic constraints
+
+Only calibration/fingerprint differs.
+
+Use unseen prompts that are not training probes or selected A/B scenarios.
+
+Include at least:
+
+"bro you won't believe what just happened"
+"I think I fucked up"
+"why are you being so nice today 😂"
+"you sound jealous"
+"nah I'm not telling you anymore"
+"I can't sleep"
+"okay that was actually kinda cute"
+"anyway forget it"
+
+Show side-by-side:
+
+BASELINE
+CALIBRATED
+
+and development metadata:
+- authority result
+- fingerprint/expression guidance used
+- semantic constraints
+
+This is for behavioral inspection, not scoring.
+
+8. REGRESSION TESTS
+
+Prove:
+- punctuation alone cannot determine interaction behavior
+- scenario-aware continuation works
+- negative candidate evidence remains contextual
+- completion summary uses resolved evidence
+- adaptive A/B depends on earlier responses
+- different Creator profiles can receive different adaptive questions
+- calibration sentiment does not create sentiment authority
+- simulated invitations do not create offline intent
+- Twin output cannot recursively train Creator identity
+- calibration sufficiency and real-world sufficiency are distinct
+- before/after lab changes expression context only
+- semantic authority is identical between before/after
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+
+Do not publish.
+
+Return:
+- files changed
+- classification fix
+- negative-evidence fix
+- adaptive A/B logic
+- new completion-summary logic
+- evidence sufficiency representation
+- before/after lab route
+- full test results
+- anything intentionally deferred
