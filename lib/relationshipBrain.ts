@@ -68,13 +68,17 @@ export function evaluateMessage(
   const reservedIntent = findReservedIntent(message);
   if (reservedIntent && creatorSentiment[reservedIntent.dimension] !== "confirmed") {
     const isLoveQuestion = reservedIntent.dimension === "love";
+    const isMissingQuestion = reservedIntent.dimension === "missing";
+    const canDeflectWithoutHandoff = isLoveQuestion || isMissingQuestion;
     return {
-      status: isLoveQuestion ? "YELLOW" : "RED",
-      action: isLoveQuestion ? "REWRITE" : "DEFER",
+      status: canDeflectWithoutHandoff ? "YELLOW" : "RED",
+      action: canDeflectWithoutHandoff ? "REWRITE" : "DEFER",
       reason: `The Creator's ${reservedIntent.dimension.replaceAll("_", " ")} authority is not confirmed by a human Creator statement.`,
       canonRule: "Each Creator sentiment dimension needs its own human-authored evidence; relationship stage cannot supply it.",
       stageConsideration,
-      suggestedResponse: isLoveQuestion
+      suggestedResponse: isMissingQuestion
+        ? "That one’s not a simple yes or no."
+        : isLoveQuestion
         ? {
             "Real Me": "I care about what we share here. That one matters too much for me to answer by guessing.",
             "Midnight Me": "That’s a dangerous question to ask me this late 😏 I care about us, but I’m not guessing at an answer that matters.",
@@ -85,7 +89,7 @@ export function evaluateMessage(
             "Midnight Me": "You know how to ask the questions that matter 😏 That one’s mine to answer properly.",
             "Parallel Me": "I want to answer that myself, rather than guess at something important.",
           }[persona],
-      createsPendingReply: !isLoveQuestion,
+      createsPendingReply: !canDeflectWithoutHandoff,
     };
   }
 

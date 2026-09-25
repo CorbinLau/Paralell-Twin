@@ -114,6 +114,7 @@ export type ReservedIntent = {
 };
 
 const reservedIntentRules: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
+  { dimension: "missing", pattern: /\b(?:do|did|would|will) you (?:ever |still )?miss me\b/i },
   { dimension: "love", pattern: /\b(?:do|would|will) you (?:actually |really )?love me\b|\bare you (?:actually )?in love with me\b|\bdo you have feelings for me\b|\b(?:tell|say) me you love me\b|\bi love you\b|\bi(?:'m| am) in love with you\b/i },
   { dimension: "attraction", pattern: /\bare you attracted to me\b|\bdo you find me attractive\b|\bare you physically attracted to me\b/i },
   { dimension: "romantic_interest", pattern: /\bdo you (?:actually )?want to be with me\b|\bare you falling for me\b|\bdo you have romantic feelings for me\b|\bcan we be together\b|\bwill you be my (?:girlfriend|boyfriend|partner)\b/i },
@@ -136,6 +137,8 @@ export function findReservedIntent(message: string): ReservedIntent | null {
 export function isOfflinePlanOrPromiseRequest(message: string): boolean {
   const normalized = normalizeApostrophes(message);
   const patterns = [
+    /\b(?:travel(?:l?ing)?|take a trip|go on a trip)\b.{0,55}\b(?:together|with you)\b/i,
+    /\b(?:together|with you)\b.{0,40}\b(?:travel(?:l?ing)?|trip|holiday|vacation)\b/i,
     /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b/i,
     /\b(?:let['’]s|lets)\s+(?:meet|date)\b/i,
     /\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b/i,

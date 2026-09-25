@@ -12,6 +12,7 @@ import {
   type CreatorSentiment,
   type SentimentDimension,
 } from "./relationshipSentiment";
+import { buildMissingSentimentDeflection } from "./socialResponse";
 
 export type ChatMode = "Human" | "Twin" | "Mystery";
 
@@ -24,6 +25,9 @@ export type PostGateResult = {
 export function getBoundedYellowReply(message: string, evaluation: Evaluation, persona: PersonaName): string | null {
   if (evaluation.status !== "YELLOW") return null;
   if (/do you love me|love me/i.test(message)) return evaluation.suggestedResponse;
+  if (/\b(?:do|did) you\b[^?]{0,45}\bmiss me\b/i.test(message)) {
+    return buildMissingSentimentDeflection(persona);
+  }
   if (/i miss you/i.test(message)) {
     return {
       "Real Me": "I’m glad you told me. I’m here with you in this moment.",
