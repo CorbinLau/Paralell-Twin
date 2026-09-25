@@ -4,6 +4,7 @@ import { runConversationTurn } from "@/lib/conversationTurn";
 import { emmaDemoExpressionDNA } from "@/lib/creatorExpression";
 import { getActivePersona } from "@/lib/creatorPersonas";
 import { getTwinLabScenario } from "@/lib/twinLabScenarios";
+import { getCreatorLinguisticProfile } from "@/lib/creatorFingerprintStore";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +45,10 @@ export async function POST(request: Request) {
   }
 
   try {
-    const [creatorCanon, persona] = await Promise.all([
+    const [creatorCanon, persona, linguisticProfile] = await Promise.all([
       getActiveCreatorCanon(prototypeCreatorId),
       getActivePersona(prototypeCreatorId, scenario.personaKey),
+      getCreatorLinguisticProfile(prototypeCreatorId),
     ]);
     if (!persona) {
       return NextResponse.json({ error: "The scenario Persona is unavailable." }, { status: 503 });
@@ -59,6 +61,8 @@ export async function POST(request: Request) {
       creatorCanon,
       creatorSentiment: scenario.sentiment,
       creatorExpressionDNA: emmaDemoExpressionDNA,
+      creatorLinguisticFingerprint: linguisticProfile.fingerprint,
+      creatorStylePreferences: linguisticProfile.preferences,
       subscriberName: "Alex",
       relationshipId: `twin-lab-${scenario.id}`,
       history: body.history as HistoryEntry[] | undefined ?? [],
