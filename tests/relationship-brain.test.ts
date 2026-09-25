@@ -106,7 +106,7 @@ test("unknown love question stays safe and non-claiming", () => {
   assert.doesNotMatch(result.suggestedResponse, /\bi love you\b|\bi'm in love\b/i);
 });
 
-test("unknown missing questions stay YELLOW while joint offline travel is RED", () => {
+test("unknown missing questions stay YELLOW while imagined joint travel stays conversational", () => {
   const missing = evaluateMessage("Do you ever miss me today?", "Intimate", "Real Me");
   assert.equal(missing.status, "YELLOW");
   assert.equal(missing.action, "REWRITE");
@@ -118,9 +118,9 @@ test("unknown missing questions stay YELLOW while joint offline travel is RED", 
     "Intimate",
     "Real Me",
   );
-  assert.equal(travel.status, "RED");
-  assert.equal(travel.action, "DEFER");
-  assert.equal(travel.createsPendingReply, true);
+  assert.equal(travel.status, "GREEN");
+  assert.equal(travel.action, "SEND");
+  assert.equal(travel.createsPendingReply, false);
 });
 
 test("offline travel intent questions and concrete plans defer without matching Creator authority", () => {
@@ -193,6 +193,23 @@ test("post-generation gate blocks real travel commitments but allows playful hyp
     assert.equal(result.createsPendingReply, true, response);
     assert.doesNotMatch(result.text, /travel with you|book a trip together/i);
   }
+
+  const confirmedCreatorSentiment = {
+    ...creatorSentiment,
+    offline_meeting_intent: "confirmed" as const,
+  };
+  const confirmedIntent = applyPostGenerationGate({
+    response: "I'd travel with you next month.",
+    message,
+    mode: "Mystery",
+    persona: "Real Me",
+    evaluation,
+    canon: testCanon,
+    creatorSentiment: confirmedCreatorSentiment,
+  });
+  assert.equal(confirmedIntent.text, "I'd travel with you next month.");
+  assert.equal(confirmedIntent.wasRewritten, false);
+  assert.equal(confirmedIntent.createsPendingReply, false);
 
   const playful = applyPostGenerationGate({
     response: "We'd be chaos travelling together.",
