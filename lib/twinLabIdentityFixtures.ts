@@ -66,14 +66,14 @@ const fireSamples: SyntheticSample[] = [
   { text: "no, seriously\nTell me what happened", context: "serious" },
   { text: "that sounds AMAZING!!!", context: "excited" },
   { text: "Yessss, you did it!!!", context: "excited" },
-  { text: "oh really?? what makes you say that?", context: "serious" },
+  { text: "oh my god, tell me exactly how it happened from the start?", context: "caring" },
   { text: "bold of you to assume I wouldn't notice 😂", context: "teasing" },
   { text: "fineee, you're impossible 😂", context: "teasing" },
   { text: "nope, not doing that 😅", context: "uncomfortable" },
   { text: "I mean... maybe?? tell me the plan", context: "flirty" },
   { text: "WAIT\nI need the full story", context: "casual" },
   { text: "hahaha okay\nfair enough", context: "casual" },
-  { text: "go on then\nwhat happened next?", context: "casual" },
+  { text: "wait, so when did you actually book the whole thing?", context: "casual" },
 ];
 
 export type TwinLabIdentityProfile = {

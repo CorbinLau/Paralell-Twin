@@ -102,7 +102,11 @@ export default function CreatorIdentityABTest() {
               key={probe.id}
               type="button"
               aria-pressed={probe.id === selectedProbe.id}
-              onClick={() => setSelectedProbeId(probe.id)}
+              onClick={() => {
+                setSelectedProbeId(probe.id);
+                setComparison(null);
+                setError("");
+              }}
               disabled={isRunning}
             >
               <span>{index + 1}.</span>
@@ -137,10 +141,21 @@ export default function CreatorIdentityABTest() {
                 {comparison.controls.persona.name} ({comparison.controls.persona.key.replaceAll("_", " ")})
               </ControlBlock>
               <ControlBlock title="Subscriber profile">
-                Alex · preferred name Alex · no interests or known-context notes
+                {comparison.controls.subscriber.name} · preferred name{" "}
+                {comparison.controls.subscriber.profile.preferredName} · interests{" "}
+                {comparison.controls.subscriber.profile.interests.length
+                  ? comparison.controls.subscriber.profile.interests.join(", ")
+                  : "none recorded"} · known context{" "}
+                {comparison.controls.subscriber.profile.knownContext.length
+                  ? comparison.controls.subscriber.profile.knownContext.join("; ")
+                  : "none recorded"}
               </ControlBlock>
               <ControlBlock title="Relationship memory">
-                No stored or human-confirmed memories
+                Stored: {comparison.controls.subscriber.relationshipMemory.length
+                  ? comparison.controls.subscriber.relationshipMemory.join("; ")
+                  : "none"} · human-confirmed: {comparison.controls.subscriber.humanConfirmedMemories.length
+                  ? comparison.controls.subscriber.humanConfirmedMemories.join("; ")
+                  : "none"}
               </ControlBlock>
               <ControlBlock title="Other style controls">
                 No Expression DNA · no explicit style preferences

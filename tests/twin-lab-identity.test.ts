@@ -61,6 +61,11 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
   assert.ok(fire.global.profanityRate > quiet.global.profanityRate);
   assert.ok(fire.global.amplitude.excitement.high > quiet.global.amplitude.excitement.high);
   assert.ok(fire.global.teasingRate > quiet.global.teasingRate);
+  assert.ok(fire.global.questionEndingRate > quiet.global.questionEndingRate);
+  assert.ok(fire.global.followUpQuestionRate > quiet.global.followUpQuestionRate);
+  assert.ok(fire.global.capitalizationRates.mixed_emphasis > quiet.global.capitalizationRates.mixed_emphasis);
+  assert.ok(fire.global.repeatedLetterRate > quiet.global.repeatedLetterRate);
+  assert.ok(fire.global.meanWordsPerMessage > quiet.global.meanWordsPerMessage);
   assert.notDeepEqual(quiet.global.lengthRates, fire.global.lengthRates);
 
   const quietGuidance = buildCreatorLinguisticGuidance({
