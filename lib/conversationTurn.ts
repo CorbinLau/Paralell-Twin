@@ -186,9 +186,13 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
           history: input.history,
         })
       : null;
+    const surfaceRepairText = socialSurfaceFallback ??
+      (socialSurfaceNeedsReplacement
+        ? getLocalFallbackReply(input.message, mode, evaluation, input.creatorCanon)
+        : null);
     const useNaturalnessFallback = deterministicSocialFallback === null && naturalness.useFallback;
-    const responseText = socialSurfaceFallback !== null
-      ? formatExpressionReply(socialSurfaceFallback, context.creatorExpressionDNA).text
+    const responseText = surfaceRepairText !== null
+      ? formatExpressionReply(surfaceRepairText, context.creatorExpressionDNA).text
       : useNaturalnessFallback
       ? formatExpressionReply(
           getLocalFallbackReply(input.message, mode, evaluation, input.creatorCanon),
@@ -204,7 +208,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       canon: input.creatorCanon,
       creatorSentiment,
     });
-    response = socialSurfaceFallback !== null
+    response = surfaceRepairText !== null
       ? { ...postGateResponse, wasRewritten: true }
       : postGateResponse;
   }

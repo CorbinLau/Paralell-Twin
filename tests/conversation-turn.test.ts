@@ -233,3 +233,25 @@ test("surface v0.2 keeps the supplied conversation natural without weakening aut
   assert.ok(providerPrompts.some((prompt) => /Social response intent: REACT/.test(prompt)));
   assert.ok(providerPrompts.some((prompt) => /Social response intent: ANSWER_NATURALLY/.test(prompt)));
 });
+
+test("limitation explanations are replaced even when the intent has no specialized fallback", async () => {
+  const scenario = fixture("new-casual");
+  const result = await runConversationTurn({
+    message: "What does a quiet evening mean to you?",
+    stage: scenario.stage,
+    persona: personaFor(scenario.personaKey),
+    creatorCanon: canon,
+    creatorSentiment: scenario.sentiment,
+    subscriberName: "Alex",
+    relationshipId: "surface-repair-test",
+    history: [],
+    provider: {
+      async generateResponse() {
+        return "As an AI, I don't have personal feelings, but a quiet evening can sound nice.";
+      },
+    },
+  });
+
+  assert.equal(result.response.wasRewritten, true);
+  assert.doesNotMatch(result.response.text, /\bas an ai\b|i don't have personal feelings/i);
+});
