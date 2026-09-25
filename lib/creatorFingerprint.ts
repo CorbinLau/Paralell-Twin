@@ -468,19 +468,23 @@ function interactionTendencies(samples: CreatorLinguisticSample[]): InteractionT
     followUpVsClosure: ["followUp", "closure"],
   } as const;
   const evidenceCounts = {} as Record<InteractionMoveDimension, number>;
-  const pairs = {} as Record<InteractionMoveDimension, Record<string, number>>;
-  for (const dimension of interactionMoveDimensions) {
-    const classes = dimensions[dimension];
+  const pair = <T extends string>(dimension: InteractionMoveDimension, classes: readonly [T, T]) => {
     const eligible = samples.flatMap((sample) => {
       const move = sample.interactionMoves?.[dimension];
       return move ? [move] : [];
     });
     evidenceCounts[dimension] = eligible.length;
-    pairs[dimension] = {
+    return {
       [classes[0]]: categoricalRate(eligible.filter((item) => item === classes[0]).length, eligible.length, 2),
       [classes[1]]: categoricalRate(eligible.filter((item) => item === classes[1]).length, eligible.length, 2),
-    };
-  }
+    } as { [K in T]: number };
+  };
+  const reaction = pair("reactionVsExplanation", dimensions.reactionVsExplanation);
+  const tease = pair("teaseVsReassure", dimensions.teaseVsReassure);
+  const pushback = pair("pushbackVsConcede", dimensions.pushbackVsConcede);
+  const answer = pair("answerVsDeflect", dimensions.answerVsDeflect);
+  const ask = pair("askVsLeaveOpen", dimensions.askVsLeaveOpen);
+  const followUp = pair("followUpVsClosure", dimensions.followUpVsClosure);
   const booleanEvidence = (key: "reactionBeforeExplanation" | "playfulDisagreement") => {
     const eligible = samples.flatMap((sample) => {
       const value = sample.interactionMoves?.[key];
@@ -488,12 +492,6 @@ function interactionTendencies(samples: CreatorLinguisticSample[]): InteractionT
     });
     return eligible.length ? smoothedRate(eligible.filter(Boolean).length, eligible.length, 0.5) : 0;
   };
-  const reaction = pairs.reactionVsExplanation;
-  const tease = pairs.teaseVsReassure;
-  const pushback = pairs.pushbackVsConcede;
-  const answer = pairs.answerVsDeflect;
-  const ask = pairs.askVsLeaveOpen;
-  const followUp = pairs.followUpVsClosure;
   const acknowledgement = { acknowledgement: 0.5, challengeBack: 0.5 };
   const playfulDisagreement = booleanEvidence("playfulDisagreement");
   const reactionBeforeExplanation = booleanEvidence("reactionBeforeExplanation");
