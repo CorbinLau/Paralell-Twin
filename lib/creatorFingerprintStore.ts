@@ -13,6 +13,7 @@ import {
   type CreatorLinguisticSample,
   type CreatorStylePreference,
   type CreatorStylePreferenceKey,
+  type InteractionMoveEvidence,
   type LinguisticContext,
 } from "./creatorFingerprint";
 import type { RelationshipStage } from "./relationshipBrain";
@@ -49,12 +50,15 @@ type HumanReplyRow = {
 
 type CalibrationEvidenceRow = {
   id: string;
+  step_key: string;
+  event_key: string;
   provenance: CreatorEvidenceProvenance;
   sample_text: string | null;
   evidence_polarity: "positive" | "negative" | "none";
   context_category: LinguisticContext | null;
   response_context: CreatorLinguisticSample["responseContext"] | null;
   style_tags: string[];
+  interaction_moves: InteractionMoveEvidence | null;
   created_at: Date;
 };
 
@@ -173,8 +177,8 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
       [creatorId],
     ),
     db.query<CalibrationEvidenceRow>(
-      `SELECT id::text, provenance, sample_text, evidence_polarity, context_category,
-              response_context, style_tags, created_at
+       `SELECT id::text, step_key, event_key, provenance, sample_text, evidence_polarity,
+               context_category, response_context, style_tags, interaction_moves, created_at
          FROM creator_calibration_evidence
         WHERE creator_id = $1
           AND provenance <> 'TWIN_GENERATED'
@@ -216,8 +220,11 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
   const calibrationSamples: CreatorLinguisticSample[] = [];
   for (const row of calibrationResult.rows) {
     if (row.provenance === "TWIN_GENERATED") continue;
-    const target = row.evidence_polarity === "positive" ? calibrationSignals.positive
-      : row.evidence_polarity === "negative" ? calibrationSignals.negative
+    const twinPreviewFeedback = row.step_key.startsWith("meet_") && row.event_key.endsWith(":feedback");
+    const target = row.evidence_polarity === "positive" && !twinPreviewFeedback
+      ? calibrationSignals.positive
+      : row.evidence_polarity === "negative" && row.provenance === "CREATOR_NEVER_ME"
+      ? calibrationSignals.negative
       : null;
     if (!target) continue;
     for (const tag of row.style_tags ?? []) {
@@ -225,7 +232,7 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
       const styleTag = tag as CalibrationStyleTag;
       target[styleTag] = (target[styleTag] ?? 0) + 1;
     }
-    if (row.evidence_polarity === "positive" && row.sample_text) {
+    if (!twinPreviewFeedback && row.evidence_polarity === "positive" && row.sample_text) {
       calibrationSamples.push({
         id: row.id,
         text: row.sample_text,
@@ -234,6 +241,7 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
         context: row.context_category ?? classifyLinguisticContext(row.sample_text),
         emotionalContext: "unspecified",
         responseContext: row.response_context ?? undefined,
+        interactionMoves: row.interaction_moves ?? undefined,
         createdAt: row.created_at.toISOString(),
       });
     }

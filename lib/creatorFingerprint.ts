@@ -101,6 +101,19 @@ export function isCalibrationStyleTag(value: unknown): value is CalibrationStyle
   return typeof value === "string" && calibrationStyleTags.includes(value as CalibrationStyleTag);
 }
 
+export function isGlobalCalibrationSignal(
+  provenance: CreatorEvidenceProvenance,
+  polarity: "positive" | "negative" | "none",
+) {
+  return polarity === "positive"
+    ? provenance !== "TWIN_GENERATED"
+    : polarity === "negative" && provenance === "CREATOR_NEVER_ME";
+}
+
+export function isTwinPreviewFeedback(stepKey: string, eventKey: string) {
+  return stepKey.startsWith("meet_") && eventKey.endsWith(":feedback");
+}
+
 export type CreatorLinguisticSample = {
   id: string;
   text: string;
