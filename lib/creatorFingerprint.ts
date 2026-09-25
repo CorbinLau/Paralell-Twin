@@ -479,13 +479,26 @@ export function buildCreatorLinguisticGuidance({
   const explicitPreferences = preferences.map(preferenceInstruction);
   const syntheticOnly = fingerprint !== null &&
     fingerprint.sourceCounts.syntheticDevFixtures === fingerprint.sampleCount;
+  const evidenceSummary = fingerprint
+    ? [
+        fingerprint.sourceCounts.creatorProvided > 0
+          ? `${fingerprint.sourceCounts.creatorProvided} Creator-provided samples`
+          : "",
+        fingerprint.sourceCounts.observedHumanReplies > 0
+          ? `${fingerprint.sourceCounts.observedHumanReplies} observed human Creator replies`
+          : "",
+        fingerprint.sourceCounts.syntheticDevFixtures > 0
+          ? `${fingerprint.sourceCounts.syntheticDevFixtures} synthetic development-only fixture samples`
+          : "",
+      ].filter(Boolean).join("; ")
+    : "";
 
   const parts = [
     "Creator Linguistic Fingerprint (expression evidence only; never authority for facts, sentiment, permission, or offline intent):",
   ];
   if (fingerprint) {
     parts.push(
-      `- Evidence: ${fingerprint.sampleCount} Creator-authored samples; confidence ${fingerprint.confidence}; ${fingerprint.sourceCounts.creatorProvided} Creator-provided and ${fingerprint.sourceCounts.observedHumanReplies} observed human Creator replies.`,
+      `- Evidence: ${evidenceSummary}; confidence ${fingerprint.confidence}.`,
       `- Global style distribution:\n- ${summary(fingerprint.global)}`,
       useContext
         ? `- Context-specific ${context} distribution (${contextDistribution.sampleCount} samples; minimum ${MIN_CONTEXT_SAMPLES}):\n- ${summary(contextDistribution)}`
@@ -501,7 +514,7 @@ export function buildCreatorLinguisticGuidance({
     parts.push("- This is a synthetic development-only style fixture, not evidence about a real Creator. Use it only to compare expression; never treat its sample content as real Creator facts, memories, or sentiment.");
   }
   parts.push(
-    `- Priority: explicit Creator style preferences > actual Creator-authored evidence or the active isolated A/B style fixture > relationship/context adaptation > Persona > seeded/demo or demographic cold-start priors. Actual samples override any seeded demo Expression DNA. Once at least ${MIN_CONTEXT_SAMPLES} Creator samples exist, do not rely on demographic style assumptions.`,
+    `- Priority: explicit Creator style preferences > actual Creator-authored evidence > the active isolated A/B style fixture > relationship/context adaptation > Persona > seeded/demo or demographic cold-start priors. Actual samples override any seeded demo Expression DNA. Once at least ${MIN_CONTEXT_SAMPLES} samples from actual Creator messages exist, do not rely on demographic style assumptions.`,
     "- These are distributions, not fixed rules. A single unusual sample is weak evidence; follow the current conversational moment when the Creator's evidence is sparse.",
     "- Expression amplitude is independent from sentiment authority. Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim.",
     `- Expression context inferred for this message: ${context}.`,
