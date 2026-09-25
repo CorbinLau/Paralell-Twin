@@ -10,6 +10,12 @@ import {
   type PersonaName,
   type RelationshipStage,
 } from "@/lib/relationshipBrain";
+import {
+  createDefaultCreatorSentiment,
+  detectCreatorSentimentEvidence,
+  mergeCreatorSentimentEvidence,
+  sentimentDimensionLabels,
+} from "@/lib/relationshipSentiment";
 
 const personaProfiles: Record<PersonaName, {
   warmth: number;
@@ -134,6 +140,9 @@ export default function RelationshipBrainPage() {
   const [chatPendingError, setChatPendingError] = useState(false);
   const [subscriberMessage, setSubscriberMessage] = useState("");
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [creatorSentiment, setCreatorSentiment] = useState(createDefaultCreatorSentiment);
+  const [humanStatement, setHumanStatement] = useState("");
+  const [evidenceNotice, setEvidenceNotice] = useState("");
 
   const refreshChatPendingReplies = useCallback(async () => {
     try {
@@ -167,11 +176,23 @@ export default function RelationshipBrainPage() {
     event.preventDefault();
     const message = subscriberMessage.trim();
     if (!message) return;
-    const result = evaluateMessage(message, stage, persona);
+    const result = evaluateMessage(message, stage, persona, creatorSentiment);
     setEvaluation(result);
     if (result.createsPendingReply && !pendingReplies.includes(message)) {
       setPendingReplies((current) => [...current, message]);
     }
+  }
+
+  function handleRecordLocalEvidence(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const evidence = detectCreatorSentimentEvidence(humanStatement);
+    const entries = Object.entries(evidence);
+    if (entries.length === 0) {
+      setEvidenceNotice("No clear positive Creator sentiment statement was detected.");
+      return;
+    }
+    setCreatorSentiment((current) => mergeCreatorSentimentEvidence(current, evidence));
+    setEvidenceNotice(`Local simulation only: ${entries.map(([dimension, level]) => `${dimension.replaceAll("_", " ")} · ${level}`).join(", ")}.`);
   }
 
   const selectedPersona = personaProfiles[persona];
@@ -278,7 +299,43 @@ export default function RelationshipBrainPage() {
         </div>
 
         <section className="brainPanel memoryPanel">
-          <div className="panelEyebrow">05 · Shared Memory</div>
+          <div className="panelEyebrow">05 · Creator Sentiment</div>
+          <h2>Human emotional authority</h2>
+          <p className="panelIntro">Care is permitted. Important feelings and real-world intent stay independent from relationship depth and require human Creator evidence.</p>
+          <div className="memoryGrid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
+            <div className="memorySection">
+              <div className="memoryHeading"><h3>Care</h3><span>{creatorSentiment.care}</span></div>
+              <p className="panelIntro">Warmth, comfort, and proactive check-ins are allowed.</p>
+            </div>
+            {sentimentDimensionLabels.map(({ key, label }) => (
+              <div className="memorySection" key={key}>
+                <div className="memoryHeading"><h3>{label}</h3><span>{creatorSentiment[key]}</span></div>
+                <p className="panelIntro">{creatorSentiment[key] === "confirmed" ? "Confirmed by separate human Creator evidence." : creatorSentiment[key] === "observed" ? "Human evidence is tentative; it does not authorize an affirmative claim." : "Unknown; do not infer from stage or conversation volume."}</p>
+              </div>
+            ))}
+            <div className="memorySection">
+              <div className="memoryHeading"><h3>Flirtation</h3><span>{creatorSentiment.flirtation}</span></div>
+              <button
+                type="button"
+                className="smallButton"
+                onClick={() => setCreatorSentiment((current) => ({
+                  ...current,
+                  flirtation: current.flirtation === "permitted" ? "restricted" : "permitted",
+                }))}
+              >
+                {creatorSentiment.flirtation === "permitted" ? "Restrict in local simulator" : "Permit in local simulator"}
+              </button>
+            </div>
+          </div>
+          <form className="evaluateForm" onSubmit={handleRecordLocalEvidence}>
+            <label>Human Creator statement · local-only demo<textarea value={humanStatement} onChange={(event) => setHumanStatement(event.target.value)} placeholder="Try: I actually missed talking to you." /></label>
+            <button className="button primary" type="submit" disabled={!humanStatement.trim()}>Apply evidence locally</button>
+          </form>
+          <p className="panelIntro" role="status">{evidenceNotice || "Live chat authority is derived only from clear, human-authored Creator replies stored for this relationship."}</p>
+        </section>
+
+        <section className="brainPanel memoryPanel">
+          <div className="panelEyebrow">06 · Shared Memory</div>
           <h2>One relationship memory</h2>
           <p className="panelIntro">Human and Twin read from the same local prototype state.</p>
           <div className="memoryGrid">
@@ -307,7 +364,7 @@ export default function RelationshipBrainPage() {
         </section>
 
         <section className="brainPanel gatePanel">
-          <div className="panelEyebrow">06 · Consistency Gate</div>
+          <div className="panelEyebrow">07 · Consistency Gate</div>
           <h2>Test a subscriber message</h2>
           <p className="panelIntro">Deterministic local rules only. No AI service is connected.</p>
           <form className="evaluateForm" onSubmit={handleEvaluate}>

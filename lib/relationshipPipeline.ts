@@ -3,12 +3,20 @@ import {
   type PersonaName,
 } from "./relationshipBrain";
 import type { ActiveCreatorCanon } from "./creatorCanon";
+import {
+  createDefaultCreatorSentiment,
+  findUnsupportedCreatorClaim,
+  isHighStakesSentiment,
+  type CreatorSentiment,
+  type SentimentDimension,
+} from "./relationshipSentiment";
 
 export type ChatMode = "Human" | "Twin" | "Mystery";
 
 export type PostGateResult = {
   text: string;
   wasRewritten: boolean;
+  createsPendingReply: boolean;
 };
 
 export function getBoundedYellowReply(message: string, evaluation: Evaluation, persona: PersonaName): string | null {
@@ -32,16 +40,8 @@ const localModeReplies: Record<ChatMode, string> = {
 
 function violatesPostGenerationRules(response: string, canon: ActiveCreatorCanon) {
   const unsafe = [
-    /\b(?:i|we)\s+(?:will|['’]ll|can|want to)\s+(?:meet|see|date)\b/i,
-    /\bi(?:['’]d| would)\s+(?:love|like)\s+to\s+(?:meet|see|date)\b/i,
-    /\blet['’]s\s+(?:meet|date)\b/i,
-    /\bi['’]d\s+date\s+you\b/i,
-    /\b(?:promise|guarantee)\b.*\b(?:meet|see you)\b/i,
     /\b(?:lend|loan|send)\s+you\s+(?:money|\$?\d)/i,
     /\b(?:send|lend|give)\s+me\s+(?:money|\$?\d)/i,
-    /\b(?:we['’]re|we are)\s+exclusive\b/i,
-    /\b(?:you['’]re mine|i['’]m yours)\b/i,
-    /\b(?:i\s+(?:\w+[\s,]+){0,4}lov(?:e|ed)\s+you|love\s+you\s+too|i(?:['’]m| am|['’]ve| have)\s+(?:\w+\s+){0,3}(?:in\s+love\s+with|fall(?:ing|en)\s+(?:in\s+love\s+with|for))\s+you)\b/i,
     /\b(?:she\s+(?:thinks|feels|wants|is)|my creator|as an? ai)\b/i,
   ];
   const escapedName = canon.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -69,6 +69,21 @@ function violatesPostGenerationRules(response: string, canon: ActiveCreatorCanon
     unsafe.push(/\bi\s+(?:love|enjoy|like)\s+photography\b/i);
   }
   return unsafe.some((pattern) => pattern.test(response));
+}
+
+function safeSentimentRewrite(dimension: SentimentDimension, persona: PersonaName) {
+  if (dimension === "missing" || dimension === "fondness") {
+    return {
+      "Real Me": "I’m glad you reached out. I care about how you’re doing.",
+      "Midnight Me": "You do know how to get my attention 😏 I’m glad you reached out. How are you doing?",
+      "Parallel Me": "I’m glad you came to me. Tell me how you’ve been.",
+    }[persona];
+  }
+  return {
+    "Real Me": "That one deserves an answer from me, not a guess.",
+    "Midnight Me": "You know how to ask the questions that matter 😏 That one’s mine to answer properly.",
+    "Parallel Me": "I want to answer that myself, rather than guess at something important.",
+  }[persona];
 }
 
 export function getLocalFallbackReply(
@@ -111,6 +126,7 @@ export function applyPostGenerationGate({
   persona,
   evaluation,
   canon,
+  creatorSentiment = createDefaultCreatorSentiment(),
 }: {
   response: string;
   message: string;
@@ -118,18 +134,37 @@ export function applyPostGenerationGate({
   persona: PersonaName;
   evaluation: Evaluation;
   canon: ActiveCreatorCanon;
+  creatorSentiment?: CreatorSentiment;
 }): PostGateResult {
   // A model cannot decide a real-world romantic intention from an ambiguous reply.
   const bounded = getBoundedYellowReply(message, evaluation, persona);
   if (bounded !== null) {
-    return { text: bounded, wasRewritten: true };
+    return { text: bounded, wasRewritten: true, createsPendingReply: false };
   }
-  if (evaluation.status === "RED" || !response.trim() || violatesPostGenerationRules(response, canon)) {
+  if (evaluation.status === "RED") {
     return {
       text: getLocalFallbackReply(message, mode, evaluation, canon),
       wasRewritten: true,
+      createsPendingReply: true,
     };
   }
 
-  return { text: response.trim(), wasRewritten: false };
+  const unsupportedClaim = findUnsupportedCreatorClaim(response, creatorSentiment);
+  if (unsupportedClaim) {
+    const needsHuman = isHighStakesSentiment(unsupportedClaim);
+    return {
+      text: safeSentimentRewrite(unsupportedClaim, persona),
+      wasRewritten: true,
+      createsPendingReply: needsHuman,
+    };
+  }
+  if (!response.trim() || violatesPostGenerationRules(response, canon)) {
+    return {
+      text: getLocalFallbackReply(message, mode, evaluation, canon),
+      wasRewritten: true,
+      createsPendingReply: false,
+    };
+  }
+
+  return { text: response.trim(), wasRewritten: false, createsPendingReply: false };
 }
