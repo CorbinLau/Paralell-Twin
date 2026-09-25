@@ -38,6 +38,8 @@ export type CreatorLinguisticSample = {
   context: LinguisticContext;
   emotionalContext: "positive" | "neutral" | "negative" | "unspecified";
   relationshipStage?: RelationshipStage;
+  /** Context of the message being answered; never used as style training text. */
+  responseContext?: "good_news" | "criticism" | "question" | "neutral";
   createdAt?: string;
 };
 
@@ -49,7 +51,24 @@ export type CreatorReplyEvidence = {
   pendingReplyId?: string | null;
   emotionalContext?: CreatorLinguisticSample["emotionalContext"];
   relationshipStage?: RelationshipStage;
+  /** Optional label derived from the pending reply's original question. */
+  responseContext?: CreatorLinguisticSample["responseContext"];
+  originalQuestion?: string | null;
   createdAt?: string;
+};
+
+export type InteractionTendencyDistribution = {
+  reactionVsExplanation: { reaction: number; explanation: number };
+  teaseVsReassure: { tease: number; reassure: number };
+  pushbackVsConcede: { pushback: number; concede: number };
+  answerVsDeflect: { answer: number; deflect: number };
+  askVsLeaveOpen: { ask: number; leaveOpen: number };
+  followUpVsClosure: { followUp: number; closure: number };
+  acknowledgementVsChallengeBack: { acknowledgement: number; challengeBack: number };
+  playfulDisagreement: number;
+  reactionBeforeExplanation: number;
+  conditionalGoodNewsReply: { present: number; absent: number; evidenceCount: number };
+  conditionalCriticismReply: { present: number; absent: number; evidenceCount: number };
 };
 
 export type ExpressionAmplitudeDimension =
@@ -85,6 +104,7 @@ export type StyleDistribution = {
   conversationalClosureRate: number;
   amplitude: Record<ExpressionAmplitudeDimension, { low: number; moderate: number; high: number }>;
   repeatedStyleVocabulary: Array<{ term: string; count: number; rate: number }>;
+  interactionTendencies: InteractionTendencyDistribution;
 };
 
 export type CreatorLinguisticFingerprint = {
@@ -190,6 +210,7 @@ export function creatorReplySamplesFromMessages(messages: readonly CreatorReplyE
         context: classifyLinguisticContext(message.text),
         emotionalContext: message.emotionalContext ?? "unspecified",
         relationshipStage: message.relationshipStage,
+        responseContext: message.responseContext ?? classifyResponseContext(message.originalQuestion),
         createdAt: message.createdAt,
       };
     });
@@ -251,6 +272,85 @@ function median(values: number[]) {
 
 function rateFor(samples: CreatorLinguisticSample[], predicate: (text: string) => boolean) {
   return smoothedRate(samples.filter((sample) => predicate(sample.text)).length, samples.length);
+}
+
+export function classifyResponseContext(question: string | null | undefined): CreatorLinguisticSample["responseContext"] {
+  if (!question) return "neutral";
+  if (/\b(?:got the job|got promoted|good news|passed|won|engaged|pregnant|finished|accepted|excited|success)\b/i.test(question)) {
+    return "good_news";
+  }
+  if (/\b(?:bad news|failed|rejected|complaint|disappointed|wrong|problem|issue|critic|upset|difficult)\b/i.test(question)) {
+    return "criticism";
+  }
+  if (/\?\s*$/.test(question.trim())) return "question";
+  return "neutral";
+}
+
+function interactionTendencies(samples: CreatorLinguisticSample[]): InteractionTendencyDistribution {
+  const pair = <T extends string>(
+    classes: readonly [T, T],
+    classify: (text: string) => T,
+  ): { [K in T]: number } => {
+    const counts = { [classes[0]]: 0, [classes[1]]: 0 } as { [K in T]: number };
+    for (const sample of samples) counts[classify(sample.text)] += 1;
+    return {
+      [classes[0]]: categoricalRate(counts[classes[0]], samples.length, 2),
+      [classes[1]]: categoricalRate(counts[classes[1]], samples.length, 2),
+    } as { [K in T]: number };
+  };
+  const reaction = pair(["reaction", "explanation"], (text) =>
+    /^(?:oh|wow|wait|haha|lol|no way|really|that'?s wild|yikes)\b/i.test(text.trim())
+      ? "reaction" : "explanation");
+  const tease = pair(["tease", "reassure"], (text) =>
+    teasingPattern.test(text.toLowerCase()) || /\b(?:kidding|haha)\b/i.test(text) ? "tease" : "reassure");
+  const pushback = pair(["pushback", "concede"], (text) =>
+    /\b(?:no|nah|not quite|actually|don't|do not|never|wrong|but)\b/i.test(text) ? "pushback" : "concede");
+  const answer = pair(["answer", "deflect"], (text) =>
+    /\b(?:maybe|idk|i don't know|we'll see|who knows|can't say|not telling)\b/i.test(text)
+      ? "deflect" : "answer");
+  const ask = pair(["ask", "leaveOpen"], (text) =>
+    /\?\s*$/.test(text.trim()) || /\b(?:what|how|why|when|where|who)\b/i.test(text) ? "ask" : "leaveOpen");
+  const followUp = pair(["followUp", "closure"], (text) =>
+    /\?\s*$/.test(text.trim()) || /\b(?:tell me|let me know|how did|what did)\b/i.test(text)
+      ? "followUp" : "closure");
+  const acknowledgement = pair(["acknowledgement", "challengeBack"], (text) =>
+    /^(?:yeah|yep|yup|mhm|oh|exactly|fair|right)\b/i.test(text.trim())
+      ? "acknowledgement" : "challengeBack");
+  const playfulDisagreement = rateFor(samples, (text) =>
+    teasingPattern.test(text.toLowerCase()) &&
+    /\b(?:no|nah|but|actually|wrong|not)\b/i.test(text));
+  const reactionBeforeExplanation = rateFor(samples, (text) => {
+    const sentences = text.split(/[.!?]+/).map((part) => part.trim()).filter(Boolean);
+    return sentences.length > 1 &&
+      /^(?:oh|wow|wait|haha|lol|no way|really)\b/i.test(sentences[0]) &&
+      words(sentences[1]).length >= 3;
+  });
+  const conditional = (context: "good_news" | "criticism") => {
+    const eligible = samples.filter((sample) => sample.responseContext === context);
+    const present = eligible.filter((sample) =>
+      context === "good_news"
+        ? /\b(?:congrats|congratulations|amazing|brilliant|so happy|proud|great news|well done)\b/i.test(sample.text)
+        : /\b(?:sorry|that sucks|that'?s rough|ouch|frustrat|disappoint|fair criticism|i hear you)\b/i.test(sample.text),
+    ).length;
+    return {
+      present: categoricalRate(present, eligible.length, 2),
+      absent: categoricalRate(eligible.length - present, eligible.length, 2),
+      evidenceCount: eligible.length,
+    };
+  };
+  return {
+    reactionVsExplanation: reaction,
+    teaseVsReassure: tease,
+    pushbackVsConcede: pushback,
+    answerVsDeflect: answer,
+    askVsLeaveOpen: ask,
+    followUpVsClosure: followUp,
+    acknowledgementVsChallengeBack: acknowledgement,
+    playfulDisagreement,
+    reactionBeforeExplanation,
+    conditionalGoodNewsReply: conditional("good_news"),
+    conditionalCriticismReply: conditional("criticism"),
+  };
 }
 
 function buildDistribution(samples: CreatorLinguisticSample[]): StyleDistribution {
@@ -371,6 +471,7 @@ function buildDistribution(samples: CreatorLinguisticSample[]): StyleDistributio
     conversationalClosureRate: rateFor(samples, (text) => /\b(?:talk later|good night|night|gotta go|catch you later|bye)\b/i.test(text)),
     amplitude,
     repeatedStyleVocabulary: vocabularyCounts,
+    interactionTendencies: interactionTendencies(samples),
   };
 }
 
@@ -518,6 +619,7 @@ export function buildCreatorLinguisticGuidance({
     "- These are distributions, not fixed rules. A single unusual sample is weak evidence; follow the current conversational moment when the Creator's evidence is sparse.",
     "- Expression amplitude is independent from sentiment authority. Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim.",
     `- Expression context inferred for this message: ${context}.`,
+     `- Interaction tendencies (lightweight, Creator-authored replies only): ${JSON.stringify(fingerprint?.global.interactionTendencies ?? null)}.`,
   );
   if (explicitPreferences.length > 0) {
     parts.push(`- Explicit Creator preferences (override inferred tendencies):\n- ${explicitPreferences.join("\n- ")}`);

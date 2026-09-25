@@ -3,6 +3,7 @@ import { getDb } from "./db";
 import {
   buildCreatorLinguisticFingerprint,
   classifyLinguisticContext,
+  classifyResponseContext,
   creatorReplySamplesFromMessages,
   isValidCreatorStylePreference,
   type CreatorLinguisticSample,
@@ -37,6 +38,7 @@ type HumanReplyRow = {
   id: string;
   pending_reply_id: string;
   content: string;
+  original_question: string | null;
   relationship_stage: RelationshipStage;
   created_at: Date;
 };
@@ -141,10 +143,12 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
       [creatorId],
     ),
     db.query<HumanReplyRow>(
-      `SELECT cm.id::text, cm.pending_reply_id::text, cm.content,
+     `SELECT cm.id::text, cm.pending_reply_id::text, cm.content,
+               phr.original_question,
               r.stage AS relationship_stage, cm.created_at
          FROM conversation_messages cm
          JOIN relationships r ON r.id = cm.relationship_id
+          LEFT JOIN pending_human_replies phr ON phr.id = cm.pending_reply_id
         WHERE r.creator_id = $1
           AND cm.role = 'creator'
           AND cm.source = 'human'
@@ -177,6 +181,8 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
     role: "creator" as const,
     source: "human" as const,
     pendingReplyId: row.pending_reply_id,
+    responseContext: classifyResponseContext(row.original_question),
+    originalQuestion: row.original_question,
     relationshipStage: row.relationship_stage,
     createdAt: row.created_at.toISOString(),
   })));

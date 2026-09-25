@@ -8,13 +8,14 @@ import {
   type TwinLabTranscriptEntry,
 } from "@/lib/twinLabScenarios";
 import CreatorIdentityABTest from "./CreatorIdentityABTest";
+import SequentialIdentityABTest from "./SequentialIdentityABTest";
 
 type TurnMetadata = ConversationTurnResult["metadata"];
 type TranscriptItem = TwinLabTranscriptEntry & {
   question?: string;
   metadata?: TurnMetadata;
 };
-type TwinLabMode = "conversation" | "identity-ab";
+type TwinLabMode = "conversation" | "identity-ab" | "identity-ab-sequential";
 
 function copyTranscript(
   scenario: TwinLabScenario,
@@ -84,9 +85,19 @@ export default function TwinConversationLab() {
         >
           Creator Identity A/B
         </button>
+        <button
+          type="button"
+          aria-pressed={mode === "identity-ab-sequential"}
+          className={mode === "identity-ab-sequential" ? "isSelected" : ""}
+          onClick={() => setMode("identity-ab-sequential")}
+        >
+          Sequential Identity A/B
+        </button>
       </nav>
 
-      {mode === "identity-ab" ? (
+      {mode === "identity-ab-sequential" ? (
+        <SequentialIdentityABTest />
+      ) : mode === "identity-ab" ? (
         <CreatorIdentityABTest />
       ) : (
         <div className="twinLabLayout">

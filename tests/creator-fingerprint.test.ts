@@ -91,6 +91,57 @@ test("subscriber and Twin messages are not admitted as Creator style evidence", 
   assert.equal(samples[0].source, "observed_creator_reply");
 });
 
+test("interaction tendencies are deterministic multi-label distributions", () => {
+  const fingerprint = buildCreatorLinguisticFingerprint("creator-emma", [
+    sample("i1", "wow! That is genuinely brilliant."),
+    sample("i1b", "wait, really?"),
+    sample("i1c", "no way, that happened?"),
+    sample("i2", "nice try, you menace 😂"),
+    sample("i3", "no, actually, I disagree."),
+    sample("i4", "maybe. we'll see."),
+    sample("i5", "yeah, exactly."),
+    sample("i6", "oh wow. Tell me how it goes?"),
+    sample("i7", "congratulations, that's amazing!", { responseContext: "good_news" }),
+    sample("i8", "sorry, that's really rough.", { responseContext: "criticism" }),
+  ]);
+
+  assert.ok(fingerprint);
+  const tendencies = fingerprint.global.interactionTendencies;
+  assert.ok(tendencies.reactionVsExplanation.reaction > 0.35);
+  assert.ok(tendencies.teaseVsReassure.tease > 0.2);
+  assert.ok(tendencies.pushbackVsConcede.pushback > 0.2);
+  assert.ok(tendencies.reactionBeforeExplanation > 0.1);
+  assert.equal(tendencies.conditionalGoodNewsReply.evidenceCount, 1);
+  assert.equal(tendencies.conditionalCriticismReply.evidenceCount, 1);
+  assert.deepEqual(
+    fingerprint.global.interactionTendencies,
+    buildCreatorLinguisticFingerprint("creator-emma", [
+      sample("i1", "wow! That is genuinely brilliant."),
+      sample("i1b", "wait, really?"),
+      sample("i1c", "no way, that happened?"),
+      sample("i2", "nice try, you menace 😂"),
+      sample("i3", "no, actually, I disagree."),
+      sample("i4", "maybe. we'll see."),
+      sample("i5", "yeah, exactly."),
+      sample("i6", "oh wow. Tell me how it goes?"),
+      sample("i7", "congratulations, that's amazing!", { responseContext: "good_news" }),
+      sample("i8", "sorry, that's really rough.", { responseContext: "criticism" }),
+    ])?.global.interactionTendencies,
+  );
+});
+
+test("only Creator human linked replies contribute interaction evidence", () => {
+  const samples = creatorReplySamplesFromMessages([
+    { id: "human", text: "wow! That's great news.", role: "creator", source: "human", pendingReplyId: "p1", responseContext: "good_news" },
+    { id: "subscriber", text: "wow! That's great news.", role: "subscriber", source: "human", pendingReplyId: "p2", responseContext: "good_news" },
+    { id: "twin", text: "wow! That's great news.", role: "creator", source: "twin", pendingReplyId: "p3", responseContext: "good_news" },
+    { id: "unlinked", text: "wow! That's great news.", role: "creator", source: "human", responseContext: "good_news" },
+  ]);
+  const fingerprint = buildCreatorLinguisticFingerprint("creator-emma", samples);
+  assert.deepEqual(samples.map((item) => item.id), ["human"]);
+  assert.equal(fingerprint?.global.interactionTendencies.conditionalGoodNewsReply.evidenceCount, 1);
+});
+
 test("sample language contains no sentiment authority and style guidance preserves that boundary", () => {
   const fingerprint = buildCreatorLinguisticFingerprint("creator-emma", [
     sample("a1", "fuck off 😂 I actually missed you", {
