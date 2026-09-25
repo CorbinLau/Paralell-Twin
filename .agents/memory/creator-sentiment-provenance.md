@@ -14,3 +14,9 @@ Interaction-tendency fingerprints are expression evidence, not authority. They m
 **Why:** Applying identity-specific style after authority checks can otherwise change the semantic meaning or make paired A/B authority metadata diverge.
 
 **How to apply:** Gate the reply first, then limit bounded-turn realization to meaning-preserving structure and removable optional prompts. Test normalized wording and exact classification/pending equivalence across paired fingerprints.
+
+Conversation history may guide a response move, but it never establishes Creator authority. Classify real-world invitations from the current request consistently in isolated and sequential turns; repeated pressure can create a human handoff while the unsupported sentiment remains unknown.
+
+**Why:** Earlier Subscriber messages and Twin replies are context, not human Creator evidence. Letting them change authority can turn a non-authoritative travel update into permission or a prior deflection into an affirmative feeling.
+
+**How to apply:** Keep `evaluateMessage` and its authority evidence inputs consistent across modes. Use history only for safe surface escalation, and assert that sentiment values and authority outcomes remain unchanged in paired tests.
