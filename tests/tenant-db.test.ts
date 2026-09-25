@@ -206,7 +206,7 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
       /Conversation not found/,
     );
 
-    const exactReply = "It went very well — you thought you might have got it.";
+    const exactReply = "It went very well — you thought you might have got it.\nI was really happy for you.";
     const exchange = await persistChatExchange(
       relationshipA,
       "What happened in my interview?",
@@ -215,6 +215,11 @@ test("tenant database isolation covers canon, personas, handoff, and messages", 
       randomUUID(),
     );
     assert.equal(exchange.reply, exactReply);
+    assert.deepEqual(exchange.replyParts, [
+      "It went very well — you thought you might have got it.",
+      "I was really happy for you.",
+    ]);
+    assert.deepEqual(exchange.messages[1].parts, exchange.replyParts);
     assert.deepEqual((await getLiveMessages(relationshipA)).map((m) => m.text), [
       "What happened in my interview?", exactReply,
     ]);
