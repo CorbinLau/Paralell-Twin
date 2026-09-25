@@ -19,6 +19,7 @@ import {
   getBoundedYellowReply,
 } from "@/lib/relationshipPipeline";
 import { runConversationTurn } from "@/lib/conversationTurn";
+import { getCreatorLinguisticProfile } from "@/lib/creatorFingerprintStore";
 
 export async function POST(request: Request) {
   let body: { message?: unknown; relationship?: unknown; personaKey?: unknown; persona?: unknown; requestId?: unknown };
@@ -121,9 +122,10 @@ export async function POST(request: Request) {
         status: 429, headers: { "Retry-After": "60" },
       });
     }
-    const [history, humanConfirmedMemories] = await Promise.all([
+    const [history, humanConfirmedMemories, linguisticProfile] = await Promise.all([
       getRecentHistory(relationship.id, creatorCanon),
       getRelevantHumanMemories(relationship.id, relationship.subscriberName, message, creatorCanon),
+      getCreatorLinguisticProfile(relationship.creatorId),
     ]);
     const turn = await runConversationTurn({
       message,
@@ -132,6 +134,8 @@ export async function POST(request: Request) {
       persona: selectedPersona,
       creatorCanon,
       creatorSentiment,
+      creatorLinguisticFingerprint: linguisticProfile.fingerprint,
+      creatorStylePreferences: linguisticProfile.preferences,
       subscriberName: relationship.subscriberName,
       relationshipId: relationship.id,
       history,
