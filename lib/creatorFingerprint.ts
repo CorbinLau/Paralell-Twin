@@ -114,13 +114,6 @@ const slangPattern = /\b(?:lol|lmao|tbh|ngl|rn|idk|imo|omg|gonna|wanna|yep|yup|n
 const profanityPattern = /\b(?:fuck(?:ing)?|shit(?:ty)?|damn|hell|bitch|crap)\b/i;
 const laughterPattern = /\b(?:haha+|hehe+|lol+|lmao+|rofl)\b/i;
 const teasingPattern = /\b(?:fuck off|shut up|you(?:'re| are) (?:such a )?(?:menace|trouble|nerd)|nice try|caught you)\b/i;
-const acknowledgementPatterns = {
-  yeah: /^(?:yeah|yea|yep|yes)\b/i,
-  yep: /^(?:yep|yup)\b/i,
-  mhm: /^(?:mhm|mm+|uh huh)\b/i,
-  oh: /^oh\b/i,
-  laughter: /^(?:haha+|hehe+|lol+|lmao+)\b/i,
-};
 
 const vocabularyCandidates = [
   "actually", "honestly", "literally", "wait", "anyway", "fair", "exactly",
@@ -289,7 +282,7 @@ function buildDistribution(samples: CreatorLinguisticSample[]): StyleDistributio
     const matches = [...sample.text.matchAll(/\p{Extended_Pictographic}/gu)].map(([emoji]) => emoji);
     if (matches.length > 0) emojiMessages += 1;
     totalEmoji += matches.length;
-    for (const emoji of matches) emojiCounts.set(emoji, (emojiCounts.get(emoji) ?? 0) + 1);
+    for (const emoji of new Set(matches)) emojiCounts.set(emoji, (emojiCounts.get(emoji) ?? 0) + 1);
     totalBurstUnits += sample.text.split(/\r?\n+/).filter(Boolean).length;
   }
   for (const dimension of amplitudeDimensions) {
@@ -360,6 +353,7 @@ function buildDistribution(samples: CreatorLinguisticSample[]): StyleDistributio
     meanEmojiPerMessage: total > 0 ? totalEmoji / total : 0,
     preferredEmojis: [...emojiCounts.entries()]
       .map(([emoji, count]) => ({ emoji, count }))
+      .filter(({ count }) => count >= 2)
       .sort((a, b) => b.count - a.count)
       .slice(0, 5),
     slangRate: rateFor(samples, (text) => slangPattern.test(text)),

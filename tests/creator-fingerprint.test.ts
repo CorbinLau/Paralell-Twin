@@ -209,6 +209,7 @@ test("one unusual message is smoothed instead of redefining the Creator", () => 
     outlierFingerprint.global.meanWordsPerMessage - baseFingerprint.global.meanWordsPerMessage,
   ) < 3);
   assert.ok(outlierFingerprint.global.amplitude.teasing.high < 0.6);
+  assert.deepEqual(outlierFingerprint.global.preferredEmojis, []);
 });
 
 test("sparse context evidence falls back to Creator-global style until it accumulates", () => {
