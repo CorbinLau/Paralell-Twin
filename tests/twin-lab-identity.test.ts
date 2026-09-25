@@ -71,13 +71,13 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
   const quietGuidance = buildCreatorLinguisticGuidance({
     fingerprint: quiet,
     preferences: [],
-    message: "I got the job",
+    message: "I need to talk honestly about something",
     relationshipStage: "Close",
   });
   const fireGuidance = buildCreatorLinguisticGuidance({
     fingerprint: fire,
     preferences: [],
-    message: "I got the job",
+    message: "I need to talk honestly about something",
     relationshipStage: "Close",
   });
   assert.match(quietGuidance, /synthetic development-only fixture samples/);
