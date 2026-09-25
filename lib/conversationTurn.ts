@@ -16,6 +16,10 @@ import {
   splitExpressionMessageUnits,
   type CreatorExpressionDNA,
 } from "./creatorExpression";
+import type {
+  CreatorLinguisticFingerprint,
+  CreatorStylePreference,
+} from "./creatorFingerprint";
 import { getLlmProvider } from "./llm/provider";
 import type { LlmHistoryMessage, LlmProvider } from "./llm/provider";
 import {
@@ -48,6 +52,8 @@ export type ConversationTurnInput = {
   creatorCanon: ActiveCreatorCanon;
   creatorSentiment?: CreatorSentiment;
   creatorExpressionDNA?: CreatorExpressionDNA | null;
+  creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null;
+  creatorStylePreferences?: CreatorStylePreference[];
   subscriberName: string;
   relationshipId: string;
   history: LlmHistoryMessage[];
@@ -106,6 +112,8 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       .map((item) => item.content),
     relationshipMetrics: input.relationshipMetrics,
     creatorExpressionDNA: input.creatorExpressionDNA,
+    creatorLinguisticFingerprint: input.creatorLinguisticFingerprint,
+    creatorStylePreferences: input.creatorStylePreferences,
     socialResponseIntent: socialPlan.intent,
   });
 
