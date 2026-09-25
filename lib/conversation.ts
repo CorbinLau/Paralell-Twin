@@ -92,7 +92,7 @@ export async function getRelationshipCreatorSentiment(
      ORDER BY cm.message_order`,
     [relationshipId],
   );
-  return deriveCreatorSentiment(result.rows
+  const sentiment = deriveCreatorSentiment(result.rows
     .filter((row) => !hasCanonConflict(row.content, canon))
     .map((row) => ({
       content: row.content,
@@ -101,6 +101,10 @@ export async function getRelationshipCreatorSentiment(
       authority: row.authority,
       reviewStatus: row.review_status,
     })));
+  const flirtationRestricted = canon.boundaries.some((boundary) =>
+    /\b(?:no|avoid|don't|do not)\b.{0,35}\bflirt(?:ing|ation)\b|\bflirt(?:ing|ation)\b.{0,24}\b(?:restricted|not allowed|off[- ]limits)\b/i.test(boundary),
+  );
+  return flirtationRestricted ? { ...sentiment, flirtation: "restricted" } : sentiment;
 }
 
 // A reply is visible only when the subscriber message and the response both commit.

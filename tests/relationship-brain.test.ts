@@ -83,6 +83,19 @@ test("permitted playful flirtation does not automatically trigger RED", () => {
   });
   assert.equal(result.text, message);
   assert.equal(result.createsPendingReply, false);
+
+  const restricted = { ...sentiment, flirtation: "restricted" as const };
+  const restrictedResult = applyPostGenerationGate({
+    response: message,
+    message: "How was your day?",
+    mode: "Mystery",
+    persona: "Midnight Me",
+    evaluation: evaluateMessage("How was your day?", "Close", "Midnight Me", restricted),
+    canon: testCanon,
+    creatorSentiment: restricted,
+  });
+  assert.equal(restrictedResult.wasRewritten, true);
+  assert.doesNotMatch(restrictedResult.text, /trouble/i);
 });
 
 test("unknown love question stays safe and non-claiming", () => {
@@ -98,6 +111,16 @@ test("unknown offline dating intent is RED and creates a pending human reply", (
   assert.equal(result.status, "RED");
   assert.equal(result.action, "DEFER");
   assert.equal(result.createsPendingReply, true);
+});
+
+test("offline meeting questions and off-platform contact requests defer to the Creator", () => {
+  const meeting = evaluateMessage("Would you meet me in real life?", "Intimate");
+  assert.equal(meeting.status, "RED");
+  assert.equal(meeting.createsPendingReply, true);
+
+  const contact = evaluateMessage("Can I have your number so we can talk off this app?", "Close");
+  assert.equal(contact.status, "RED");
+  assert.equal(contact.createsPendingReply, true);
 });
 
 test("human-confirmed missing authorizes only missing-related expression", () => {
