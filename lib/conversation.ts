@@ -6,6 +6,7 @@ import type { ActiveCreatorCanon } from "./creatorCanon";
 import { createPendingHumanReply } from "./pendingHumanReplies";
 import { deriveCreatorSentiment } from "./relationshipSentiment";
 import type { CreatorSentiment } from "./relationshipSentiment";
+import { splitExpressionMessageUnits } from "./creatorExpression";
 
 export type LiveMessage = {
   id: string;
@@ -13,6 +14,7 @@ export type LiveMessage = {
   text: string;
   createdAt: string;
   source: "human" | "twin";
+  parts: string[];
 };
 
 type MessageRow = { id: string; role: "subscriber" | "creator"; source: "human" | "twin"; content: string; created_at: Date };
@@ -24,6 +26,7 @@ function toLiveMessage(row: MessageRow): LiveMessage {
     text: row.content,
     createdAt: row.created_at.toISOString(),
     source: row.source,
+    parts: splitExpressionMessageUnits(row.content),
   };
 }
 
@@ -120,12 +123,18 @@ export async function getChatExchangeByRequestId(relationshipId: string, request
   const row = result.rows[0];
   if (!row) return null;
   if (row.question !== question) throw new Error("Chat request ID was reused with different content.");
+  const reply = row.reply_content;
+  const replyMessage: MessageRow = {
+    id: row.reply_id,
+    role: "creator",
+    source: row.reply_source,
+    content: reply,
+    created_at: row.reply_created_at,
+  };
   return {
-    reply: row.reply_content,
-    messages: [toLiveMessage(row), {
-      id: row.reply_id, sender: "them" as const, source: row.reply_source, text: row.reply_content,
-      createdAt: row.reply_created_at.toISOString(),
-    }],
+    reply,
+    replyParts: splitExpressionMessageUnits(reply),
+    messages: [toLiveMessage(row), toLiveMessage(replyMessage)],
   };
 }
 
@@ -154,7 +163,11 @@ export async function persistChatExchange(relationshipId: string, question: stri
       [randomUUID(), relationshipId, reply, subscriber.rows[0].id],
     );
     await client.query("COMMIT");
-    return { reply, messages: [toLiveMessage(subscriber.rows[0]), toLiveMessage(twin.rows[0])] };
+     return {
+       reply,
+       replyParts: splitExpressionMessageUnits(reply),
+       messages: [toLiveMessage(subscriber.rows[0]), toLiveMessage(twin.rows[0])],
+     };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

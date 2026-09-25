@@ -23,6 +23,10 @@ import {
   getBoundedYellowReply,
   type ChatMode,
 } from "@/lib/relationshipPipeline";
+import {
+  assessExpressionNaturalness,
+  formatExpressionReply,
+} from "@/lib/creatorExpression";
 
 export async function POST(request: Request) {
   let body: { message?: unknown; relationship?: unknown; personaKey?: unknown; persona?: unknown; requestId?: unknown };
@@ -113,6 +117,7 @@ export async function POST(request: Request) {
     const context = buildRelationshipContext({
       message, evaluation, persona: selectedPersona, stage, humanConfirmedMemories, creatorSentiment, creatorCanon,
       subscriberName: relationship.subscriberName, relationshipId: relationship.id,
+      recentCreatorReplies: history.filter((item) => item.role === "assistant").map((item) => item.content),
     });
     const provider = getLlmProvider();
     let generatedResponse: string | null = null;
@@ -126,8 +131,21 @@ export async function POST(request: Request) {
       }
     }
     const mode: ChatMode = "Mystery"; // Browser-selected mode never asserts human authorship.
+    const draft = generatedResponse ?? getLocalFallbackReply(message, mode, evaluation, creatorCanon);
+    const expressed = formatExpressionReply(draft, context.creatorExpressionDNA);
+    const naturalness = assessExpressionNaturalness(
+      expressed.text,
+      message,
+      context.recentCreatorReplies,
+    );
+    const responseText = naturalness.useFallback
+      ? formatExpressionReply(
+          getLocalFallbackReply(message, mode, evaluation, creatorCanon),
+          context.creatorExpressionDNA,
+        ).text
+      : expressed.text;
     const finalResponse = applyPostGenerationGate({
-      response: generatedResponse ?? getLocalFallbackReply(message, mode, evaluation, creatorCanon),
+      response: responseText,
       message, mode, persona, evaluation, canon: creatorCanon, creatorSentiment,
     });
     return NextResponse.json(await persistChatExchange(
