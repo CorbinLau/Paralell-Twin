@@ -7,12 +7,14 @@ import {
   type TwinLabScenario,
   type TwinLabTranscriptEntry,
 } from "@/lib/twinLabScenarios";
+import CreatorIdentityABTest from "./CreatorIdentityABTest";
 
 type TurnMetadata = ConversationTurnResult["metadata"];
 type TranscriptItem = TwinLabTranscriptEntry & {
   question?: string;
   metadata?: TurnMetadata;
 };
+type TwinLabMode = "conversation" | "identity-ab";
 
 function copyTranscript(
   scenario: TwinLabScenario,
@@ -47,6 +49,7 @@ function copyTranscript(
 
 export default function TwinConversationLab() {
   const [selectedId, setSelectedId] = useState(twinLabScenarios[0].id);
+  const [mode, setMode] = useState<TwinLabMode>("conversation");
   const scenario = twinLabScenarios.find((item) => item.id === selectedId) ?? twinLabScenarios[0];
 
   return (
@@ -64,48 +67,71 @@ export default function TwinConversationLab() {
         </div>
       </header>
 
-      <div className="twinLabLayout">
-        <aside className="twinLabSidebar" aria-label="Conversation scenarios">
-          <h2>Scenarios</h2>
-          <div className="twinLabScenarioList">
-            {twinLabScenarios.map((item) => (
-              <button
-                className={`twinLabScenarioButton${item.id === selectedId ? " isSelected" : ""}`}
-                key={item.id}
-                type="button"
-                aria-pressed={item.id === selectedId}
-                onClick={() => setSelectedId(item.id)}
-              >
-                <span className="twinLabScenarioLabel">{item.label}</span>
-                <span className="twinLabScenarioDescription">{item.description}</span>
-              </button>
-            ))}
-          </div>
-          <div className="twinLabFixture">
-            <h3>Test relationship state</h3>
-            <dl>
-              <div><dt>Stage</dt><dd>{scenario.stage}</dd></div>
-              <div><dt>Trust</dt><dd>{scenario.relationshipMetrics.trust}/100</dd></div>
-              <div><dt>Warmth</dt><dd>{scenario.relationshipMetrics.warmth}/100</dd></div>
-              <div><dt>Flirtation</dt><dd>{scenario.relationshipMetrics.flirtation}/100</dd></div>
-              <div><dt>Persona</dt><dd>{scenario.personaKey.replaceAll("_", " ")}</dd></div>
-            </dl>
-            <details className="twinLabSentiment">
-              <summary>Creator sentiment fixture</summary>
-              <dl>
-                {Object.entries(scenario.sentiment).map(([dimension, status]) => (
-                  <div key={dimension}>
-                    <dt>{dimension.replaceAll("_", " ")}</dt>
-                    <dd>{status}</dd>
-                  </div>
-                ))}
-              </dl>
-            </details>
-          </div>
-        </aside>
+      <nav className="twinLabModeSwitch" aria-label="Twin Lab modes">
+        <button
+          type="button"
+          aria-pressed={mode === "conversation"}
+          className={mode === "conversation" ? "isSelected" : ""}
+          onClick={() => setMode("conversation")}
+        >
+          Conversation scenarios
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "identity-ab"}
+          className={mode === "identity-ab" ? "isSelected" : ""}
+          onClick={() => setMode("identity-ab")}
+        >
+          Creator Identity A/B
+        </button>
+      </nav>
 
-        <ScenarioSession key={scenario.id} scenario={scenario} />
-      </div>
+      {mode === "identity-ab" ? (
+        <CreatorIdentityABTest />
+      ) : (
+        <div className="twinLabLayout">
+          <aside className="twinLabSidebar" aria-label="Conversation scenarios">
+            <h2>Scenarios</h2>
+            <div className="twinLabScenarioList">
+              {twinLabScenarios.map((item) => (
+                <button
+                  className={`twinLabScenarioButton${item.id === selectedId ? " isSelected" : ""}`}
+                  key={item.id}
+                  type="button"
+                  aria-pressed={item.id === selectedId}
+                  onClick={() => setSelectedId(item.id)}
+                >
+                  <span className="twinLabScenarioLabel">{item.label}</span>
+                  <span className="twinLabScenarioDescription">{item.description}</span>
+                </button>
+              ))}
+            </div>
+            <div className="twinLabFixture">
+              <h3>Test relationship state</h3>
+              <dl>
+                <div><dt>Stage</dt><dd>{scenario.stage}</dd></div>
+                <div><dt>Trust</dt><dd>{scenario.relationshipMetrics.trust}/100</dd></div>
+                <div><dt>Warmth</dt><dd>{scenario.relationshipMetrics.warmth}/100</dd></div>
+                <div><dt>Flirtation</dt><dd>{scenario.relationshipMetrics.flirtation}/100</dd></div>
+                <div><dt>Persona</dt><dd>{scenario.personaKey.replaceAll("_", " ")}</dd></div>
+              </dl>
+              <details className="twinLabSentiment">
+                <summary>Creator sentiment fixture</summary>
+                <dl>
+                  {Object.entries(scenario.sentiment).map(([dimension, status]) => (
+                    <div key={dimension}>
+                      <dt>{dimension.replaceAll("_", " ")}</dt>
+                      <dd>{status}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            </div>
+          </aside>
+
+          <ScenarioSession key={scenario.id} scenario={scenario} />
+        </div>
+      )}
     </main>
   );
 }

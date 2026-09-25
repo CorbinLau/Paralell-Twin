@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ConversationTurnResult } from "@/lib/conversationTurn";
 import { twinLabIdentityProbes } from "@/lib/twinLabIdentityProbes";
 
@@ -219,7 +219,7 @@ export default function CreatorIdentityABTest() {
   );
 }
 
-function ControlBlock({ title, children }: { title: string; children: React.ReactNode }) {
+function ControlBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="twinLabIdentityControl">
       <h4>{title}</h4>

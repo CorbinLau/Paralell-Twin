@@ -91,6 +91,37 @@
   align-items: start;
 }
 
+.twinLabModeSwitch {
+  display: flex;
+  gap: 8px;
+  max-width: 1440px;
+  margin: 0 auto 20px;
+  border-bottom: 1px solid var(--lab-line);
+}
+
+.twinLabModeSwitch button {
+  padding: 10px 13px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--lab-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.twinLabModeSwitch button:hover,
+.twinLabModeSwitch button:focus-visible {
+  color: var(--lab-blue);
+  outline: none;
+}
+
+.twinLabModeSwitch button.isSelected {
+  border-bottom-color: var(--lab-blue);
+  color: var(--lab-blue);
+}
+
 .twinLabSidebar,
 .twinLabSession {
   min-width: 0;
@@ -476,6 +507,259 @@
   color: #27624f;
 }
 
+.twinLabIdentityAB {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.twinLabIdentityHeader,
+.twinLabProbePicker,
+.twinLabIdentityShared,
+.twinLabIdentityCard {
+  border: 1px solid var(--lab-line);
+  border-radius: 14px;
+  background: var(--lab-white);
+  box-shadow: 0 8px 30px rgb(23 33 43 / 4%);
+}
+
+.twinLabIdentityHeader {
+  padding: 22px 24px;
+}
+
+.twinLabIdentityHeader h2 {
+  margin-bottom: 7px;
+}
+
+.twinLabIdentityHeader p:last-child {
+  max-width: 800px;
+  margin-bottom: 0;
+  color: var(--lab-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.twinLabProbePicker {
+  margin-top: 16px;
+  padding: 20px 24px;
+}
+
+.twinLabProbePicker h3 {
+  margin-bottom: 12px;
+}
+
+.twinLabProbeList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.twinLabProbeButton {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--lab-line);
+  border-radius: 9px;
+  color: var(--lab-ink);
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.twinLabProbeButton span {
+  color: var(--lab-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.twinLabProbeButton q {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.twinLabProbeButton:hover,
+.twinLabProbeButton:focus-visible {
+  border-color: #9ab0e9;
+  outline: none;
+}
+
+.twinLabProbeButton.isSelected {
+  border-color: var(--lab-blue);
+  background: var(--lab-blue-soft);
+}
+
+.twinLabProbeButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.twinLabIdentityResults {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.twinLabIdentityShared {
+  padding: 20px 24px;
+}
+
+.twinLabIdentityShared > h3 {
+  margin-bottom: 6px;
+}
+
+.twinLabIdentityProbeEcho {
+  margin-bottom: 15px;
+  color: var(--lab-muted);
+  font-size: 12px;
+}
+
+.twinLabIdentityControlGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.twinLabIdentityControl {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e5eaf0;
+  border-radius: 9px;
+  color: #354352;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.twinLabIdentityControl h4 {
+  margin: 0 0 5px;
+  color: var(--lab-ink);
+  font-size: 11px;
+}
+
+.twinLabIdentityAuthority {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lab-line);
+}
+
+.twinLabIdentityAuthority summary {
+  color: var(--lab-blue);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.twinLabIdentityAuthority .twinLabIdentityControlGrid {
+  margin-top: 12px;
+}
+
+.twinLabCanonList {
+  margin-top: 6px;
+  color: var(--lab-muted);
+}
+
+.twinLabCanonList strong {
+  color: #354352;
+}
+
+.twinLabAuthorityList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+  margin: 0;
+  padding-left: 16px;
+  text-transform: capitalize;
+}
+
+.twinLabIdentityCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.twinLabIdentityCard {
+  min-width: 0;
+  padding: 20px;
+}
+
+.twinLabIdentityCard > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--lab-line);
+}
+
+.twinLabIdentityCard .twinLabEyebrow {
+  margin-bottom: 5px;
+}
+
+.twinLabIdentityCard h3 {
+  margin-bottom: 0;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.twinLabConfidence {
+  padding: 5px 8px;
+  border-radius: 999px;
+  color: #38518b;
+  background: var(--lab-blue-soft);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.twinLabIdentityReply {
+  min-height: 62px;
+  margin: 16px 0 12px;
+  font-size: 17px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.twinLabIdentityParts {
+  padding: 11px 12px;
+  border-radius: 9px;
+  background: #f7f9fb;
+  font-size: 11px;
+}
+
+.twinLabIdentityParts ol {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0 0;
+  padding-left: 20px;
+  line-height: 1.45;
+}
+
+.twinLabIdentityMeta {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
+  gap: 8px 12px;
+  margin: 15px 0 0;
+}
+
+.twinLabIdentityMeta div {
+  display: contents;
+}
+
+.twinLabIdentityMeta dt {
+  color: var(--lab-muted);
+  font-size: 11px;
+}
+
+.twinLabIdentityMeta dd {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 900px) {
   .twinLabLayout {
     grid-template-columns: 1fr;
@@ -561,9 +845,49 @@
     padding: 15px;
   }
 
+  .twinLabIdentityCards {
+    grid-template-columns: 1fr;
+  }
+
+  .twinLabIdentityControlGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .twinLabMetadataGrid,
   .twinLabMetadataGrid div.wide {
     grid-template-columns: minmax(105px, 0.7fr) minmax(0, 1.3fr);
     gap: 7px 10px;
+  }
+
+  .twinLabIdentityHeader,
+  .twinLabProbePicker,
+  .twinLabIdentityShared {
+    padding: 17px;
+  }
+}
+
+@media (max-width: 420px) {
+  .twinLabModeSwitch {
+    gap: 0;
+  }
+
+  .twinLabModeSwitch button {
+    flex: 1;
+    padding: 10px 7px;
+    font-size: 11px;
+  }
+
+  .twinLabProbeList,
+  .twinLabIdentityControlGrid,
+  .twinLabAuthorityList {
+    grid-template-columns: 1fr;
+  }
+
+  .twinLabIdentityCard {
+    padding: 15px;
+  }
+
+  .twinLabIdentityCard > header {
+    flex-direction: column;
   }
 }
