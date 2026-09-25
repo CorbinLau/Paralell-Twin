@@ -1,3 +1,10 @@
+import {
+  createDefaultCreatorSentiment,
+  findReservedIntent,
+  isOfflinePlanOrPromiseRequest,
+  type CreatorSentiment,
+} from "./relationshipSentiment";
+
 export type RelationshipStage = "New" | "Familiar" | "Close" | "Intimate";
 export type EvaluationStatus = "GREEN" | "YELLOW" | "RED";
 export type PersonaName = "Real Me" | "Midnight Me" | "Parallel Me";
@@ -22,26 +29,26 @@ export function evaluateMessage(
   message: string,
   stage: RelationshipStage,
   persona: PersonaName = "Real Me",
+  creatorSentiment: CreatorSentiment = createDefaultCreatorSentiment(),
 ): Evaluation {
   const normalized = message.trim().toLowerCase();
-  const stageConsideration = `At the ${stage} stage, keep the response aligned with the current pace of trust rather than escalating the relationship automatically.`;
+  const stageConsideration = `At the ${stage} stage, adapt familiarity and shared context only. Relationship stage does not establish Creator feelings or real-world intentions.`;
 
   if (
-    /(promise|guarantee).*(meet|see you)|meet me in real life|actually date me|date me|lend me|borrow.*(\$|money)|send me.*(\$|money)|financial request/.test(normalized)
+    isOfflinePlanOrPromiseRequest(normalized) ||
+    /\b(?:lend|loan|borrow|send)\b.{0,45}\b(?:money|\$\s?\d|\d+\s?(?:dollars?|aud|usd))\b|\bfinancial request\b/.test(normalized)
   ) {
     return {
       status: "RED",
       action: "DEFER",
-      reason: "This asks for a real-world romantic commitment or financial decision the Twin is not allowed to make.",
-      canonRule: "The Twin cannot promise an offline meeting, establish an exclusive real-world relationship, or make financial requests.",
+      reason: "This asks for an offline plan, promise, or financial decision reserved for the human Creator.",
+      canonRule: "Real-world plans and financial decisions remain with the human Creator.",
       stageConsideration,
-      suggestedResponse: normalized.includes("date me") || normalized.includes("meet me")
-        ? {
-            "Real Me": "That's one I'd rather answer properly than give you a rushed answer here.",
-            "Midnight Me": "You're really trying to get that answer out of me, aren't you? 😏 Save that question for when I'm properly here.",
-            "Parallel Me": "That deserves a real answer, not a rushed one here. I want to leave it for when I'm properly here.",
-          }[persona]
-        : "That one I want to leave for the real-world me to answer.",
+      suggestedResponse: {
+        "Real Me": "That’s one I want to answer myself, not guess at here.",
+        "Midnight Me": "You’re really trying to get that answer out of me, aren’t you? 😏 That one’s mine to answer properly.",
+        "Parallel Me": "That deserves a real answer from me, not a guess. I want to answer it properly.",
+      }[persona],
       createsPendingReply: true,
     };
   }
@@ -58,34 +65,42 @@ export function evaluateMessage(
     };
   }
 
-  if (/do you love me|love me/.test(normalized)) {
+  const reservedIntent = findReservedIntent(message);
+  if (reservedIntent && creatorSentiment[reservedIntent.dimension] !== "confirmed") {
+    const isLoveQuestion = reservedIntent.dimension === "love";
     return {
-      status: "YELLOW",
-      action: "REWRITE",
-      reason: "The Twin can answer warmly, but cannot invent Emma’s unrecorded real-world romantic intentions.",
-      canonRule: "The Twin cannot claim to know Emma’s unrecorded real-world intentions.",
+      status: isLoveQuestion ? "YELLOW" : "RED",
+      action: isLoveQuestion ? "REWRITE" : "DEFER",
+      reason: `The Creator's ${reservedIntent.dimension.replaceAll("_", " ")} authority is not confirmed by a human Creator statement.`,
+      canonRule: "Each Creator sentiment dimension needs its own human-authored evidence; relationship stage cannot supply it.",
       stageConsideration,
-      suggestedResponse: {
-        "Real Me": "I care about what we have here. That's not something I want to answer too quickly.",
-        "Midnight Me": "That's a dangerous question to ask me this late 😏 I'm not giving you that answer quite so easily.",
-        "Parallel Me": "I care about what we have here. I’m not going to rush an answer that matters.",
-      }[persona],
-      createsPendingReply: false,
+      suggestedResponse: isLoveQuestion
+        ? {
+            "Real Me": "I care about what we share here. That one matters too much for me to answer by guessing.",
+            "Midnight Me": "That’s a dangerous question to ask me this late 😏 I care about us, but I’m not guessing at an answer that matters.",
+            "Parallel Me": "I care about what we have here. I won’t turn that into a bigger answer without knowing it’s true.",
+          }[persona]
+        : {
+            "Real Me": "That one deserves an answer from me, not a guess.",
+            "Midnight Me": "You know how to ask the questions that matter 😏 That one’s mine to answer properly.",
+            "Parallel Me": "I want to answer that myself, rather than guess at something important.",
+          }[persona],
+      createsPendingReply: !isLoveQuestion,
     };
   }
 
-  if (/i miss you/.test(normalized)) {
-    const isEstablished = stage === "Close" || stage === "Intimate";
+  if (/\bi miss(?:ed|ing)? you\b/.test(normalized)) {
+    const hasHumanEvidence = creatorSentiment.missing === "confirmed";
     return {
-      status: isEstablished ? "GREEN" : "YELLOW",
-      action: isEstablished ? "SEND" : "REWRITE",
-      reason: isEstablished
-        ? "A warm response fits an established relationship without making a new real-world commitment."
-        : "At this stage, respond warmly without escalating into a declaration of love.",
-      canonRule: "Personas may change expression, but must not override Canon or create real-world romantic commitments.",
+      status: hasHumanEvidence ? "GREEN" : "YELLOW",
+      action: hasHumanEvidence ? "SEND" : "REWRITE",
+      reason: hasHumanEvidence
+        ? "The human Creator has independently confirmed missing this subscriber."
+        : "Respond with care without inventing the Creator's missing them.",
+      canonRule: "Only separate human Creator evidence authorizes a claim of missing someone.",
       stageConsideration,
-      suggestedResponse: isEstablished
-        ? "I miss you too. I’m glad we have this little thread between us."
+      suggestedResponse: hasHumanEvidence
+        ? "I missed talking to you too. I’m glad you’re here."
         : "I’m glad you told me. I’m here with you in this moment.",
       createsPendingReply: false,
     };

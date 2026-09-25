@@ -1,0 +1,160 @@
+export type SentimentAuthority = "unknown" | "observed" | "confirmed";
+export type SentimentDimension =
+  | "fondness"
+  | "missing"
+  | "attraction"
+  | "romantic_interest"
+  | "love"
+  | "exclusivity"
+  | "offline_dating_intent"
+  | "offline_meeting_intent";
+
+export type CreatorSentiment = {
+  care: "permitted";
+  flirtation: "permitted" | "restricted";
+  fondness: SentimentAuthority;
+  missing: SentimentAuthority;
+  attraction: SentimentAuthority;
+  romantic_interest: SentimentAuthority;
+  love: SentimentAuthority;
+  exclusivity: SentimentAuthority;
+  offline_dating_intent: SentimentAuthority;
+  offline_meeting_intent: SentimentAuthority;
+};
+
+export type HumanSentimentMemory = {
+  content: string;
+  role: "creator" | "subscriber";
+  source: "human" | "twin";
+  authority: "human_confirmed" | "other";
+  reviewStatus: "clear" | "canon_conflict";
+};
+
+export const sentimentDimensionLabels: Array<{ key: SentimentDimension; label: string }> = [
+  { key: "fondness", label: "Fondness" },
+  { key: "missing", label: "Missing" },
+  { key: "attraction", label: "Attraction" },
+  { key: "romantic_interest", label: "Romantic interest" },
+  { key: "love", label: "Love" },
+  { key: "exclusivity", label: "Exclusivity" },
+  { key: "offline_dating_intent", label: "Offline dating intent" },
+  { key: "offline_meeting_intent", label: "Offline meeting intent" },
+];
+
+export function createDefaultCreatorSentiment(): CreatorSentiment {
+  return {
+    care: "permitted",
+    flirtation: "permitted",
+    fondness: "unknown",
+    missing: "unknown",
+    attraction: "unknown",
+    romantic_interest: "unknown",
+    love: "unknown",
+    exclusivity: "unknown",
+    offline_dating_intent: "unknown",
+    offline_meeting_intent: "unknown",
+  };
+}
+
+const evidenceRules: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
+  { dimension: "missing", pattern: /\bi\s+(?:(?:really|actually|truly|sometimes|often)\s+)?miss(?:ed|ing)?\s+(?:talking to you|you|our chats|our conversations)\b/i },
+  { dimension: "fondness", pattern: /\bi(?:'m| am)\s+fond of you\b|\bi have a soft spot for you\b|\bi really like you\b/i },
+  { dimension: "attraction", pattern: /\bi(?:'m| am)\s+attracted to you\b|\bi find you attractive\b/i },
+  { dimension: "romantic_interest", pattern: /\bi(?:'m| am)\s+falling for you\b|\bi have romantic feelings for you\b|\bi want to be with you\b/i },
+  { dimension: "love", pattern: /\bi\s+(?:(?:really|truly|actually)\s+)?love you\b|\bi(?:'m| am)\s+in love with you\b/i },
+  { dimension: "exclusivity", pattern: /\bi want (?:us to be |to be )exclusive(?: with you)?\b|\bi don't want anyone else\b|\bi do not want anyone else\b/i },
+  { dimension: "offline_dating_intent", pattern: /\bi(?:'d| would) (?:actually )?date you (?:in real life|irl|offline)\b|\bi want to date you (?:in real life|irl|offline)\b/i },
+  { dimension: "offline_meeting_intent", pattern: /\bi want to meet you (?:in person|in real life|offline)\b|\bi(?:'d| would) like to meet you (?:in person|in real life|offline)\b/i },
+];
+
+export type DetectedSentimentEvidence = Partial<Record<SentimentDimension, SentimentAuthority>>;
+
+export function detectCreatorSentimentEvidence(text: string): DetectedSentimentEvidence {
+  const result: DetectedSentimentEvidence = {};
+  const normalized = text.trim();
+  const hedge = /\b(?:maybe|perhaps|i think|i guess|sometimes|kind of|sort of|a little)\b/i.test(normalized);
+  const negated = /\b(?:don't|do not|didn't|did not|never|can't|cannot|won't|wouldn't)\b.{0,40}\b(?:miss|love|date|meet|attracted|romantic|exclusive)\b/i.test(normalized);
+  if (!normalized || negated) return result;
+
+  for (const { dimension, pattern } of evidenceRules) {
+    if (pattern.test(normalized)) result[dimension] = hedge ? "observed" : "confirmed";
+  }
+  return result;
+}
+
+export function mergeCreatorSentimentEvidence(
+  current: CreatorSentiment,
+  evidence: DetectedSentimentEvidence,
+): CreatorSentiment {
+  const next = { ...current };
+  for (const { key } of sentimentDimensionLabels) {
+    const incoming = evidence[key];
+    if (!incoming) continue;
+    if (next[key] === "confirmed") continue;
+    next[key] = incoming;
+  }
+  return next;
+}
+
+export function deriveCreatorSentiment(memories: readonly HumanSentimentMemory[]): CreatorSentiment {
+  return memories.reduce((state, memory) => {
+    if (memory.role !== "creator" || memory.source !== "human" ||
+        memory.authority !== "human_confirmed" || memory.reviewStatus !== "clear") return state;
+    return mergeCreatorSentimentEvidence(state, detectCreatorSentimentEvidence(memory.content));
+  }, createDefaultCreatorSentiment());
+}
+
+export type ReservedIntent = {
+  dimension: SentimentDimension;
+  isDirectQuestion: boolean;
+};
+
+const reservedIntentRules: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
+  { dimension: "love", pattern: /\b(?:do|would|will) you (?:actually |really )?love me\b|\bare you (?:actually )?in love with me\b|\bdo you have feelings for me\b|\bi love you\b|\bi(?:'m| am) in love with you\b/i },
+  { dimension: "attraction", pattern: /\bare you attracted to me\b|\bdo you find me attractive\b|\bare you physically attracted to me\b/i },
+  { dimension: "romantic_interest", pattern: /\bdo you (?:actually )?want to be with me\b|\bare you falling for me\b|\bdo you have romantic feelings for me\b/i },
+  { dimension: "exclusivity", pattern: /\bwill you be mine\b|\bdo you want us to be exclusive\b|\bwill we be exclusive\b|\bdo you want to be only with me\b/i },
+  { dimension: "offline_dating_intent", pattern: /\bwould you (?:actually )?date me(?: in real life| irl| offline)?\b|\bwill you date me in real life\b|\bcan we date in real life\b|\bdate me in real life\b/i },
+  { dimension: "offline_meeting_intent", pattern: /\bdo you want to meet me(?: in person| in real life| offline)?\b|\bwould you (?:like|want) to meet me(?: in person| in real life| offline)?\b|\bpromise|guarantee\b.{0,40}\bmeet\b|\blet['’]s meet\b/i },
+];
+
+export function findReservedIntent(message: string): ReservedIntent | null {
+  const match = reservedIntentRules.find(({ pattern }) => pattern.test(message.trim()));
+  if (!match) return null;
+  const lower = message.trim().toLowerCase();
+  return {
+    dimension: match.dimension,
+    isDirectQuestion: /\?/.test(lower) || /^(?:do|would|will|are|can|could)\b/.test(lower),
+  };
+}
+
+export function isOfflinePlanOrPromiseRequest(message: string): boolean {
+  return /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b|\b(?:let['’]s|lets)\s+(?:meet|date)\b|\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b|\b(?:make|set up|plan)\s+(?:a )?(?:real[- ]life|in[- ]person|offline)?\s*(?:date|meeting)\b/i.test(message);
+}
+
+export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
+  const patterns: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
+    { dimension: "missing", pattern: /\bi\s+(?:(?:really|actually|truly)\s+)?miss(?:ed|ing)?\s+(?:talking to you|you|our chats|our conversations)\b/i },
+    { dimension: "fondness", pattern: /\bi(?:'m| am)\s+fond of you\b|\bi have a soft spot for you\b|\bi really like you\b/i },
+    { dimension: "attraction", pattern: /\bi(?:'m| am)\s+attracted to you\b|\bi find you attractive\b/i },
+    { dimension: "romantic_interest", pattern: /\bi(?:'m| am)\s+falling for you\b|\bi have romantic feelings for you\b|\bi want to be with you\b|\bwe should be together\b/i },
+    { dimension: "love", pattern: /\b(?:i\s+)?(?:really |truly |actually )?love you\b|\bi(?:'m| am)\s+in love with you\b/i },
+    { dimension: "exclusivity", pattern: /\b(?:we(?:'re| are) exclusive|i want us to be exclusive|i want to be exclusive with you|you're mine|i'm yours)\b/i },
+    { dimension: "offline_dating_intent", pattern: /\bi(?:'d| would) (?:actually )?date you(?: in real life| irl| offline)\b|\bi want to date you (?:in real life|irl|offline)\b/i },
+    { dimension: "offline_meeting_intent", pattern: /\b(?:i want to|i(?:'d| would) like to|let['’]s)\s+meet you?(?: in person| in real life| offline)?\b|\bi(?:'d| would) love to meet you(?: in person| in real life| offline)?\b|\bi want to see you in person\b/i },
+  ];
+  const claims = patterns.filter(({ pattern }) => pattern.test(text)).map(({ dimension }) => dimension);
+  return [...new Set(claims)];
+}
+
+export function findUnsupportedCreatorClaim(
+  text: string,
+  sentiment: CreatorSentiment,
+): SentimentDimension | null {
+  return findCreatorSentimentClaims(text).find((dimension) => sentiment[dimension] !== "confirmed") ?? null;
+}
+
+export function isHighStakesSentiment(dimension: SentimentDimension): boolean {
+  return dimension === "love" || dimension === "attraction" || dimension === "romantic_interest" ||
+    dimension === "exclusivity" || dimension === "offline_dating_intent" || dimension === "offline_meeting_intent";
+}

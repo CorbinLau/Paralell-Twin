@@ -4,6 +4,8 @@ import { isRelevantHumanMemory } from "./humanMemory";
 import { hasCanonConflict } from "./humanMemory";
 import type { ActiveCreatorCanon } from "./creatorCanon";
 import { createPendingHumanReply } from "./pendingHumanReplies";
+import { deriveCreatorSentiment } from "./relationshipSentiment";
+import type { CreatorSentiment } from "./relationshipSentiment";
 
 export type LiveMessage = {
   id: string;
@@ -66,6 +68,39 @@ export async function getRelevantHumanMemories(relationshipId: string, subscribe
       !hasCanonConflict(row.content, canon))
     .slice(0, 5)
     .map((row) => `${subscriberName} asked: ${row.original_question} ${canon.name} answered: ${row.content}`);
+}
+
+export async function getRelationshipCreatorSentiment(
+  relationshipId: string,
+  canon: ActiveCreatorCanon,
+): Promise<CreatorSentiment> {
+  const result = await getDb().query<{
+    content: string;
+    role: "creator" | "subscriber";
+    source: "human" | "twin";
+    authority: "human_confirmed" | "other";
+    review_status: "clear" | "canon_conflict";
+  }>(
+    `SELECT rm.content, cm.role, cm.source, rm.authority, rm.review_status
+     FROM relationship_memories rm
+     JOIN conversation_messages cm ON cm.id = rm.source_message_id
+     WHERE rm.relationship_id = $1
+       AND rm.authority = 'human_confirmed'
+       AND rm.review_status = 'clear'
+       AND cm.role = 'creator'
+       AND cm.source = 'human'
+     ORDER BY cm.message_order`,
+    [relationshipId],
+  );
+  return deriveCreatorSentiment(result.rows
+    .filter((row) => !hasCanonConflict(row.content, canon))
+    .map((row) => ({
+      content: row.content,
+      role: row.role,
+      source: row.source,
+      authority: row.authority,
+      reviewStatus: row.review_status,
+    })));
 }
 
 // A reply is visible only when the subscriber message and the response both commit.
