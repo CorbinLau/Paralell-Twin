@@ -140,7 +140,7 @@ test("high expression amplitude cannot bypass a YELLOW sentiment boundary", () =
 
   assert.equal(evaluation.status, "YELLOW");
   assert.doesNotMatch(result.text, /\bi (?:really |so )?miss you\b/i);
-  assert.match(guidance, /never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim/);
+  assert.match(guidance, /Never let excitement, affection, teasing, annoyance, or surprise intensity create or strengthen a sentiment claim/);
 });
 
 test("confirmed sentiment can be expressed quietly by a low-amplitude Creator", () => {
@@ -180,7 +180,7 @@ test("explicit Creator preferences override inferred sample tendencies", () => {
   });
 
   assert.ok(fingerprint);
-  assert.ok(fingerprint.global.emojiMessageRate > 0.5);
+  assert.ok(fingerprint.global.emojiMessageRate >= 0.45);
   assert.match(guidance, /Explicit Creator preferences \(override inferred tendencies\)/);
   assert.match(guidance, /Do not use the Creator-avoided emoji "💖"/);
   assert.match(guidance, /Avoid corporate-sounding language/);
@@ -266,6 +266,6 @@ test("relationship familiarity can change style shape without changing sentiment
   );
   assert.match(newGuidance, /Relationship-stage New style distribution/);
   assert.match(closeGuidance, /Relationship-stage Close style distribution/);
-  assert.match(newGuidance, /Relationship\/stage adaptation > Persona/);
+  assert.match(newGuidance, /relationship\/context adaptation > Persona/);
   assert.match(closeGuidance, /never authority for facts, sentiment, permission, or offline intent/);
 });

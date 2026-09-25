@@ -127,7 +127,7 @@ export async function removeCreatorStylePreference(creatorId: string, id: string
       RETURNING id`,
     [creatorId, id],
   );
-  return result.rowCount > 0;
+  return (result.rowCount ?? 0) > 0;
 }
 
 export async function getCreatorLinguisticProfile(creatorId: string): Promise<CreatorLinguisticProfile> {
