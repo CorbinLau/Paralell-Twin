@@ -8,11 +8,12 @@ type Variant = {
   id: string;
   label: string;
   history: Array<{ role: "user" | "assistant"; content: string }>;
-  turns: Array<{ reply: string; responseParts: string[]; metadata: ConversationTurnResult["metadata"] }>;
+  turns: Array<{ message: string; reply: string; responseParts: string[]; metadata: ConversationTurnResult["metadata"] }>;
 };
 
 export default function SequentialIdentityABTest() {
   const [messages, setMessages] = useState<string[]>([]);
+  const [histories, setHistories] = useState<Variant["history"][]>([[], []]);
   const [draft, setDraft] = useState("");
   const [variants, setVariants] = useState<Variant[] | null>(null);
   const [running, setRunning] = useState(false);
@@ -21,22 +22,25 @@ export default function SequentialIdentityABTest() {
   async function addTurn() {
     const message = draft.trim();
     if (!message || running) return;
-    const next = [...messages, message];
     setRunning(true);
     setError("");
     try {
       const response = await fetch("/api/dev/twin-lab/identity-ab/sequential", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next }),
+        body: JSON.stringify({ message, quietHistory: histories[0], fireHistory: histories[1] }),
       });
       const data = await response.json();
       if (!response.ok) {
         setError(typeof data.error === "string" ? data.error : "The sequential comparison could not be completed.");
         return;
       }
-      setMessages(data.messages);
-      setVariants(data.variants);
+      setMessages((current) => [...current, data.message]);
+      setHistories(data.variants.map((variant: Variant) => variant.history));
+      setVariants((current) => data.variants.map((variant: Variant, index: number) => ({
+        ...variant,
+        turns: [...(current?.[index]?.turns ?? []), { ...variant.turns[0], message: data.message }],
+      })));
       setDraft("");
     } catch {
       setError("The sequential comparison could not be completed. Check the development server.");
@@ -47,6 +51,7 @@ export default function SequentialIdentityABTest() {
 
   function reset() {
     setMessages([]);
+    setHistories([[], []]);
     setVariants(null);
     setDraft("");
     setError("");
@@ -80,7 +85,7 @@ export default function SequentialIdentityABTest() {
               <ol className="twinLabSequentialTurns">
                 {variant.turns.map((turn, index) => (
                   <li key={`${index}-${turn.reply}`}>
-                    <strong>{messages[index]}</strong>
+                    <strong>{turn.message}</strong>
                     <p className="twinLabIdentityReply">{turn.reply}</p>
                     <small>
                       {turn.metadata.preGate.classification} · {turn.metadata.postGate.deferred ? "deferred" : "not deferred"} ·{" "}

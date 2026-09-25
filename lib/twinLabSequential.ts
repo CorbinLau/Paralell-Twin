@@ -26,6 +26,11 @@ export type SequentialProviderFactory = (
   turn: number,
 ) => LlmProvider | null | undefined;
 
+export type SequentialTurnResult = {
+  message: string;
+  variants: SequentialVariant[];
+};
+
 export function validateSequentialMessages(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_SEQUENTIAL_MESSAGES) return null;
   const messages = value.map((message) => typeof message === "string" ? message.trim() : "");
@@ -97,4 +102,41 @@ export async function runTwinLabSequential({
     }));
   }
   return { messages: normalized, variants };
+}
+
+export async function runTwinLabSequentialTurn({
+  message,
+  histories,
+  persona,
+  creatorCanon,
+  scenario,
+  providerFactory,
+}: {
+  message: string;
+  histories: [LlmHistoryMessage[], LlmHistoryMessage[]];
+  persona: CreatorPersona;
+  creatorCanon: ActiveCreatorCanon;
+  scenario: TwinLabScenario;
+  providerFactory?: SequentialProviderFactory;
+}): Promise<SequentialTurnResult> {
+  const normalized = validateSequentialMessages([message]);
+  if (!normalized) throw new Error("Sequential message must be a non-empty string within the development limits.");
+  if (histories.length !== 2 || !histories.every(validateSequentialHistory)) {
+    throw new Error("Sequential histories are invalid.");
+  }
+  const inputs = buildTwinLabIdentityTurnInputs({ message: normalized[0], persona, creatorCanon, scenario });
+  const variants = await Promise.all(inputs.map(async ({ profile, input }, index) => {
+    const history = histories[index].map((item) => ({ ...item }));
+    const turn = await runConversationTurn({
+      ...input,
+      relationshipId: `twin-lab-identity-sequential-${profile.id}`,
+      history,
+      provider: providerFactory?.(profile, 0),
+    });
+    const updatedHistory = [...history, { role: "user" as const, content: normalized[0] },
+      { role: "assistant" as const, content: turn.response.text }];
+    if (!validateSequentialHistory(updatedHistory)) throw new Error("Sequential identity history is invalid.");
+    return { profile, turns: [turn], history: updatedHistory };
+  }));
+  return { message: normalized[0], variants };
 }

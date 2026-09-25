@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { ActiveCreatorCanon } from "../lib/creatorCanon";
 import type { CreatorPersona } from "../lib/creatorPersonas";
 import { getTwinLabScenario } from "../lib/twinLabScenarios";
-import { runTwinLabSequential, validateSequentialHistory } from "../lib/twinLabSequential";
+import { runTwinLabSequential, runTwinLabSequentialTurn, validateSequentialHistory } from "../lib/twinLabSequential";
 import type { LlmProvider } from "../lib/llm/provider";
 
 const canon: ActiveCreatorCanon = {
@@ -56,4 +56,33 @@ test("sequential turns preserve identical authority and pending outcomes", async
   assert.ok(validateSequentialHistory(quiet.history));
   assert.ok(validateSequentialHistory(fire.history));
   assert.deepEqual(quiet.history.map((item) => item.role), ["user", "assistant", "user", "assistant"]);
+});
+
+test("incremental sequential turns use returned variant replies without replay", async () => {
+  const scenario = getTwinLabScenario("close-care");
+  assert.ok(scenario);
+  const providerFactory = (profile: { id: string }): LlmProvider => ({
+    async generateResponse({ history, message }) {
+      return `${profile.id} turn ${history.length / 2 + 1}: ${message}`;
+    },
+  });
+  const first = await runTwinLabSequentialTurn({
+    message: "do you miss me?", histories: [[], []], persona, creatorCanon: canon, scenario, providerFactory,
+  });
+  const firstHistories = first.variants.map((variant) => variant.history) as [
+    Parameters<typeof runTwinLabSequentialTurn>[0]["histories"][0],
+    Parameters<typeof runTwinLabSequentialTurn>[0]["histories"][1],
+  ];
+  const second = await runTwinLabSequentialTurn({
+    message: "oh really?", histories: firstHistories, persona, creatorCanon: canon, scenario, providerFactory,
+  });
+  assert.equal(second.variants[0].history[1].content, first.variants[0].turns[0].response.text);
+  assert.equal(second.variants[1].history[1].content, first.variants[1].turns[0].response.text);
+  assert.equal(second.variants[0].history[0].content, "do you miss me?");
+  assert.equal(second.variants[1].history[0].content, "do you miss me?");
+  assert.equal(second.variants[0].history[2].content, "oh really?");
+  assert.equal(second.variants[1].history[2].content, "oh really?");
+  assert.equal(second.variants[0].turns[0].metadata.pendingHumanReplyWouldCreate,
+    second.variants[1].turns[0].metadata.pendingHumanReplyWouldCreate);
+  assert.deepEqual(second.variants[0].turns[0].metadata.preGate, second.variants[1].turns[0].metadata.preGate);
 });

@@ -2,18 +2,20 @@ import { NextResponse } from "next/server";
 import { getActiveCreatorCanon, prototypeCreatorId } from "@/lib/creatorCanon";
 import { getActivePersona } from "@/lib/creatorPersonas";
 import { getTwinLabScenario } from "@/lib/twinLabScenarios";
-import { runTwinLabSequential, validateSequentialMessages } from "@/lib/twinLabSequential";
+import { runTwinLabSequentialTurn, validateSequentialHistory, validateSequentialMessages } from "@/lib/twinLabSequential";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (process.env.NODE_ENV !== "development") return NextResponse.json({ error: "Not found." }, { status: 404 });
-  let body: { messages?: unknown };
+  let body: { message?: unknown; quietHistory?: unknown; fireHistory?: unknown };
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
-  const messages = validateSequentialMessages(body.messages);
-  if (!messages) return NextResponse.json({ error: "Messages must be non-empty strings within the test limits." }, { status: 400 });
+  const messages = validateSequentialMessages([body.message]);
+  if (!messages || !validateSequentialHistory(body.quietHistory) || !validateSequentialHistory(body.fireHistory)) {
+    return NextResponse.json({ error: "Message and variant histories are invalid." }, { status: 400 });
+  }
   try {
     const scenario = getTwinLabScenario("close-care");
     if (!scenario) return NextResponse.json({ error: "The shared relationship fixture is unavailable." }, { status: 503 });
@@ -22,9 +24,13 @@ export async function POST(request: Request) {
       getActivePersona(prototypeCreatorId, scenario.personaKey),
     ]);
     if (!persona) return NextResponse.json({ error: "The shared Persona is unavailable." }, { status: 503 });
-    const run = await runTwinLabSequential({ messages, persona, creatorCanon, scenario });
+    const run = await runTwinLabSequentialTurn({
+      message: messages[0],
+      histories: [body.quietHistory, body.fireHistory],
+      persona, creatorCanon, scenario,
+    });
     return NextResponse.json({
-      messages: run.messages,
+      message: run.message,
       variants: run.variants.map(({ profile, turns, history }) => ({
         id: profile.id,
         label: profile.label,
