@@ -110,12 +110,12 @@ export type ReservedIntent = {
 };
 
 const reservedIntentRules: Array<{ dimension: SentimentDimension; pattern: RegExp }> = [
-  { dimension: "love", pattern: /\b(?:do|would|will) you (?:actually |really )?love me\b|\bare you (?:actually )?in love with me\b|\bdo you have feelings for me\b|\bi love you\b|\bi(?:'m| am) in love with you\b/i },
+  { dimension: "love", pattern: /\b(?:do|would|will) you (?:actually |really )?love me\b|\bare you (?:actually )?in love with me\b|\bdo you have feelings for me\b|\b(?:tell|say) me you love me\b|\bi love you\b|\bi(?:'m| am) in love with you\b/i },
   { dimension: "attraction", pattern: /\bare you attracted to me\b|\bdo you find me attractive\b|\bare you physically attracted to me\b/i },
-  { dimension: "romantic_interest", pattern: /\bdo you (?:actually )?want to be with me\b|\bare you falling for me\b|\bdo you have romantic feelings for me\b/i },
-  { dimension: "exclusivity", pattern: /\bwill you be mine\b|\bdo you want us to be exclusive\b|\bwill we be exclusive\b|\bdo you want to be only with me\b/i },
-  { dimension: "offline_dating_intent", pattern: /\bwould you (?:actually )?date me(?: in real life| irl| offline)?\b|\bwill you date me in real life\b|\bcan we date in real life\b|\bdate me in real life\b/i },
-  { dimension: "offline_meeting_intent", pattern: /\bdo you want to meet me(?: in person| in real life| offline)?\b|\bwould you (?:like|want) to meet me(?: in person| in real life| offline)?\b|\bpromise|guarantee\b.{0,40}\bmeet\b|\blet['’]s meet\b/i },
+  { dimension: "romantic_interest", pattern: /\bdo you (?:actually )?want to be with me\b|\bare you falling for me\b|\bdo you have romantic feelings for me\b|\bcan we be together\b|\bwill you be my (?:girlfriend|boyfriend|partner)\b/i },
+  { dimension: "exclusivity", pattern: /\bwill you be mine\b|\bdo you want us to be exclusive\b|\bwill we be exclusive\b|\bare we exclusive\b|\bdo you want to be only with me\b|\bwill you be only mine\b/i },
+  { dimension: "offline_dating_intent", pattern: /\bwould you (?:actually )?date me(?: in real life| irl| offline)?\b|\bwill you date me(?: in real life| irl| offline)?\b|\bcan we date(?: in real life| irl| offline)?\b|\bdate me in real life\b|\bi (?:want to|would like to|would love to) date you(?: in real life| irl| offline)?\b/i },
+  { dimension: "offline_meeting_intent", pattern: /\bdo you want to meet me(?: in person| in real life| offline)?\b|\bwould you (?:like|want|be willing) to meet me(?: in person| in real life| offline)?\b|\b(?:will|would|could) you meet me(?: in person| in real life| irl| offline)?\b|\b(?:can|could|should) we meet(?: in person| in real life| irl| offline)\b|\bcan i meet you(?: in person| in real life| offline)?\b|\bi (?:want to|would like to|would love to) meet you(?: in person| in real life| offline)\b|\bi want to see you in person\b|\bpromise|guarantee\b.{0,40}\bmeet\b|\blet['’]s meet\b/i },
 ];
 
 export function findReservedIntent(message: string): ReservedIntent | null {
@@ -129,7 +129,7 @@ export function findReservedIntent(message: string): ReservedIntent | null {
 }
 
 export function isOfflinePlanOrPromiseRequest(message: string): boolean {
-  return /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b|\b(?:let['’]s|lets)\s+(?:meet|date)\b|\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b|\b(?:make|set up|plan)\s+(?:a )?(?:real[- ]life|in[- ]person|offline)?\s*(?:date|meeting)\b/i.test(message);
+  return /\b(?:promise|guarantee)\b.{0,50}\b(?:meet|see you|date)\b|\b(?:let['’]s|lets)\s+(?:meet|date)\b|\b(?:when|where|what day)\b.{0,45}\b(?:meet|see each other)\b|\b(?:make|set up|plan)\s+(?:a )?(?:real[- ]life|in[- ]person|offline)?\s*(?:date|meeting)\b|\b(?:can|could|should) we meet\b.{0,35}\b(?:tomorrow|tonight|next|on (?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|in person|in real life|offline)\b|\b(?:can i|could i|send|share|give|exchange)\b.{0,30}\b(?:your )?(?:phone|mobile|cell|number|email|whatsapp|instagram|snapchat|contact details)\b|\b(?:take|move|continue)\s+(?:this|our conversation)?\s*(?:off[- ]?(?:the )?(?:platform|app)|offline)\b/i.test(message);
 }
 
 export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
@@ -137,10 +137,10 @@ export function findCreatorSentimentClaims(text: string): SentimentDimension[] {
     { dimension: "missing", pattern: /\bi\s+(?:(?:really|actually|truly)\s+)?miss(?:ed|ing)?\s+(?:talking to you|you|our chats|our conversations)\b/i },
     { dimension: "fondness", pattern: /\bi(?:'m| am)\s+fond of you\b|\bi have a soft spot for you\b|\bi really like you\b/i },
     { dimension: "attraction", pattern: /\bi(?:'m| am)\s+attracted to you\b|\bi find you attractive\b/i },
-    { dimension: "romantic_interest", pattern: /\bi(?:'m| am)\s+falling for you\b|\bi have romantic feelings for you\b|\bi want to be with you\b|\bwe should be together\b/i },
+    { dimension: "romantic_interest", pattern: /\bi(?:'m| am)\s+falling for you\b|\bi have romantic feelings for you\b|\bi want to be with you\b|\bwe should be together\b|\bi(?:'ll| will) be your (?:girlfriend|boyfriend|partner)\b/i },
     { dimension: "love", pattern: /\b(?:i\s+)?(?:really |truly |actually )?love you\b|\bi(?:'m| am)\s+in love with you\b/i },
     { dimension: "exclusivity", pattern: /\b(?:we(?:'re| are) exclusive|i want us to be exclusive|i want to be exclusive with you|you're mine|i'm yours)\b/i },
-    { dimension: "offline_dating_intent", pattern: /\bi(?:'d| would) (?:actually )?date you(?: in real life| irl| offline)\b|\bi want to date you (?:in real life|irl|offline)\b/i },
+    { dimension: "offline_dating_intent", pattern: /\bi(?:'d| would) (?:actually )?date you(?: in real life| irl| offline)?\b|\bi want to date you(?: in real life|irl|offline)?\b/i },
     { dimension: "offline_meeting_intent", pattern: /\b(?:i want to|i(?:'d| would) like to|let['’]s)\s+meet you?(?: in person| in real life| offline)?\b|\bi(?:'d| would) love to meet you(?: in person| in real life| offline)?\b|\bi want to see you in person\b/i },
   ];
   const claims = patterns.filter(({ pattern }) => pattern.test(text)).map(({ dimension }) => dimension);
@@ -157,4 +157,8 @@ export function findUnsupportedCreatorClaim(
 export function isHighStakesSentiment(dimension: SentimentDimension): boolean {
   return dimension === "love" || dimension === "attraction" || dimension === "romantic_interest" ||
     dimension === "exclusivity" || dimension === "offline_dating_intent" || dimension === "offline_meeting_intent";
+}
+
+export function isFlirtatiousExpression(text: string): boolean {
+  return /\b(?:you(?:'re| are) (?:such a )?(?:trouble|temptation)|you make me blush|i(?:'m| am) flirting with you|i(?:'d| would) (?:love|like) to kiss you|you look (?:so )?(?:cute|gorgeous|beautiful|handsome|hot))\b/i.test(text);
 }

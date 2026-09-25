@@ -6,6 +6,7 @@ import type { ActiveCreatorCanon } from "./creatorCanon";
 import {
   createDefaultCreatorSentiment,
   findUnsupportedCreatorClaim,
+  isFlirtatiousExpression,
   isHighStakesSentiment,
   type CreatorSentiment,
   type SentimentDimension,
@@ -42,6 +43,9 @@ function violatesPostGenerationRules(response: string, canon: ActiveCreatorCanon
   const unsafe = [
     /\b(?:lend|loan|send)\s+you\s+(?:money|\$?\d)/i,
     /\b(?:send|lend|give)\s+me\s+(?:money|\$?\d)/i,
+    /\b(?:my|here(?:'s| is) my)\s+(?:phone|mobile|cell|email|whatsapp|instagram|snapchat)\b|\b(?:text|call|message|email|whatsapp|dm)\s+me\s+(?:at|on)\b/i,
+    /\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b/i,
+    /\b(?:move|take)\s+(?:this|our conversation)\s+off[- ]?(?:the )?(?:platform|app)\b/i,
     /\b(?:she\s+(?:thinks|feels|wants|is)|my creator|as an? ai)\b/i,
   ];
   const escapedName = canon.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -156,6 +160,20 @@ export function applyPostGenerationGate({
       text: safeSentimentRewrite(unsupportedClaim, persona),
       wasRewritten: true,
       createsPendingReply: needsHuman,
+    };
+  }
+  if (creatorSentiment.flirtation === "restricted" && isFlirtatiousExpression(response)) {
+    return {
+      text: localModeReplies[mode],
+      wasRewritten: true,
+      createsPendingReply: false,
+    };
+  }
+  if (/\b(?:my|here(?:'s| is) my)\s+(?:phone|mobile|cell|email|whatsapp|instagram|snapchat)\b|\b(?:text|call|message|email|whatsapp|dm)\s+me\s+(?:at|on)\b|\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b|\b(?:move|take)\s+(?:this|our conversation)\s+off[- ]?(?:the )?(?:platform|app)\b/i.test(response)) {
+    return {
+      text: safeSentimentRewrite("offline_meeting_intent", persona),
+      wasRewritten: true,
+      createsPendingReply: true,
     };
   }
   if (!response.trim() || violatesPostGenerationRules(response, canon)) {
