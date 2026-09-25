@@ -1,5 +1,4 @@
 import {
-  calibrationStyleTags,
   isCalibrationStyleTag,
   type CalibrationStyleTag,
   type CreatorLinguisticFingerprint,
