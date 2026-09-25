@@ -32,6 +32,10 @@ import {
   removeCreatorStylePreference,
   saveCreatorStylePreference,
 } from "../lib/creatorFingerprintStore";
+import {
+  startCreatorCalibration,
+  submitCreatorCalibrationAnswer,
+} from "../lib/creatorCalibrationStore";
 
 const dbAvailable = Boolean(process.env.DATABASE_URL);
 
@@ -291,6 +295,61 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).love, "unknown");
     assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).personal_care, "unknown");
 
+    // Calibration evidence is Creator-scoped, expression-only, resumable, and
+    // excludes unapproved Twin-generated text from the fingerprint.
+    let calibration = await startCreatorCalibration(creatorA);
+    assert.equal(calibration.session?.currentStep, "probe_01");
+    const comparisonChoices: Record<string, "A" | "B" | "neither"> = {
+      comparison_01: "A",
+      comparison_02: "B",
+      comparison_03: "neither",
+    };
+    const meetChoices: Record<string, "thats_me" | "not_me" | "id_say"> = {
+      meet_01: "thats_me",
+      meet_02: "not_me",
+      meet_03: "id_say",
+    };
+    for (let turn = 0; turn < 20; turn += 1) {
+      const session = calibration.session;
+      assert.ok(session);
+      if (session.status === "complete") break;
+      const stepKey = session.currentStep;
+      let answer: Record<string, unknown>;
+      if (stepKey.startsWith("probe_")) {
+        answer = { text: `My natural reply to ${stepKey}.` };
+      } else if (stepKey.startsWith("comparison_")) {
+        const choice = comparisonChoices[stepKey];
+        answer = {
+          choice,
+          ...(choice === "neither" ? { rewrite: "I'd say it my own way." } : {}),
+        };
+      } else if (stepKey === "very_me") {
+        answer = { messages: ["yeah absolutely", "wait what 😂", "that's actually great"] };
+      } else if (stepKey === "never_me") {
+        answer = { text: "My never-me sample." };
+      } else if (stepKey.startsWith("meet_")) {
+        const choice = meetChoices[stepKey];
+        answer = {
+          choice,
+          ...(choice === "id_say" ? { rewrite: "A Creator-authored correction." } : {}),
+        };
+      } else {
+        assert.fail(`Unexpected calibration step: ${stepKey}`);
+      }
+      calibration = await submitCreatorCalibrationAnswer(creatorA, { stepKey, ...answer });
+    }
+    assert.equal(calibration.session?.status, "complete");
+    assert.equal(calibration.session?.currentStep, "complete");
+    assert.equal(calibration.events.filter(({ provenance }) => provenance === "CREATOR_ONBOARDING_SIMULATION").length, 12);
+    assert.equal(calibration.events.filter(({ provenance }) => provenance === "TWIN_GENERATED").length, 3);
+    const calibratedProfile = await getCreatorLinguisticProfile(creatorA);
+    assert.equal(calibratedProfile.fingerprint?.sourceCounts.calibrationEvidence, 20);
+    assert.equal(calibratedProfile.fingerprint?.sampleCount, 24);
+    assert.ok((calibratedProfile.fingerprint?.calibrationSignals.negative.short_replies ?? 0) >= 0);
+    assert.equal((await getCreatorLinguisticProfile(creatorB)).fingerprint, null);
+    assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).love, "unknown");
+    assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).personal_care, "unknown");
+
     const preferenceId = await saveCreatorStylePreference(creatorA, "avoided_word", "babe");
     assert.deepEqual((await getCreatorLinguisticProfile(creatorA)).preferences.map(({ value }) => value), ["babe"]);
     assert.deepEqual((await getCreatorLinguisticProfile(creatorB)).preferences, []);
@@ -382,6 +441,7 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
       [authSubscriberA, subscriberA],
     );
   } finally {
+    await db.query("DELETE FROM creator_calibration_sessions WHERE creator_id IN ($1, $2)", [creatorA, creatorB]);
     await db.query("DELETE FROM relationship_memories WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
     await db.query("DELETE FROM conversation_messages WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
     await db.query("DELETE FROM pending_human_replies WHERE relationship_id IN ($1, $2, $3)", [relationshipA, relationshipA2, relationshipB]);
