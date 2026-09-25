@@ -6,6 +6,8 @@ import {
   classifyResponseContext,
   creatorReplySamplesFromMessages,
   isCalibrationStyleTag,
+  isGlobalCalibrationSignal,
+  isTwinPreviewFeedback,
   isValidCreatorStylePreference,
   type CalibrationStyleTag,
   type CreatorCalibrationSignals,
@@ -220,11 +222,10 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
   const calibrationSamples: CreatorLinguisticSample[] = [];
   for (const row of calibrationResult.rows) {
     if (row.provenance === "TWIN_GENERATED") continue;
-    const twinPreviewFeedback = row.step_key.startsWith("meet_") && row.event_key.endsWith(":feedback");
-    const target = row.evidence_polarity === "positive" && !twinPreviewFeedback
-      ? calibrationSignals.positive
-      : row.evidence_polarity === "negative" && row.provenance === "CREATOR_NEVER_ME"
-      ? calibrationSignals.negative
+    const twinPreviewFeedback = isTwinPreviewFeedback(row.step_key, row.event_key);
+    const target = !twinPreviewFeedback &&
+      isGlobalCalibrationSignal(row.provenance, row.evidence_polarity)
+      ? row.evidence_polarity === "positive" ? calibrationSignals.positive : calibrationSignals.negative
       : null;
     if (!target) continue;
     for (const tag of row.style_tags ?? []) {

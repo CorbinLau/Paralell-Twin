@@ -6,6 +6,7 @@ import {
   calibrationStyleTags,
   classifyLinguisticContext,
   inferInteractionMoves,
+  isGlobalCalibrationSignal,
   type CalibrationStyleTag,
   type CreatorCalibrationSignals,
   type CreatorEvidenceProvenance,
@@ -402,7 +403,7 @@ async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId:
   const samples: CreatorLinguisticSample[] = [];
   for (const row of result.rows) {
     if (row.provenance === "TWIN_GENERATED") continue;
-    const twinPreviewFeedback = row.step_key.startsWith("meet_") && row.event_key.endsWith(":feedback");
+    const twinPreviewFeedback = isTwinPreviewFeedback(row.step_key, row.event_key);
     if (!twinPreviewFeedback && row.evidence_polarity === "positive" && row.sample_text) {
       samples.push({
         id: row.id,
@@ -416,10 +417,8 @@ async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId:
         createdAt: row.created_at.toISOString(),
       });
     }
-    const target = row.evidence_polarity === "positive" && !twinPreviewFeedback
-      ? signals.positive
-      : row.evidence_polarity === "negative" && row.provenance === "CREATOR_NEVER_ME"
-      ? signals.negative
+    const target = !twinPreviewFeedback && isGlobalCalibrationSignal(row.provenance, row.evidence_polarity)
+      ? row.evidence_polarity === "positive" ? signals.positive : signals.negative
       : null;
     if (!target) continue;
     for (const tag of row.style_tags ?? []) {
