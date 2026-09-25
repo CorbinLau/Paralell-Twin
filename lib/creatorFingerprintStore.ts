@@ -5,7 +5,11 @@ import {
   classifyLinguisticContext,
   classifyResponseContext,
   creatorReplySamplesFromMessages,
+  isCalibrationStyleTag,
   isValidCreatorStylePreference,
+  type CalibrationStyleTag,
+  type CreatorCalibrationSignals,
+  type CreatorEvidenceProvenance,
   type CreatorLinguisticSample,
   type CreatorStylePreference,
   type CreatorStylePreferenceKey,
@@ -40,6 +44,17 @@ type HumanReplyRow = {
   content: string;
   original_question: string | null;
   relationship_stage: RelationshipStage;
+  created_at: Date;
+};
+
+type CalibrationEvidenceRow = {
+  id: string;
+  provenance: CreatorEvidenceProvenance;
+  sample_text: string | null;
+  evidence_polarity: "positive" | "negative" | "none";
+  context_category: LinguisticContext | null;
+  response_context: CreatorLinguisticSample["responseContext"] | null;
+  style_tags: string[];
   created_at: Date;
 };
 
@@ -133,7 +148,7 @@ export async function removeCreatorStylePreference(creatorId: string, id: string
 
 export async function getCreatorLinguisticProfile(creatorId: string): Promise<CreatorLinguisticProfile> {
   const db = getDb();
-  const [providedResult, repliesResult, preferencesResult] = await Promise.all([
+  const [providedResult, repliesResult, calibrationResult, preferencesResult] = await Promise.all([
     db.query<ProvidedSampleRow>(
       `SELECT id::text, sample_text, context_category, emotional_context, relationship_stage, created_at
          FROM creator_expression_samples
@@ -155,6 +170,17 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
           AND cm.pending_reply_id IS NOT NULL
         ORDER BY cm.message_order DESC
         LIMIT 500`,
+      [creatorId],
+    ),
+    db.query<CalibrationEvidenceRow>(
+      `SELECT id::text, provenance, sample_text, evidence_polarity, context_category,
+              response_context, style_tags, created_at
+         FROM creator_calibration_evidence
+        WHERE creator_id = $1
+          AND provenance <> 'TWIN_GENERATED'
+          AND evidence_polarity IN ('positive', 'negative')
+        ORDER BY created_at DESC
+        LIMIT 1000`,
       [creatorId],
     ),
     db.query<PreferenceRow>(
@@ -186,12 +212,38 @@ export async function getCreatorLinguisticProfile(creatorId: string): Promise<Cr
     relationshipStage: row.relationship_stage,
     createdAt: row.created_at.toISOString(),
   })));
+  const calibrationSignals: CreatorCalibrationSignals = { positive: {}, negative: {} };
+  const calibrationSamples: CreatorLinguisticSample[] = [];
+  for (const row of calibrationResult.rows) {
+    if (row.provenance === "TWIN_GENERATED") continue;
+    const target = row.evidence_polarity === "positive" ? calibrationSignals.positive
+      : row.evidence_polarity === "negative" ? calibrationSignals.negative
+      : null;
+    if (!target) continue;
+    for (const tag of row.style_tags ?? []) {
+      if (!isCalibrationStyleTag(tag)) continue;
+      const styleTag = tag as CalibrationStyleTag;
+      target[styleTag] = (target[styleTag] ?? 0) + 1;
+    }
+    if (row.evidence_polarity === "positive" && row.sample_text) {
+      calibrationSamples.push({
+        id: row.id,
+        text: row.sample_text,
+        source: "creator_calibration",
+        provenance: row.provenance,
+        context: row.context_category ?? classifyLinguisticContext(row.sample_text),
+        emotionalContext: "unspecified",
+        responseContext: row.response_context ?? undefined,
+        createdAt: row.created_at.toISOString(),
+      });
+    }
+  }
   const preferences = preferenceResultRows(preferencesResult.rows);
-  const samples = [...providedSamples, ...observedReplySamples]
+  const samples = [...providedSamples, ...observedReplySamples, ...calibrationSamples]
     .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
 
   return {
-    fingerprint: buildCreatorLinguisticFingerprint(creatorId, samples),
+    fingerprint: buildCreatorLinguisticFingerprint(creatorId, samples, calibrationSignals),
     preferences,
   };
 }
