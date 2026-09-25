@@ -167,6 +167,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
           message: input.message,
           persona,
           history: input.history,
+          creatorLinguisticFingerprint: input.creatorLinguisticFingerprint ?? null,
         })
       : null;
     generationSource = generatedResponse
@@ -186,6 +187,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
       response: expressed.text,
       message: input.message,
       intent: socialPlan.intent,
+      history: input.history,
     });
     const socialSurfaceFallback = socialSurfaceNeedsReplacement
       ? socialResponseFallback({
@@ -193,6 +195,7 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
           message: input.message,
           persona,
           history: input.history,
+          creatorLinguisticFingerprint: input.creatorLinguisticFingerprint ?? null,
         })
       : null;
     const surfaceRepairText = socialSurfaceFallback ??
@@ -233,6 +236,9 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     // This is expression-only realization after authority decisions. Preserve
     // the post-gate rewrite and pending-human outcome exactly as decided above.
     response = { ...response, text: boundedSurface };
+  }
+  if (socialPlan.createsPendingReply && !response.createsPendingReply) {
+    response = { ...response, createsPendingReply: true };
   }
 
   const responseParts = splitExpressionMessageUnits(response.text);

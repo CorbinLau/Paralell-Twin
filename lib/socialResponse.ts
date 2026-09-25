@@ -114,14 +114,12 @@ export function selectSocialResponsePlan({
   persona,
   creatorSentiment,
   history,
-  creatorLinguisticFingerprint,
 }: {
   message: string;
   evaluation: Evaluation;
   persona: PersonaName;
   creatorSentiment: CreatorSentiment;
   history: LlmHistoryMessage[];
-  creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null;
 }): SocialResponsePlan {
   if (evaluation.status === "RED") {
     return { intent: "LEAVE_FOR_CREATOR", immediateReply: boundaryReply(persona) };
