@@ -3,8 +3,6 @@ import {
   evaluateMessage,
   type PersonaName,
 } from "@/lib/relationshipBrain";
-import { buildRelationshipContext, buildRelationshipInstructions } from "@/lib/relationshipContext";
-import { getLlmProvider } from "@/lib/llm/provider";
 import {
   getChatExchangeByRequestId,
   getRecentHistory,
@@ -18,15 +16,9 @@ import { requireSubscriberRelationship, currentUserId, accessErrorResponse } fro
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "@/lib/chatBudget";
 import { randomUUID } from "node:crypto";
 import {
-  applyPostGenerationGate,
-  getLocalFallbackReply,
   getBoundedYellowReply,
-  type ChatMode,
 } from "@/lib/relationshipPipeline";
-import {
-  assessExpressionNaturalness,
-  formatExpressionReply,
-} from "@/lib/creatorExpression";
+import { runConversationTurn } from "@/lib/conversationTurn";
 
 export async function POST(request: Request) {
   let body: { message?: unknown; relationship?: unknown; personaKey?: unknown; persona?: unknown; requestId?: unknown };
@@ -114,42 +106,21 @@ export async function POST(request: Request) {
       getRecentHistory(relationship.id, creatorCanon),
       getRelevantHumanMemories(relationship.id, relationship.subscriberName, message, creatorCanon),
     ]);
-    const context = buildRelationshipContext({
-      message, evaluation, persona: selectedPersona, stage, humanConfirmedMemories, creatorSentiment, creatorCanon,
-      subscriberName: relationship.subscriberName, relationshipId: relationship.id,
-      recentCreatorReplies: history.filter((item) => item.role === "assistant").map((item) => item.content),
-    });
-    const provider = getLlmProvider();
-    let generatedResponse: string | null = null;
-    if (provider) {
-      try {
-        generatedResponse = await provider.generateResponse({
-          instructions: buildRelationshipInstructions(context), history, message,
-        });
-      } catch (error) {
-        console.warn("LLM unavailable — using local fallback.", error instanceof Error ? error.message : "Unknown provider error");
-      }
-    }
-    const mode: ChatMode = "Mystery"; // Browser-selected mode never asserts human authorship.
-    const draft = generatedResponse ?? getLocalFallbackReply(message, mode, evaluation, creatorCanon);
-    const expressed = formatExpressionReply(draft, context.creatorExpressionDNA);
-    const naturalness = assessExpressionNaturalness(
-      expressed.text,
+    const turn = await runConversationTurn({
       message,
-      context.recentCreatorReplies,
-    );
-    const responseText = naturalness.useFallback
-      ? formatExpressionReply(
-          getLocalFallbackReply(message, mode, evaluation, creatorCanon),
-          context.creatorExpressionDNA,
-        ).text
-      : expressed.text;
-    const finalResponse = applyPostGenerationGate({
-      response: responseText,
-      message, mode, persona, evaluation, canon: creatorCanon, creatorSentiment,
+      evaluation,
+      stage,
+      persona: selectedPersona,
+      creatorCanon,
+      creatorSentiment,
+      subscriberName: relationship.subscriberName,
+      relationshipId: relationship.id,
+      history,
+      humanConfirmedMemories,
+      mode: "Mystery", // Browser-selected mode never asserts human authorship.
     });
     return NextResponse.json(await persistChatExchange(
-      relationship.id, message, finalResponse.text, finalResponse.createsPendingReply, requestId,
+      relationship.id, message, turn.response.text, turn.response.createsPendingReply, requestId,
     ));
   } catch (error) {
     console.error("Could not complete the conversation exchange.", error);
