@@ -21,6 +21,12 @@ Conversation history may guide a response move, but it never establishes Creator
 
 **How to apply:** Keep `evaluateMessage` and its authority evidence inputs consistent across modes. Use history only for safe surface escalation, and assert that sentiment values and authority outcomes remain unchanged in paired tests.
 
+Calibration/onboarding samples can shape expression, but they must not count as real-world Creator behavior when measuring evidence sufficiency or identity confidence. Synthetic fixtures are also not real-world evidence.
+
+**Why:** Simulated responses and test fixtures do not establish behavior across actual conversations; counting them as established evidence would overstate confidence.
+
+**How to apply:** Track calibration, synthetic, and real-world Creator-authored evidence separately in confidence and summaries. Keep calibration expression-only and preserve real-world evidence thresholds.
+
 History-aware loop prevention must inspect both the raw generated reply and the final post-gate reply. A safety rewrite can replace an unsupported claim with generic boilerplate and accidentally restart the same deflection loop.
 
 **Why:** Preventing repetition before the authority gate is insufficient when the gate itself rewrites an unsafe draft to an older generic fallback.

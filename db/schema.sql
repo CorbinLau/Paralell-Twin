@@ -145,8 +145,10 @@ CREATE TABLE IF NOT EXISTS creator_calibration_sessions (
   status text NOT NULL DEFAULT 'in_progress'
     CHECK (status IN ('in_progress', 'complete')),
   calibration_version smallint NOT NULL DEFAULT 1
+    CONSTRAINT creator_calibration_sessions_version_check
     CHECK (calibration_version IN (1, 2)),
   adaptive_plan jsonb
+    CONSTRAINT creator_calibration_sessions_adaptive_plan_check
     CHECK (adaptive_plan IS NULL OR jsonb_typeof(adaptive_plan) = 'array'),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -154,6 +156,32 @@ CREATE TABLE IF NOT EXISTS creator_calibration_sessions (
   UNIQUE (id, creator_id),
   CHECK ((status = 'complete') = (completed_at IS NOT NULL))
 );
+
+ALTER TABLE creator_calibration_sessions
+  ADD COLUMN IF NOT EXISTS calibration_version smallint NOT NULL DEFAULT 1;
+ALTER TABLE creator_calibration_sessions
+  ADD COLUMN IF NOT EXISTS adaptive_plan jsonb;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'creator_calibration_sessions'::regclass
+      AND conname = 'creator_calibration_sessions_version_check'
+  ) THEN
+    ALTER TABLE creator_calibration_sessions
+      ADD CONSTRAINT creator_calibration_sessions_version_check
+      CHECK (calibration_version IN (1, 2));
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'creator_calibration_sessions'::regclass
+      AND conname = 'creator_calibration_sessions_adaptive_plan_check'
+  ) THEN
+    ALTER TABLE creator_calibration_sessions
+      ADD CONSTRAINT creator_calibration_sessions_adaptive_plan_check
+      CHECK (adaptive_plan IS NULL OR jsonb_typeof(adaptive_plan) = 'array');
+  END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS creator_calibration_one_active_session
   ON creator_calibration_sessions (creator_id)
@@ -196,14 +224,42 @@ CREATE TABLE IF NOT EXISTS creator_calibration_evidence (
     'emoji_friendly', 'casual_punctuation', 'plain_directness'
   ]::text[]),
   interaction_moves jsonb NOT NULL DEFAULT '{}'::jsonb
+    CONSTRAINT creator_calibration_evidence_interaction_moves_check
     CHECK (jsonb_typeof(interaction_moves) = 'object'),
   adaptive_metadata jsonb
+    CONSTRAINT creator_calibration_evidence_adaptive_metadata_check
     CHECK (adaptive_metadata IS NULL OR jsonb_typeof(adaptive_metadata) = 'object'),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (session_id, event_key),
   FOREIGN KEY (session_id, creator_id)
     REFERENCES creator_calibration_sessions (id, creator_id) ON DELETE CASCADE
 );
+
+ALTER TABLE creator_calibration_evidence
+  ADD COLUMN IF NOT EXISTS interaction_moves jsonb NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE creator_calibration_evidence
+  ADD COLUMN IF NOT EXISTS adaptive_metadata jsonb;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'creator_calibration_evidence'::regclass
+      AND conname = 'creator_calibration_evidence_interaction_moves_check'
+  ) THEN
+    ALTER TABLE creator_calibration_evidence
+      ADD CONSTRAINT creator_calibration_evidence_interaction_moves_check
+      CHECK (jsonb_typeof(interaction_moves) = 'object');
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'creator_calibration_evidence'::regclass
+      AND conname = 'creator_calibration_evidence_adaptive_metadata_check'
+  ) THEN
+    ALTER TABLE creator_calibration_evidence
+      ADD CONSTRAINT creator_calibration_evidence_adaptive_metadata_check
+      CHECK (adaptive_metadata IS NULL OR jsonb_typeof(adaptive_metadata) = 'object');
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS creator_calibration_evidence_by_creator
   ON creator_calibration_evidence (creator_id, created_at DESC);

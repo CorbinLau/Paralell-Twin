@@ -304,6 +304,11 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
       comparison_02: "B",
       comparison_03: "neither",
     };
+    const adaptiveChoices: Record<string, "A" | "B" | "neither"> = {
+      adaptive_1: "A",
+      adaptive_2: "B",
+      adaptive_3: "neither",
+    };
     const meetChoices: Record<string, "thats_me" | "not_me" | "id_say"> = {
       meet_01: "thats_me",
       meet_02: "not_me",
@@ -317,8 +322,10 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
       let answer: Record<string, unknown>;
       if (stepKey.startsWith("probe_")) {
         answer = { text: `My natural reply to ${stepKey}.` };
-      } else if (stepKey.startsWith("comparison_")) {
-        const choice = comparisonChoices[stepKey];
+      } else if (stepKey.startsWith("comparison_") || stepKey.startsWith("adaptive_")) {
+        const choice = stepKey.startsWith("adaptive_")
+          ? adaptiveChoices[stepKey]
+          : comparisonChoices[stepKey];
         answer = {
           choice,
           ...(choice === "neither" ? { rewrite: "I'd say it my own way." } : {}),
@@ -343,8 +350,8 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     assert.equal(calibration.events.filter(({ provenance }) => provenance === "CREATOR_ONBOARDING_SIMULATION").length, 12);
     assert.equal(calibration.events.filter(({ provenance }) => provenance === "TWIN_GENERATED").length, 3);
     const calibratedProfile = await getCreatorLinguisticProfile(creatorA);
-    assert.equal(calibratedProfile.fingerprint?.sourceCounts.calibrationEvidence, 20);
-    assert.equal(calibratedProfile.fingerprint?.sampleCount, 24);
+    assert.equal(calibratedProfile.fingerprint?.sourceCounts.calibrationEvidence, 19);
+    assert.equal(calibratedProfile.fingerprint?.sampleCount, 23);
     assert.ok((calibratedProfile.fingerprint?.calibrationSignals.negative.short_replies ?? 0) > 0);
     assert.equal((await getCreatorLinguisticProfile(creatorB)).fingerprint, null);
     assert.equal((await getRelationshipCreatorSentiment(relationshipA2, canon)).love, "unknown");

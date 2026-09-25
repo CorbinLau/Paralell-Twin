@@ -52,7 +52,9 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
     assert.equal(profile.fingerprint.sourceCounts.creatorProvided, 0);
     assert.equal(profile.fingerprint.sourceCounts.observedHumanReplies, 0);
     assert.equal(profile.fingerprint.sourceCounts.syntheticDevFixtures, profile.fingerprint.sampleCount);
-    assert.equal(profile.fingerprint.confidence, "established");
+    assert.equal(profile.fingerprint.confidence, "early");
+    assert.equal(profile.fingerprint.evidenceSufficiency.realWorld, "none");
+    assert.equal(profile.fingerprint.evidenceSufficiency.realWorldSampleCount, 0);
   }
 
   const [quiet, fire] = first.map(({ fingerprint }) => fingerprint);
@@ -88,6 +90,10 @@ test("synthetic identity fixtures are isolated, deterministic, and behaviorally 
   assert.match(fireGuidance, /Interaction tendencies guide optional expression only/);
   assert.ok(quiet.global.interactionTendencies.conditionalGoodNewsReply.evidenceCount >= 3);
   assert.ok(fire.global.interactionTendencies.conditionalCriticismReply.evidenceCount >= 3);
+  assert.ok(quiet.global.interactionTendencies.evidenceCounts.askVsLeaveOpen >= 6);
+  assert.ok(quiet.global.interactionTendencies.evidenceCounts.followUpVsClosure >= 6);
+  assert.ok(fire.global.interactionTendencies.evidenceCounts.askVsLeaveOpen >= 6);
+  assert.ok(fire.global.interactionTendencies.evidenceCounts.followUpVsClosure >= 6);
 });
 
 test("safe optional follow-ups follow strong Creator evidence but explicit preferences win", () => {

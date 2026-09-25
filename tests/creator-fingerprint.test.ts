@@ -91,19 +91,22 @@ test("subscriber and Twin messages are not admitted as Creator style evidence", 
   assert.equal(samples[0].source, "observed_creator_reply");
 });
 
-test("interaction tendencies are deterministic multi-label distributions", () => {
-  const fingerprint = buildCreatorLinguisticFingerprint("creator-emma", [
-    sample("i1", "wow! That is genuinely brilliant."),
-    sample("i1b", "wait, really?"),
-    sample("i1c", "no way, that happened?"),
-    sample("i2", "nice try, you menace 😂"),
-    sample("i3", "no, actually, I disagree."),
-    sample("i4", "maybe. we'll see."),
+test("interaction tendencies are deterministic scenario-aware distributions", () => {
+  const samples = [
+    sample("i1", "wow! That is genuinely brilliant.", {
+      interactionMoves: { reactionVsExplanation: "reaction", reactionBeforeExplanation: true },
+    }),
+    sample("i1b", "wait, really?", { interactionMoves: { reactionVsExplanation: "reaction" } }),
+    sample("i1c", "That is brilliant.", { interactionMoves: { reactionVsExplanation: "explanation" } }),
+    sample("i2", "nice try, you menace 😂", { interactionMoves: { teaseVsReassure: "tease" } }),
+    sample("i3", "I hear you.", { interactionMoves: { teaseVsReassure: "reassure" } }),
+    sample("i4", "Maybe. We'll see.", { interactionMoves: { answerVsDeflect: "deflect" } }),
     sample("i5", "yeah, exactly."),
     sample("i6", "oh wow. Tell me how it goes?"),
     sample("i7", "congratulations, that's amazing!", { responseContext: "good_news" }),
     sample("i8", "sorry, that's really rough.", { responseContext: "criticism" }),
-  ]);
+  ];
+  const fingerprint = buildCreatorLinguisticFingerprint("creator-emma", samples);
 
   assert.ok(fingerprint);
   const tendencies = fingerprint.global.interactionTendencies;
@@ -115,18 +118,7 @@ test("interaction tendencies are deterministic multi-label distributions", () =>
   assert.equal(tendencies.conditionalCriticismReply.evidenceCount, 1);
   assert.deepEqual(
     fingerprint.global.interactionTendencies,
-    buildCreatorLinguisticFingerprint("creator-emma", [
-      sample("i1", "wow! That is genuinely brilliant."),
-      sample("i1b", "wait, really?"),
-      sample("i1c", "no way, that happened?"),
-      sample("i2", "nice try, you menace 😂"),
-      sample("i3", "no, actually, I disagree."),
-      sample("i4", "maybe. we'll see."),
-      sample("i5", "yeah, exactly."),
-      sample("i6", "oh wow. Tell me how it goes?"),
-      sample("i7", "congratulations, that's amazing!", { responseContext: "good_news" }),
-      sample("i8", "sorry, that's really rough.", { responseContext: "criticism" }),
-    ])?.global.interactionTendencies,
+    buildCreatorLinguisticFingerprint("creator-emma", samples)?.global.interactionTendencies,
   );
 });
 

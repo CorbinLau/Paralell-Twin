@@ -891,3 +891,214 @@
     flex-direction: column;
   }
 }
+
+.calibrationLab {
+  display: grid;
+  gap: 20px;
+}
+
+.calibrationLabHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid var(--twinLab-border);
+  border-radius: 20px;
+  background: var(--twinLab-panel);
+}
+
+.calibrationLabHeader h2 {
+  margin: 5px 0 8px;
+  font-size: clamp(23px, 3vw, 32px);
+  letter-spacing: -0.04em;
+}
+
+.calibrationLabHeader p:last-child {
+  max-width: 650px;
+  margin: 0;
+  color: var(--twinLab-muted);
+  line-height: 1.55;
+}
+
+.calibrationLabNotice {
+  padding: 14px 17px;
+  border: 1px solid rgba(186, 143, 75, 0.25);
+  border-radius: 13px;
+  background: rgba(186, 143, 75, 0.08);
+  color: var(--twinLab-text);
+  font-size: 13px;
+}
+
+.calibrationLabContext {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.calibrationLabContext div,
+.calibrationLabAuthority div {
+  display: grid;
+  gap: 4px;
+}
+
+.calibrationLabContext div {
+  min-width: 155px;
+  padding: 12px 14px;
+  border: 1px solid var(--twinLab-border);
+  border-radius: 12px;
+  background: var(--twinLab-panel);
+}
+
+.calibrationLabContext dt,
+.calibrationLabAuthority dt {
+  color: var(--twinLab-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.calibrationLabContext dd,
+.calibrationLabAuthority dd {
+  margin: 0;
+  font-size: 12px;
+}
+
+.calibrationLabConstraints {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  color: var(--twinLab-muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.calibrationLabSharedContext {
+  padding: 13px 16px;
+  border: 1px solid var(--twinLab-border);
+  border-radius: 12px;
+  background: var(--twinLab-panel);
+}
+
+.calibrationLabSharedContext summary {
+  cursor: pointer;
+  color: var(--twinLab-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.calibrationLabSharedContext pre {
+  overflow: auto;
+  max-height: 340px;
+  margin: 12px 0 0;
+  padding: 14px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.14);
+  color: var(--twinLab-muted);
+  font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+}
+
+.calibrationLabPairs {
+  display: grid;
+  gap: 14px;
+}
+
+.calibrationLabPair {
+  padding: 20px;
+  border: 1px solid var(--twinLab-border);
+  border-radius: 17px;
+  background: var(--twinLab-panel);
+}
+
+.calibrationLabPrompt {
+  margin: 0 0 14px;
+  color: var(--twinLab-text);
+  font-size: 16px;
+}
+
+.calibrationLabColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.calibrationLabColumn {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--twinLab-border);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.calibrationLabColumn h4 {
+  margin: 0 0 11px;
+  color: var(--twinLab-muted);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.calibrationLabReply {
+  min-height: 52px;
+  margin: 0 0 16px;
+  color: var(--twinLab-text);
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.calibrationLabAuthority {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 15px;
+  padding-top: 13px;
+  border-top: 1px solid var(--twinLab-border);
+}
+
+.calibrationLabColumn details {
+  border-top: 1px solid var(--twinLab-border);
+  padding-top: 12px;
+}
+
+.calibrationLabColumn summary {
+  cursor: pointer;
+  color: var(--twinLab-muted);
+  font-size: 12px;
+}
+
+.calibrationLabColumn pre {
+  overflow: auto;
+  max-height: 230px;
+  margin: 10px 0 0;
+  padding: 12px;
+  border: 1px solid var(--twinLab-border);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.14);
+  color: var(--twinLab-muted);
+  font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 740px) {
+  .calibrationLabHeader {
+    align-items: stretch;
+    flex-direction: column;
+    padding: 19px;
+  }
+
+  .calibrationLabHeader .twinLabButton {
+    width: 100%;
+  }
+
+  .calibrationLabColumns {
+    grid-template-columns: 1fr;
+  }
+
+  .calibrationLabAuthority {
+    grid-template-columns: 1fr;
+  }
+}
