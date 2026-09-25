@@ -373,14 +373,17 @@ async function insertEvidence(client: DbClient, creatorId: string, sessionId: st
   await client.query(
     `INSERT INTO creator_calibration_evidence
       (id, session_id, creator_id, step_key, event_key, provenance, sample_text,
-       evidence_polarity, candidate_key, decision, context_category, response_context, style_tags)
-     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+       evidence_polarity, candidate_key, decision, context_category, response_context,
+       style_tags, interaction_moves, adaptive_metadata)
+     VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15::jsonb)
      ON CONFLICT (session_id, event_key) DO NOTHING`,
     [
       id, sessionId, creatorId, evidence.stepKey, evidence.eventKey, evidence.provenance,
       evidence.sampleText, evidence.evidencePolarity, evidence.candidateKey ?? null,
       evidence.decision ?? null, evidence.contextCategory ?? null,
       evidence.responseContext ?? null, [...(evidence.styleTags ?? [])],
+      JSON.stringify(evidence.interactionMoves ?? {}),
+      evidence.adaptiveMetadata ? JSON.stringify(evidence.adaptiveMetadata) : null,
     ],
   );
 }
@@ -388,7 +391,8 @@ async function insertEvidence(client: DbClient, creatorId: string, sessionId: st
 async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId: string) {
   const result = await client.query<EvidenceRow>(
     `SELECT id::text, step_key, event_key, provenance, sample_text, evidence_polarity,
-            candidate_key, decision, context_category, response_context, style_tags, created_at
+            candidate_key, decision, context_category, response_context, style_tags,
+            interaction_moves, adaptive_metadata, created_at
        FROM creator_calibration_evidence
       WHERE creator_id = $1 AND session_id = $2::uuid
       ORDER BY created_at, id`,
@@ -398,7 +402,8 @@ async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId:
   const samples: CreatorLinguisticSample[] = [];
   for (const row of result.rows) {
     if (row.provenance === "TWIN_GENERATED") continue;
-    if (row.evidence_polarity === "positive" && row.sample_text) {
+    const twinPreviewFeedback = row.step_key.startsWith("meet_") && row.event_key.endsWith(":feedback");
+    if (!twinPreviewFeedback && row.evidence_polarity === "positive" && row.sample_text) {
       samples.push({
         id: row.id,
         text: row.sample_text,
@@ -407,11 +412,15 @@ async function sessionFingerprint(client: DbQuery, creatorId: string, sessionId:
         context: row.context_category ?? "casual",
         emotionalContext: "unspecified",
         responseContext: row.response_context ?? undefined,
+        interactionMoves: row.interaction_moves ?? undefined,
+        subscriberMessage: responseContextForStep(row.step_key),
         createdAt: row.created_at.toISOString(),
       });
     }
-    const target = row.evidence_polarity === "negative" ? signals.negative
-      : row.evidence_polarity === "positive" ? signals.positive
+    const target = row.evidence_polarity === "positive" && !twinPreviewFeedback
+      ? signals.positive
+      : row.evidence_polarity === "negative" && row.provenance === "CREATOR_NEVER_ME"
+      ? signals.negative
       : null;
     if (!target) continue;
     for (const tag of row.style_tags ?? []) {
