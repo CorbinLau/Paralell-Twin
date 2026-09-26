@@ -1,0 +1,132 @@
+The iPad handshake has now produced a definitive result:
+
+Preflight status: PASS
+
+Review session:
+COOKIE_NOT_PRESENT
+
+UI message:
+"Review activation failed: COOKIE_NOT_PRESENT. No navigation occurred."
+
+This is excellent diagnostic evidence.
+
+Do NOT modify account_links, Subscriber B, Mira relationships, subscriptions, messages, or the frozen Conversation Surface.
+
+We now need to diagnose why the Set-Cookie from:
+
+POST /api/dev/subscriber-review
+
+is not present on the immediately following same-origin verification GET.
+
+Do not guess that this is Safari Private Browsing.
+
+First inspect the exact request/response behavior and cookie construction.
+
+Please diagnose:
+
+1. Capture/log SAFE metadata for the entry POST response:
+   - request Host
+   - x-forwarded-host if present
+   - request protocol
+   - x-forwarded-proto
+   - whether Secure was selected
+   - cookie Path
+   - SameSite
+   - Max-Age
+   - whether a Set-Cookie header was actually attached to the final HTTP response
+
+Do NOT log the cookie value, token, signature, Clerk ID, or secrets.
+
+2. Confirm whether NextResponse.cookies.set() is being applied to the SAME NextResponse object that is actually returned by the POST handler.
+
+This is especially important.
+
+Check for a bug such as:
+
+const response = ...
+response.cookies.set(...)
+return NextResponse.json(...)
+
+where a different response object is returned and the Set-Cookie header is therefore lost.
+
+3. Inspect the actual final response headers server-side and confirm whether Set-Cookie exists immediately before return.
+
+4. Confirm the POST and verification GET use exactly the same browser origin/host.
+
+Check for any difference between:
+- *.replit.dev
+- *.reed.replit.dev
+- internal Replit host
+- preview host
+- redirect host
+
+5. Confirm there is no redirect between the POST response and verification GET that changes host/origin.
+
+6. Confirm the client uses:
+credentials: "same-origin"
+for BOTH POST and verification GET.
+
+7. Check whether Secure is being inferred correctly behind the Replit proxy.
+
+If the browser-facing request is HTTPS but the application incorrectly sees HTTP, explain the result.
+
+If Secure is being set on an HTTPS browser origin, that is expected and should remain.
+
+8. Check whether any cookie with the same name is being cleared or overwritten elsewhere during:
+- /account render
+- Clerk middleware
+- review GET
+- profile warm-up
+- Fast Refresh
+
+9. Check whether the cookie name/path attributes used for SET and READ are identical.
+
+10. Add only safe temporary development diagnostics if needed to distinguish:
+
+SET_COOKIE_HEADER_PRESENT
+SET_COOKIE_HEADER_MISSING
+
+and on verification:
+
+COOKIE_PRESENT
+COOKIE_NOT_PRESENT
+
+Never expose the value.
+
+Do NOT implement alternative identity bypasses.
+
+Do NOT:
+- put the review token in localStorage
+- put it in sessionStorage
+- put it in the URL
+- make it readable by client JavaScript
+- disable HttpOnly
+- weaken Secure/SameSite merely to force it to work
+- permanently relink the Creator account
+- grant synthetic identities Subscriber permissions
+
+The desired architecture remains:
+
+authenticated beta-b operator
+→ development-only signed HttpOnly review cookie
+→ server resolves existing linked Subscriber B
+→ normal Subscriber authorization
+
+If you identify a deterministic cookie issuance bug, implement ONLY that narrow fix.
+
+If the server is correctly sending Set-Cookie but the browser is refusing it, report the exact evidence before changing cookie policy.
+
+Preserve:
+
+Subscriber B:
+1 Mira relationship
+stage New
+0 messages
+0 subscriptions
+unentitled
+
+Run the normal tests/typecheck/build/diff checks if code changes are made.
+
+End exactly:
+
+READY_FOR_REVIEW_COOKIE_DELIVERY_RETEST
