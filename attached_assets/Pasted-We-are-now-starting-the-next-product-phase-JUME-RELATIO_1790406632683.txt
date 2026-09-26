@@ -1,0 +1,709 @@
+We are now starting the next product phase:
+
+JUME RELATIONSHIP ECONOMY v0.1
+
+The purpose of this phase is to turn the already-frozen JUME relationship infrastructure into the first coherent monetizable product experience.
+
+IMPORTANT:
+This is a PRODUCT VERTICAL SLICE, not production billing.
+
+Do NOT reopen, refactor, or “improve” any previously frozen subsystem unless a genuine regression blocks this work.
+
+Previously frozen/accepted systems include:
+- Conversation Surface v0.3.1
+- Security
+- Creator Learning / Calibration foundations
+- Private Presence & Relationship Memory v0.1
+- Creator Presence persistence
+- Presence deduplication
+- Open Loop lifecycle
+- Creator Dashboard continuity
+- Human Takeover
+- Subscriber Experience v0.1
+- Relationship Presence v0.2
+
+Relationship Presence v0.2 is formally:
+ACCEPTED / FROZEN
+
+Its regression suite must remain intact.
+
+==================================================
+1. PRODUCT PRINCIPLE
+==================================================
+
+JUME is not selling AI chat.
+
+The paid product is:
+
+CREATOR RELATIONSHIP
+
+The Twin is included infrastructure inside that relationship.
+
+Core principle:
+
+AI sells continuity.
+Humans sell scarcity.
+
+Do NOT create:
+- AI message packs
+- token pricing
+- Twin subscription
+- pay-per-AI-message
+- “premium AI” upsells
+
+The user subscribes to a Creator Relationship.
+
+A subscriber may eventually subscribe to multiple Creator Relationships.
+
+==================================================
+2. ECONOMY MODEL FOR v0.1
+==================================================
+
+For this prototype use:
+
+Creator Relationship Subscription
+→ Twin included
+→ Persistent Relationship Memory
+→ Presence
+→ Subscriber-only Creator media
+→ Human Appearance possibility
+→ Gifts / Tips
+
+Use a MOCK subscription state only.
+
+DO NOT:
+- integrate Stripe
+- integrate Apple IAP
+- process real money
+- create production billing
+- create production financial records
+
+For prototype purposes use Mia:
+
+$14.99/month
+
+Economic reference model:
+
+80% Creator
+20% JUME
+
+This split may change later, so do not deeply hard-code it into unrelated domain logic.
+
+==================================================
+3. MONETIZATION VOICE
+==================================================
+
+JUME must NOT feel like SaaS pricing.
+
+Avoid dominant language such as:
+
+SUBSCRIBE NOW
+PREMIUM PLAN
+UPGRADE
+BUY PREMIUM
+AI SUBSCRIPTION
+
+The invitation should feel intimate, playful and Creator-specific.
+
+Frozen principle:
+
+“The invitation may be intimate and playful.
+The payment action should feel lightweight.
+The price and recurring nature must remain unmistakably clear.”
+
+For Mia, use prototype copy in this spirit:
+
+“okay… nosy aren't you? 😉”
+
+“I keep the more private stuff in here.”
+
+“Keep my iced latte problem alive and I'll let you stay.”
+
+CTA:
+“Fine… coffee's on me”
+
+Then clearly display:
+
+$14.99/month
+Renews monthly · Cancel anytime
+
+Do NOT hide the recurring nature or actual price.
+
+This Creator-facing monetization language should be architected so it can later come from Creator-approved Expression DNA / Creator Treat configuration rather than being permanently hard-coded globally.
+
+==================================================
+4. CREATOR PROFILE v0.1
+==================================================
+
+Build a polished Creator Profile prototype for Mia.
+
+The page should feel:
+
+- intimate
+- premium
+- warm
+- dreamy
+- relationship-oriented
+- creator-first
+- not like an adult tube site
+- not like a SaaS pricing page
+- not childish
+- not neon
+
+Use the existing JUME “Dreamy Intimacy” visual direction:
+- warm off-white / blush
+- pale pink
+- lavender
+- soft violet gradients
+- subtle glass
+- rounded cards
+- elegant spacing
+
+TOP / HERO
+
+Show:
+
+Mia
+verified-style indicator if consistent with existing UI
+
+Short personality line such as:
+“Sydney · usually up too late”
+
+Use a strong placeholder/fixture Creator hero image consistent with existing dev fixture practices.
+
+Creator bio example:
+
+“I’m probably either getting coffee, planning somewhere to disappear for the weekend, or pretending I’ll sleep early tonight.”
+
+Presence line:
+
+“Here, when I can be.”
+
+Primary CTA:
+
+Talk to me
+
+This should route into Mia’s existing/prototype conversation surface without modifying frozen conversation behavior.
+
+==================================================
+5. PUBLIC CREATOR MEDIA
+==================================================
+
+Below the Hero add:
+
+“A little bit of me”
+
+Show a small attractive grid/carousel of public Creator media.
+
+Prototype categories may suggest:
+- coffee
+- beach
+- travel
+- everyday life
+- music
+- casual moments
+
+These are PUBLIC / APP-ELIGIBLE fixture media.
+
+Do not introduce adult content.
+
+==================================================
+6. SUBSCRIBER-ONLY MEDIA
+==================================================
+
+Add a second section:
+
+“A little more of me”
+
+Supporting line:
+
+“things I don't really post anywhere else.”
+
+Show several REAL fixture media placeholders/previews representing:
+- private everyday photo
+- more personal photo
+- short private video
+- casual behind-the-scenes moment
+
+For a FREE relationship:
+
+subscriber-only photos must display as genuinely blurred previews.
+
+Video should display a blurred poster/thumbnail with duration, e.g.:
+
+▶ 0:16
+
+IMPORTANT:
+
+Blur must tease the REAL underlying media.
+Do not create misleading blur that implies significantly more explicit content than the actual media.
+
+Product principle:
+
+Subscribers expect a more private, more everyday, less publicly shared side of the Creator — not necessarily more nudity.
+
+No explicit sexual content is required or wanted in this phase.
+
+==================================================
+7. BLURRED MEDIA CONVERSION
+==================================================
+
+When a free user taps subscriber-only blurred media:
+
+DO NOT sell that individual photo.
+
+DO NOT show:
+
+Unlock photo $8
+
+Instead open a polished relationship subscription sheet/modal.
+
+Example:
+
+“okay… nosy aren't you? 😉”
+
+“I keep the more private stuff in here.”
+
+Creator Treat:
+
+“Keep my iced latte problem alive and I'll let you stay.”
+
+CTA:
+
+“Fine… coffee's on me”
+
+Clearly show:
+
+$14.99/month
+Renews monthly · Cancel anytime
+
+Use mock subscription action.
+
+The blurred media is a conversion surface for the entire Creator Relationship Subscription.
+
+==================================================
+8. MOCK SUBSCRIPTION TRANSITION
+==================================================
+
+When the user activates the mock subscription:
+
+Immediately transition the page into SUBSCRIBED RELATIONSHIP STATE.
+
+Do not require reload if avoidable.
+
+Subscriber-only media becomes visible.
+
+The CTA should no longer say Subscribe.
+
+The Creator Profile should begin feeling like a Relationship Home rather than a product page.
+
+Show something like:
+
+“Together here since today”
+
+Primary CTA:
+
+Continue our conversation
+
+Remove unnecessary repeated pricing/promotional treatment for the subscribed state.
+
+==================================================
+9. WHAT THE RELATIONSHIP SUBSCRIPTION REPRESENTS
+==================================================
+
+Communicate these benefits naturally, not as a corporate pricing comparison table.
+
+The relationship includes:
+
+- Twin continuity
+- persistent Relationship Memory
+- Open Loops / shared context
+- Presence while Creator is away
+- voice as a normal relationship modality
+- subscriber-only Creator photos/videos
+- future Creator updates
+- possibility of Human Appearance
+
+IMPORTANT:
+
+Human Appearance is NOT guaranteed.
+
+Do not write anything implying:
+- guaranteed Creator replies
+- guaranteed personal attention
+- guaranteed affection
+- guaranteed response times
+
+Possible language:
+
+“and sometimes, actually me”
+
+is acceptable as soft prototype copy.
+
+==================================================
+10. VOICE
+==================================================
+
+Voice is NOT a premium format by default.
+
+Do not create:
+
+voice unlock pricing
+voice paywall
+voice subscription tier
+
+Synthetic Voice / authorized Recorded Voice belong to the Relationship Experience.
+
+Personalized human-recorded services may become paid products later, but they are OUT OF SCOPE for this slice.
+
+==================================================
+11. GIFT / TIP v0.1
+==================================================
+
+Add a lightweight Gift interaction for SUBSCRIBED users.
+
+Do not make it look like a casino/token economy.
+
+Use Creator-personalized gift metaphors.
+
+Prototype examples:
+
+☕ Coffee
+🍺 Beer
+🍸 Cocktail
+💐 Flowers
+
+Show actual monetary value clearly.
+
+Example:
+
+☕ Coffee · $5
+🍺 Beer · $8
+🍸 Cocktail · $12
+💐 Flowers · $20
+
+This is MOCK transaction behavior only.
+
+Gift principle:
+
+A gift is monetary expression/support.
+
+It does NOT:
+- guarantee Human Appearance
+- guarantee a Creator reply
+- increase affection
+- change relationship truth
+- automatically increase intimacy
+
+Record mock Gift events separately from Relationship sentiment.
+
+==================================================
+12. CREATOR DASHBOARD — COMMERCIAL VIEW
+==================================================
+
+Extend the DEV / prototype Creator Dashboard only as needed to expose commercial information.
+
+Creator should privately be able to see:
+
+- active subscribers
+- subscription status
+- Gifts / Tips
+- total mock spend
+- relationship tenure
+- Top Tippers / Top Supporters
+
+Support simple time concepts if practical:
+
+This month
+All time
+
+Subscriber-facing UI must NOT show a public Top Tipper leaderboard in v0.1.
+
+Frozen principle:
+
+Commercial Value ≠ Relationship Depth.
+
+A subscriber spending more money must NOT automatically cause the Relationship Brain to infer:
+- stronger affection
+- love
+- attraction
+- exclusivity
+- relationship advancement
+
+Creator may use commercial information to decide where their own human attention is valuable.
+
+That remains a HUMAN Creator decision.
+
+==================================================
+13. FREE vs SUBSCRIBED
+==================================================
+
+Core principle:
+
+FREE SELLS CHEMISTRY.
+SUBSCRIPTION SELLS CONTINUITY + PRIVATE ACCESS.
+
+Free users should still be able to experience:
+- Creator profile
+- public media
+- conversation chemistry
+- limited/current-session context
+- some normal relationship interaction
+
+Do NOT implement an ugly:
+
+“You have 10 messages left”
+
+counter unless technically unavoidable.
+
+Do NOT abruptly hard-stop a good conversation purely because an arbitrary message count was reached.
+
+Persistent cross-session Relationship benefits belong to subscribed state.
+
+Do not make the Twin deliberately stupid for free users.
+
+==================================================
+14. CONVERSION ENTRY POINTS
+==================================================
+
+Architect the prototype around three eventual conversion paths:
+
+A. VISUAL DESIRE
+Creator Profile
+→ blurred subscriber media
+→ Creator Treat
+→ Relationship Subscription
+
+B. RELATIONSHIP DESIRE
+Conversation chemistry
+→ continuity becomes valuable
+→ Relationship Subscription
+
+C. RETURN / PRESENCE DESIRE
+Something worth remembering / returning to
+→ Relationship continuity
+→ Relationship Subscription
+
+For this implementation, fully implement A.
+
+For B and C:
+only provide clean extension points if needed.
+Do NOT modify frozen Conversation / Presence behavior just to force monetization into it.
+
+==================================================
+15. CONTENT PERMISSION MODEL
+==================================================
+
+Keep the prototype compatible with the broader intended content model:
+
+PUBLIC
+SUBSCRIBER
+APP_ELIGIBLE
+SPECIFIC_RELATIONSHIP
+HUMAN_ONLY
+
+Do not perform a broad schema migration unless absolutely necessary.
+
+Prefer isolated fixture/domain representation appropriate to the current prototype.
+
+==================================================
+16. JUME DAY / AFTER DARK ARCHITECTURAL NOTE
+==================================================
+
+Future brand architecture:
+
+☀️ JUME = main relationship experience
+
+🌙 JUME After Dark = future Web-only eligible 18+ relationship layer
+
+Same:
+- Creator
+- identity
+- relationship
+- memory
+
+Different:
+- surface
+- content permissions
+- eligibility
+- monetization permissions
+
+IMPORTANT FOR THIS PHASE:
+
+DO NOT build After Dark.
+
+DO NOT add explicit content.
+
+DO NOT add an iOS-facing moon badge advertising adult Web services.
+
+DO NOT add adult links.
+
+Only avoid architectural choices that would make a future Web surface impossible.
+
+Web must not be assumed to equal adult content.
+The normal JUME relationship experience should also be capable of existing on Web.
+
+==================================================
+17. RELATIONSHIP TRUTH
+==================================================
+
+This rule is non-negotiable:
+
+Money may purchase:
+- access
+- Creator content
+- Creator work
+- scarce human services later
+- recognition/support status
+
+Money may NOT purchase:
+- love
+- affection
+- attraction
+- exclusivity
+- “missing you”
+- Creator intent
+- fabricated relationship truth
+
+Do not connect mock spend directly to sentiment authority.
+
+==================================================
+18. DO NOT BUILD YET
+==================================================
+
+Out of scope:
+
+- real Stripe billing
+- Apple IAP
+- Google Play billing
+- After Dark
+- explicit sexual content
+- age verification
+- KYC
+- real payouts
+- public Top Tipper rankings
+- King / Queen ranking mechanics
+- personalized paid photos/videos
+- private live video
+- real financial accounting
+- recommendation algorithms
+- production analytics
+- major database migration
+
+==================================================
+19. IMPLEMENTATION STRATEGY
+==================================================
+
+Build the smallest coherent vertical slice.
+
+Prefer:
+- existing architecture
+- existing design system
+- isolated dev fixtures
+- reversible prototype state
+- minimal domain additions
+
+Do not:
+- rewrite frozen systems
+- reset beta-b
+- mutate production data
+- introduce unnecessary infrastructure
+- refactor unrelated files
+
+If Mia does not currently exist as a suitable fixture, create an isolated Relationship Economy demo fixture rather than modifying accepted beta-b data.
+
+Provide a clear route for manual review.
+
+Suggested route if appropriate:
+
+/creator/mia
+
+or a clearly named dev/demo equivalent.
+
+Use judgment to fit existing routing conventions.
+
+==================================================
+20. MANUAL REVIEW MUST BE POSSIBLE
+==================================================
+
+I need to be able to test this from an iPad without CLI.
+
+The manual flow should be:
+
+1. Open Mia Creator Profile
+2. See Hero + Talk to me
+3. See public media
+4. See blurred subscriber media
+5. Tap blurred media
+6. See Creator Treat subscription sheet
+7. See $14.99/month and renewal disclosure
+8. Activate MOCK subscription
+9. See media unlock
+10. See profile become Relationship Home
+11. Send a MOCK Gift
+12. Open Creator Dashboard
+13. See subscriber commercial information
+14. See Gift / spend reflected
+15. See Top Supporter information privately
+16. Confirm no public subscriber ranking exists
+
+Provide obvious dev-only controls to:
+- reset mock relationship economy state
+- switch free/subscribed state if useful
+
+Do not require terminal interaction for review.
+
+==================================================
+21. TESTING
+==================================================
+
+Add focused tests for new Relationship Economy behavior.
+
+At minimum verify:
+
+- free users see blurred subscriber media
+- subscribed users see eligible subscriber media
+- blurred media click opens relationship subscription conversion
+- mock subscription changes relationship state
+- pricing disclosure remains visible before mock purchase
+- Gift event does not mutate relationship sentiment
+- Creator commercial view can see mock spend
+- subscriber cannot see other subscribers' ranking
+- frozen relationship behavior remains intact
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+22. REPORT BACK
+==================================================
+
+When complete, report:
+
+1. What was implemented
+2. Manual review route
+3. Exact manual review steps
+4. Files changed
+5. Tests added
+6. Final test count
+7. TypeScript result
+8. Build result
+9. git diff --check result
+10. Confirmation that:
+   - no real payment was added
+   - no After Dark functionality was added
+   - no explicit content was added
+   - no production data changed
+   - beta-b was not changed
+   - Relationship Presence v0.2 remains frozen
+   - other frozen surfaces were not behaviorally changed
+
+Do NOT mark Relationship Economy v0.1 frozen yet.
+
+End with exactly:
+
+READY_FOR_RELATIONSHIP_ECONOMY_V0_1_MANUAL_REVIEW

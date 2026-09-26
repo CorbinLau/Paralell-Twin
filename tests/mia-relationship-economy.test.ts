@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  createEmptyMiaDemoState,
+  getMiaCommercialSummary,
+  getMiaMediaVisibility,
+  MIA_MONTHLY_PRICE_CENTS,
+  MIA_PUBLIC_MEDIA,
+  MIA_SUBSCRIBER_MEDIA,
+  parseMiaDemoState,
+  recordMiaMockGift,
+  startMiaMockSubscription,
+} from "../lib/miaRelationshipEconomy";
+
+test("free and subscribed mock relationships control media visibility without database state", () => {
+  const free = createEmptyMiaDemoState();
+  assert.equal(getMiaMediaVisibility(MIA_PUBLIC_MEDIA[0], free.subscribed), "VISIBLE");
+  assert.equal(getMiaMediaVisibility(MIA_SUBSCRIBER_MEDIA[0], free.subscribed), "BLURRED");
+
+  const subscribed = startMiaMockSubscription(free, "2026-09-26T10:00:00.000Z");
+  assert.equal(getMiaMediaVisibility(MIA_SUBSCRIBER_MEDIA[0], subscribed.subscribed), "VISIBLE");
+  assert.equal(subscribed.subscribedAt, "2026-09-26T10:00:00.000Z");
+  assert.deepEqual(subscribed.gifts, []);
+});
+
+test("mock subscription changes relationship state without creating a charge", () => {
+  const next = startMiaMockSubscription(createEmptyMiaDemoState(), "2026-09-26T10:00:00.000Z");
+  assert.equal(next.subscribed, true);
+  assert.equal(next.gifts.length, 0);
+  assert.equal("charges" in next, false);
+  assert.equal("paymentIntent" in next, false);
+  assert.equal(MIA_MONTHLY_PRICE_CENTS, 1499);
+});
+
+test("mock Gifts are separate local events and do not mutate subscription or sentiment", () => {
+  const subscribed = startMiaMockSubscription(createEmptyMiaDemoState(), "2026-09-26T10:00:00.000Z");
+  const gift = recordMiaMockGift(subscribed, "coffee", "2026-09-26T10:30:00.000Z", "gift-1");
+  assert.equal(gift.gifts.length, 1);
+  assert.equal(gift.gifts[0].amountCents, 500);
+  assert.equal(gift.subscribed, true);
+  assert.equal(gift.subscribedAt, subscribed.subscribedAt);
+  assert.equal("sentiment" in gift, false);
+  assert.equal("relationshipDepth" in gift, false);
+  assert.throws(() => recordMiaMockGift(createEmptyMiaDemoState(), "coffee", "2026-09-26T10:30:00.000Z", "gift-2"));
+});
+
+test("Creator commercial totals filter mock Gifts by period and disclose no billing", () => {
+  let state = startMiaMockSubscription(createEmptyMiaDemoState(), "2026-08-10T10:00:00.000Z");
+  state = recordMiaMockGift(state, "coffee", "2026-09-03T10:00:00.000Z", "gift-september");
+  state = recordMiaMockGift(state, "flowers", "2026-08-30T10:00:00.000Z", "gift-august");
+
+  const month = getMiaCommercialSummary(state, "month", new Date("2026-09-26T12:00:00.000Z"));
+  assert.equal(month.activeSubscribers, 1);
+  assert.equal(month.giftCount, 1);
+  assert.equal(month.giftTotalCents, 500);
+  assert.equal(month.totalMockSpendCents, 1999);
+  assert.match(month.billingNotice, /No payment, renewal, or payout/);
+
+  const all = getMiaCommercialSummary(state, "all", new Date("2026-09-26T12:00:00.000Z"));
+  assert.equal(all.giftCount, 2);
+  assert.equal(all.giftTotalCents, 2500);
+  assert.equal(all.totalMockSpendCents, 3999);
+  assert.equal(parseMiaDemoState(all), null);
+});
