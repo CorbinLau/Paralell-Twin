@@ -1,0 +1,131 @@
+Authorized: make a narrow Relationship Memory v0.2 extractor correction before continuing the manual lifecycle UI.
+
+The reported mismatch is a genuine v0.2 behavioral gap, not a reason to weaken the manual scenario.
+
+The natural Subscriber message:
+
+“job interview Friday 😭”
+
+should be recognized as an explicit future-event disclosure capable of creating an Open Loop.
+
+Do NOT change the scenario wording merely to fit the current extractor.
+
+==================================================
+SCOPE OF THE FIX
+==================================================
+
+Extend the existing conservative Open Loop extractor to support a narrow class of:
+
+FRAGMENT-STYLE EXPLICIT FUTURE EVENTS
+
+Examples of intended positive behavior:
+
+“job interview Friday 😭”
+“interview Friday”
+“interview tomorrow 😭”
+“presentation Monday”
+“presentation tomorrow”
+“dentist tomorrow 😩”
+
+These are common conversational fragments where the Subscriber explicitly states:
+
+EVENT + FUTURE TIME
+
+even though they omit constructions such as:
+
+“I have...”
+“I’ve got...”
+“I’m going to...”
+
+Do not implement general semantic inference.
+
+Do not add an LLM extractor.
+
+Do not hard-code only the exact string
+“job interview Friday 😭”.
+
+Extend the existing deterministic/pattern-based logic conservatively.
+
+==================================================
+REQUIREMENTS
+==================================================
+
+For:
+
+“job interview Friday 😭”
+
+the resulting Open Loop should preserve:
+
+- relationship scope
+- source message identity
+- safe contextual summary
+- due timing
+- proactive eligibility
+- stable opportunity identity
+
+A suitable safe summary is conceptually:
+
+“Subscriber has a job interview Friday.”
+
+Use the project's existing summary conventions.
+
+The new opportunity must remain independent from a previously resolved Presentation Open Loop.
+
+==================================================
+NEGATIVE / CONSERVATIVE CASES
+==================================================
+
+Do not turn every mention of an event into an Open Loop.
+
+Add negative coverage for cases where there is no clear future personal event, for example:
+
+“interviews are stressful”
+“I hate presentations”
+“Friday 😭”
+“my friend has an interview Friday”
+
+These should not become the Subscriber’s future Open Loop merely because keywords are present.
+
+Preserve existing authority, privacy, provenance, relationship isolation, and proactive-safety rules.
+
+==================================================
+REGRESSION
+==================================================
+
+Add focused tests for the fragment-style future-event behavior.
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+If these pass, continue the previously authorized task:
+
+RELATIONSHIP PRESENCE v0.2 MANUAL LIFECYCLE REVIEW UI
+
+including the original Scenario 3 message exactly:
+
+“job interview Friday 😭”
+
+Do not modify beta-b.
+Do not modify production data.
+Do not publish.
+Do not refactor unrelated code.
+
+If another genuine backend/domain discrepancy is discovered while building the lifecycle runner, stop and report it rather than masking it in the UI.
+
+In the final report, explicitly separate:
+
+A. Domain correction:
+fragment-style explicit future-event extraction
+
+B. Manual lifecycle review UI:
+the previously requested Relationship Presence v0.2 review surface
+
+Do NOT claim Relationship Presence v0.2 is accepted or frozen.
+
+End with:
+
+READY_FOR_RELATIONSHIP_PRESENCE_V0_2_MANUAL_LIFECYCLE_REVIEW

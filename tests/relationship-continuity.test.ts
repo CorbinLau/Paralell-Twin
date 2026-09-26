@@ -24,6 +24,49 @@ test("does not invent a due time for ambiguous future wording", () => {
   assert.equal(signal.dueAt, undefined);
 });
 
+test("recognizes narrow event-plus-date fragments as independent proactive Open Loops", () => {
+  const cases = [
+    ["job interview Friday 😭", "open-loop:interview-result:message-a", "Subscriber has a job interview Friday.", "2025-01-10T09:00:00.000Z"],
+    ["interview tomorrow 😭", "open-loop:interview-result:message-a", "Subscriber has an interview tomorrow.", "2025-01-07T09:00:00.000Z"],
+    ["presentation Monday", "open-loop:presentation-result:message-a", "Subscriber has a presentation Monday.", "2025-01-13T09:00:00.000Z"],
+    ["presentation tomorrow", "open-loop:presentation-result:message-a", "Subscriber has a presentation tomorrow.", "2025-01-07T09:00:00.000Z"],
+    ["dentist tomorrow 😩", "open-loop:dentist-appointment:message-a", "Subscriber has a dentist appointment tomorrow.", "2025-01-07T09:00:00.000Z"],
+  ] as const;
+
+  for (const [message, key, summary, dueAt] of cases) {
+    const [signal] = extract(message);
+    assert.equal(signal.type, "OPEN_LOOP", message);
+    assert.equal(signal.normalizedKey, key, message);
+    assert.equal(signal.safeSummary, summary, message);
+    assert.equal(signal.dueAt, dueAt, message);
+    assert.equal(signal.safeForProactive, true, message);
+    assert.equal(signal.sourceType, "SUBSCRIBER_MESSAGE", message);
+    assert.equal(signal.shareClass, "RELATIONSHIP_PRIVATE", message);
+  }
+
+  const presentation = extractRelationshipContinuitySignals("presentation tomorrow", {
+    occurrenceAt: at,
+    sourceMessageId: "presentation-message",
+  })[0];
+  const interview = extractRelationshipContinuitySignals("job interview Friday 😭", {
+    occurrenceAt: at,
+    sourceMessageId: "interview-message",
+  })[0];
+  assert.ok(presentation && interview);
+  assert.notEqual(interview.normalizedKey, presentation.normalizedKey);
+});
+
+test("does not infer fragment-style Open Loops from topics or third-party plans", () => {
+  for (const message of [
+    "interviews are stressful",
+    "I hate presentations",
+    "Friday 😭",
+    "my friend has an interview Friday",
+  ]) {
+    assert.deepEqual(extract(message), [], message);
+  }
+});
+
 test("recognizes recurring contexts without broad-interest extraction", () => {
   const signals = extract("I'm on the train to work during my lunch break");
   assert.deepEqual(signals.map((item) => item.recurrenceKey), ["COMMUTE", "LUNCH_BREAK"]);
