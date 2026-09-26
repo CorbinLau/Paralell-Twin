@@ -1,0 +1,74 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
+import styles from "./platform.module.css";
+
+type Profile = {
+  creatorId: string; displayName: string; slug: string; bio: string; shortLine: string;
+  presenceLine: string; heroMediaReference: string | null; publicationStatus: "DRAFT" | "PUBLISHED";
+};
+
+const emptyProfile: Profile = {
+  creatorId: "", displayName: "", slug: "", bio: "", shortLine: "",
+  presenceLine: "Here, when I can be.", heroMediaReference: null, publicationStatus: "DRAFT",
+};
+
+export default function CreatorProfileEditor() {
+  const [profile, setProfile] = useState<Profile>(emptyProfile);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    void fetch("/api/creator-platform/profile", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Creator access is not linked to this account.");
+        setProfile({ ...emptyProfile, ...data.profile });
+      })
+      .catch((reason) => setError(reason instanceof Error ? reason.message : "Profile unavailable."))
+      .finally(() => setLoading(false));
+  }, []);
+  function update<K extends keyof Profile>(key: K, value: Profile[K]) {
+    setProfile((current) => ({ ...current, [key]: value }));
+  }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSaving(true); setError(""); setNotice("");
+    try {
+      const response = await fetch("/api/creator-platform/profile", {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profile),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Profile could not be saved.");
+      setNotice(profile.publicationStatus === "PUBLISHED" ? "Your profile is published." : "Your draft is saved.");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Profile could not be saved."); }
+    finally { setSaving(false); }
+  }
+  if (loading) return <div className={styles.panel}>Loading your profile…</div>;
+  if (error && !profile.creatorId) return <div className={styles.panel}><p className={styles.error}>{error}</p><p className={styles.muted}>Creator access is enabled after an operator verifies and links your account.</p><Link className="button secondary" href="/creator/apply">Apply to become a Creator</Link></div>;
+  return <section className={styles.panel}>
+    <form className={styles.form} onSubmit={save}>
+      <div className={styles.twoCol}>
+        <label>Display name<input required maxLength={120} value={profile.displayName} onChange={(e) => update("displayName", e.target.value)} /></label>
+        <label>Profile address<input required maxLength={80} value={profile.slug} onChange={(e) => update("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} /><span className={styles.muted}>jume.example/c/{profile.slug || "your-name"}</span></label>
+      </div>
+      <label>Photo or hero image reference<input maxLength={500} value={profile.heroMediaReference ?? ""} onChange={(e) => update("heroMediaReference", e.target.value || null)} placeholder="https://… or /demo-media/…" /></label>
+      <p className={styles.muted}>This prototype stores a reference only; it does not upload or protect image files.</p>
+      <label>A little about you<textarea maxLength={3000} value={profile.bio} onChange={(e) => update("bio", e.target.value)} placeholder="What would you like someone to know about you?" /></label>
+      <label>Your personality in a line<input maxLength={180} value={profile.shortLine} onChange={(e) => update("shortLine", e.target.value)} placeholder="A warm, curious line that sounds like you" /></label>
+      <label>Your presence line<input maxLength={180} value={profile.presenceLine} onChange={(e) => update("presenceLine", e.target.value)} /></label>
+      <label>Profile status<select value={profile.publicationStatus} onChange={(e) => update("publicationStatus", e.target.value as Profile["publicationStatus"])}>
+        <option value="DRAFT">Draft — only I can preview it</option>
+        <option value="PUBLISHED">Published — visible in Discover</option>
+      </select></label>
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      <p className={styles.notice} role="status">{notice}</p>
+      <div className={styles.actions}>
+        <button className="button primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save profile"}</button>
+        <Link className="button secondary" href="/creator/preview">Preview profile</Link>
+      </div>
+    </form>
+  </section>;
+}
