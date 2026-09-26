@@ -1,0 +1,112 @@
+Proceed with the smallest evidence-backed fix for the Mira conversation-load issue.
+
+The diagnosis is accepted:
+
+- Authorization is correct.
+- Subscriber B owns the Mira relationship.
+- /api/chat/messages returns successfully.
+- The failure occurs because sample-mira has zero active Personas.
+- The frozen Conversation Surface requires at least one active Persona.
+
+DO NOT modify:
+- Conversation Surface behavior
+- chat authorization
+- actor/cookie logic
+- beta-b
+- existing relationship ownership
+- frozen Presence / Relationship systems
+
+TASK 1 — FIX MIRA USING THE EXISTING PERSONA MODEL
+
+Create/activate one valid Persona for:
+
+Creator:
+platform-review-creator-a
+slug:
+sample-mira
+
+Use the existing Creator Persona configuration/data model.
+
+Do not invent a special-case fallback inside /chat/[slug].
+Do not clone beta-b identity data blindly.
+Use a minimal valid Mira-specific Persona suitable for the existing runtime.
+
+The Persona should represent Mira's normal/default self and be active.
+
+If the existing model has a conventional/default persona key such as real_me and that is semantically correct for ordinary Creator identity, use the existing convention rather than creating a new ontology.
+
+TASK 2 — CLOSE THE CREATOR PLATFORM READINESS GAP
+
+Without changing frozen Conversation Surface behavior, add the smallest Creator Platform-side readiness protection so a Creator cannot be treated as conversation-ready while having zero active Personas.
+
+The invariant should be:
+
+Conversation-ready Creator
+=> at least one active Persona
+
+Prefer enforcing/exposing this in Creator Platform onboarding/configuration/readiness logic rather than weakening the chat page requirement.
+
+Do not require a large onboarding redesign.
+
+If the current Creator Platform has a publish/readiness validation mechanism, extend that mechanism.
+
+If not, add the smallest isolated readiness check and make the Creator-side UI clearly indicate that Persona setup is required before conversation availability.
+
+Do not silently manufacture relationship truth or Creator sentiment.
+
+TASK 3 — VERIFY MIRA
+
+After the Persona exists, verify:
+
+1. Existing Mira relationship remains:
+   df5e29ee-98df-4e2d-82a0-f3c2da400e73
+
+2. Subscriber remains:
+   beta-fixture-subscriber-b
+
+3. Creator remains:
+   platform-review-creator-a / sample-mira
+
+4. Existing relationship ownership is unchanged.
+
+5. /chat/sample-mira loads successfully for the existing Subscriber review session.
+
+6. Empty message history is accepted.
+
+7. Composer is enabled.
+
+8. No beta-b data changed.
+
+9. No frozen Conversation Surface implementation was modified.
+
+10. No authorization behavior was changed.
+
+TASK 4 — REGRESSION
+
+Add only focused tests necessary for:
+- conversation-ready Creator requires >=1 active Persona
+- Mira has a valid active Persona / readiness succeeds
+- zero-active-Persona Creator is not incorrectly marked conversation-ready
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Do not continue into any unrelated feature work.
+
+Do not freeze Creator Platform Foundation yet.
+
+Report:
+- exact Persona created/activated for Mira
+- where the readiness invariant now lives
+- files changed
+- test results
+- confirmation frozen systems were untouched
+- exact route for us to resume manual review
+
+End exactly with:
+
+READY_FOR_MIRA_CONVERSATION_RETEST
