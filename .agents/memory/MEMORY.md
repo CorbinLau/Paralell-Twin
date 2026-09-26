@@ -3,3 +3,4 @@
 - [Next build/dev cache collision](next-build-dev-cache.md) — a production build can invalidate live Next.js dev chunks; restart and smoke-test afterward.
 - [Managed Clerk in Next.js](managed-clerk-next.md) — Replit-provisioned key names differ from Next defaults; avoid dynamic secret-key middleware options and old Clerk UI components.
 - [Creator sentiment provenance](creator-sentiment-provenance.md) — require human Creator evidence and distinguish real offline commitments from hypothetical travel talk.
+- [Presence lifecycle review boundary](presence-lifecycle-review.md) — keep manual v0.2 review separate from accepted Presence behavior; stop when a scenario exposes a domain mismatch.

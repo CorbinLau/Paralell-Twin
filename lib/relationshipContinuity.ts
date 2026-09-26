@@ -248,6 +248,10 @@ export function extractRelationshipContinuitySignals(
     }
   }
 
+  const futureEventFragment = text.match(
+    /^(?:(?:my|the)\s+)?(?:(job)\s+)?(interview|presentation|dentist(?:\s+appointment)?)\s+(tomorrow|today|tonight|next\s+week|next\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:on\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))[^\p{L}\p{N}]*$/iu,
+  );
+
   const openLoop = firstMatch(text, [
     /\b(?:i['’]?ve|i\s+have)\s+got\s+(?:(?:a|an)\s+)?(?:job\s+)?interview\b/i,
     /\b(?:i['’]?ve|i\s+have)\s+got\s+(?:a\s+)?(?:huge\s+)?presentation\b/i,
@@ -258,25 +262,40 @@ export function extractRelationshipContinuitySignals(
     /\bi['’]?m\s+flying\s+to\b/i,
     /\bi['’]?ll\s+tell\s+you\s+later\b/i,
   ]);
-  if (openLoop) {
-    if (/presentation/i.test(openLoop.source) &&
+  if (openLoop || futureEventFragment) {
+    if (openLoop && /presentation/i.test(openLoop.source) &&
       !/\b(?:tomorrow|today|tonight|next\s+week|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(text)) {
       return signals;
     }
-    let key = /dog\s+is/i.test(openLoop.source) ? "dog-health-follow-up" : "follow-up";
-    if (/interview/i.test(openLoop.source)) key = "interview-result";
-    else if (/presentation/i.test(openLoop.source)) key = "presentation-result";
-    else if (/first\s+day|new\s+job/i.test(openLoop.source)) key = "new-job-first-day";
-    else if (/flying/i.test(openLoop.source)) key = "trip";
-    else if (/tell/i.test(openLoop.source)) key = "ask-later";
+    const openLoopSource = openLoop?.source ?? futureEventFragment?.[0] ?? "";
+    let key = /dog\s+is/i.test(openLoopSource) ? "dog-health-follow-up" : "follow-up";
+    if (/interview/i.test(openLoopSource)) key = "interview-result";
+    else if (/presentation/i.test(openLoopSource)) key = "presentation-result";
+    else if (/dentist/i.test(openLoopSource)) key = "dentist-appointment";
+    else if (/first\s+day|new\s+job/i.test(openLoopSource)) key = "new-job-first-day";
+    else if (/flying/i.test(openLoopSource)) key = "trip";
+    else if (/tell/i.test(openLoopSource)) key = "ask-later";
     const dueAt = dueDate(text, occurrence);
-    const summary = key === "interview-result" ? "Subscriber has an interview to follow up on."
+    const fragmentWhen = futureEventFragment?.[3]
+      ?.toLowerCase()
+      .replace(/^on\s+/, "")
+      .replace(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/g, (day) =>
+        day[0].toUpperCase() + day.slice(1));
+    const fragmentSummary = futureEventFragment && fragmentWhen
+      ? key === "interview-result"
+        ? `Subscriber has ${futureEventFragment[1] ? "a job interview" : "an interview"} ${fragmentWhen}.`
+        : key === "presentation-result"
+          ? `Subscriber has a presentation ${fragmentWhen}.`
+          : `Subscriber has a dentist appointment ${fragmentWhen}.`
+      : undefined;
+    const summary = fragmentSummary ?? (key === "interview-result" ? "Subscriber has an interview to follow up on."
       : key === "presentation-result" ? "Subscriber has a presentation to follow up on."
+        : key === "dentist-appointment" ? "Subscriber has a dentist appointment to follow up on."
         : key === "dog-health-follow-up" ? "Subscriber mentioned their dog is unwell."
           : key === "trip" ? "Subscriber has upcoming travel."
             : key === "new-job-first-day" ? "Subscriber has a first day at a new job to follow up on."
               : key === "ask-later" ? "Subscriber said they will share more later."
-                : "Subscriber mentioned something to follow up on.";
+                : "Subscriber mentioned something to follow up on.");
     signals.push(signal("OPEN_LOOP", text, observedAt, `open-loop:${key}:${sourceSuffix}`, summary, 0.88, {
       dueAt,
       safeForProactive: Boolean(dueAt),
