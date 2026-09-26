@@ -1,0 +1,97 @@
+Subscriber Experience v0.1 manual review has reached the Creator-return stage.
+
+Do NOT redesign the dashboard and do NOT expand scope.
+
+We have manually verified the relationship flow for Creator B / Subscriber B:
+
+Subscriber event
+→ Open Loop captured
+→ Creator away
+→ time advanced
+→ Presence SEND
+→ relationship-specific follow-up
+→ Subscriber supplied the outcome
+→ Open Loop RESOLVED
+→ Twin replied naturally
+→ repeated Presence evaluation correctly returned NO_SEND
+→ Creator returned.
+
+The Creator B dashboard now shows Recent relationship activity = 3, but it still has:
+- “Conversations continued — Unavailable”
+- unconditional copy saying “Sign in with a linked Creator account to manage subscriber details.”
+- no clear relationship-level summary/entry showing what actually happened while the Creator was away.
+
+Make only a small Creator Dashboard continuity patch.
+
+1. REMOVE MISLEADING AUTH COPY
+The “Sign in with a linked Creator account…” copy must not render when the current request has already resolved an authenticated linked Creator.
+Do not weaken auth.
+This is display logic only.
+
+2. CONVERSATIONS CONTINUED
+Replace the hard-coded “Unavailable” state with existing relationship activity data where available.
+
+Do not invent a new metric system.
+
+For the current Creator, derive a simple count from existing persisted relationship/Presence/message data representing relationships where Twin activity continued while the Creator was away.
+
+If the existing data cannot support this honestly, show a truthful neutral state rather than “Unavailable”.
+
+3. WHILE YOU WERE AWAY — RELATIONSHIP SUMMARY
+Using existing persisted data only, surface a compact relationship-level item for Creator B / Subscriber B.
+
+It should let the Creator understand, without reading the entire transcript, approximately:
+
+Subscriber B
+Twin followed up about the presentation.
+Subscriber shared that it went well.
+The follow-up is resolved.
+
+Use actual stored data and existing safe summaries.
+Do not hard-code the presentation text specifically for beta-b.
+
+The item should provide an existing route/link into the Creator-owned relationship view:
+  /creator/relationships/[relationshipId]
+
+Do not create a new relationship page if that route already exists.
+
+4. HUMAN TAKEOVER PREPARATION
+The purpose of this patch is only to make the Creator informed before entering the existing relationship view.
+
+Do NOT automatically send a Creator message.
+Do NOT change Twin behavior.
+Do NOT change Presence.
+Do NOT change Relationship Brain.
+Do NOT change Conversation Surface v0.3.1.
+Do NOT change Sentiment Authority.
+Do NOT change Creator Linguistic Fingerprint.
+
+5. PRESERVE AUTH / TENANT ISOLATION
+Creator A must never see Creator B relationship summaries or activity.
+Subscriber data must remain relationship-scoped.
+Add regression coverage for Creator isolation.
+
+6. VERIFICATION
+Run:
+- npm test
+- npx tsc --noEmit
+- npm run build
+- git diff --check
+
+Do not publish.
+Do not modify production data.
+Do not reset or alter the current beta-b manual-review relationship state.
+
+Return:
+- exact files changed
+- how “Conversations continued” is now derived
+- how the While You Were Away relationship summary is derived
+- auth/isolation behavior
+- tests added/updated
+- final test count
+- tsc/build result
+- any unresolved issue
+
+If all automated checks pass, state:
+
+READY_FOR_CREATOR_RETURN_DASHBOARD_MANUAL_REVIEW
