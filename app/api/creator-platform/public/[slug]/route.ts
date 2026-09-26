@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { subscriberForUser } from "@/lib/actor";
 import { canViewCreatorMediaReference, hasActiveEntitlementFor } from "@/lib/creatorPlatform";
+import { CREATOR_GIFT_OPTIONS } from "@/lib/creatorGifts";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +27,13 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
     const subscriber = userId ? await subscriberForUser(userId) : null;
     let entitled = false;
     let relationshipId: string | null = null;
+    let subscribedAt: string | null = null;
+    let entitlementStatus: "ACTIVE" | "ENDED" | "NONE" = "NONE";
     if (subscriber) {
-      const [entitlementResult, relationshipResult] = await Promise.all([
+      const [subscriptionResult, relationshipResult] = await Promise.all([
         getDb().query(
-          `SELECT creator_id, subscriber_id, status FROM relationship_subscriptions
-           WHERE creator_id = $1 AND subscriber_id = $2 AND status = 'ACTIVE'`,
+          `SELECT creator_id, subscriber_id, status, started_at FROM relationship_subscriptions
+           WHERE creator_id = $1 AND subscriber_id = $2`,
           [profile.id, subscriber.subscriberId],
         ),
         getDb().query(
@@ -38,14 +41,25 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
           [profile.id, subscriber.subscriberId],
         ),
       ]);
+      const subscription = subscriptionResult.rows[0] as
+        | { creator_id: string; subscriber_id: string; status: string; started_at: Date | string }
+        | undefined;
       entitled = hasActiveEntitlementFor(
-        entitlementResult.rows.map((row) => {
+        subscriptionResult.rows.map((row) => {
           const item = row as { creator_id: string; subscriber_id: string; status: string };
           return { creatorId: item.creator_id, subscriberId: item.subscriber_id, status: item.status };
         }),
         subscriber.subscriberId,
         String(profile.id),
       );
+      if (entitled) entitlementStatus = "ACTIVE";
+      else if (subscription?.status === "ENDED") entitlementStatus = "ENDED";
+      if (subscription?.started_at) {
+        const startedAt = subscription.started_at instanceof Date
+          ? subscription.started_at
+          : new Date(subscription.started_at);
+        if (Number.isFinite(startedAt.getTime())) subscribedAt = startedAt.toISOString();
+      }
       relationshipId = (relationshipResult.rows[0] as { id: string } | undefined)?.id ?? null;
     }
     const contentResult = await getDb().query(
@@ -90,7 +104,11 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
         invitationCopy: profile.invitation_copy, ctaCopy: profile.cta_copy,
       } : null,
       content, entitled,
+      relationshipStarted: relationshipId !== null,
+      entitlementStatus,
+      subscribedAt,
       developmentPreview: subscriber?.developmentPreview ?? false,
+      gifts: CREATOR_GIFT_OPTIONS,
       storageConnected: false,
     }, { headers: { "Cache-Control": "no-store", "Vary": "Cookie" } });
   } catch {

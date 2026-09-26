@@ -14,12 +14,29 @@ const emptyProfile: Profile = {
   presenceLine: "Here, when I can be.", heroMediaReference: null, publicationStatus: "DRAFT",
 };
 
+const sampleArtwork = [
+  { label: "Warm sample artwork", reference: "/demo-media/review-public-sample.svg" },
+  { label: "Lavender sample artwork", reference: "/demo-media/review-subscriber-sample.svg" },
+];
+const personalityIdeas = [
+  "A little curious, usually looking for a small adventure.",
+  "Good stories, slow mornings, and a coffee that’s gone cold.",
+  "Here for the tiny details and the people who remember them.",
+];
+const presenceIdeas = [
+  "Here, when I can be.",
+  "Usually around when the day slows down.",
+  "A little time for a good conversation.",
+];
+
 export default function CreatorProfileEditor() {
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [personalityIdeaIndex, setPersonalityIdeaIndex] = useState(0);
+  const [presenceIdeaIndex, setPresenceIdeaIndex] = useState(0);
   useEffect(() => {
     void fetch("/api/creator-platform/profile", { cache: "no-store" })
       .then(async (response) => {
@@ -54,14 +71,66 @@ export default function CreatorProfileEditor() {
         <label>Display name<input required maxLength={120} value={profile.displayName} onChange={(e) => update("displayName", e.target.value)} /></label>
         <label>Profile address<input required maxLength={80} value={profile.slug} onChange={(e) => update("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} /><span className={styles.muted}>jume.example/c/{profile.slug || "your-name"}</span></label>
       </div>
-      <label>Photo or hero image reference<input maxLength={500} value={profile.heroMediaReference ?? ""} onChange={(e) => update("heroMediaReference", e.target.value || null)} placeholder="https://… or /demo-media/…" /></label>
-      <p className={styles.muted}>This prototype stores a reference only; it does not upload or protect image files.</p>
+        <fieldset className={styles.photoPicker}>
+          <legend>Choose a profile image</legend>
+          <p className={styles.muted}>These are sample artworks, not photographs. Secure photo upload is not available in this prototype.</p>
+          <div className={styles.mediaChoiceGrid}>
+            {profile.heroMediaReference && !sampleArtwork.some((sample) => sample.reference === profile.heroMediaReference) && (
+              <button
+                type="button"
+                className={`${styles.mediaChoice} ${styles.selectedChoice}`}
+                aria-pressed="true"
+                onClick={() => update("heroMediaReference", profile.heroMediaReference)}
+              >
+                <img src={profile.heroMediaReference} alt="" />
+                <span>Keep current image</span>
+              </button>
+            )}
+            {sampleArtwork.map((sample) => (
+              <button
+                type="button"
+                className={`${styles.mediaChoice} ${profile.heroMediaReference === sample.reference ? styles.selectedChoice : ""}`}
+                aria-pressed={profile.heroMediaReference === sample.reference}
+                key={sample.reference}
+                onClick={() => update("heroMediaReference", sample.reference)}
+              >
+                <img src={sample.reference} alt="" />
+                <span>{sample.label}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`${styles.mediaChoice} ${profile.heroMediaReference === null ? styles.selectedChoice : ""}`}
+              aria-pressed={profile.heroMediaReference === null}
+              onClick={() => update("heroMediaReference", null)}
+            >
+              <span className={styles.noPhoto}>No image</span>
+              <span>Remove image</span>
+            </button>
+          </div>
+        </fieldset>
       <label>A little about you<textarea maxLength={3000} value={profile.bio} onChange={(e) => update("bio", e.target.value)} placeholder="What would you like someone to know about you?" /></label>
-      <label>Your personality in a line<input maxLength={180} value={profile.shortLine} onChange={(e) => update("shortLine", e.target.value)} placeholder="A warm, curious line that sounds like you" /></label>
-      <label>Your presence line<input maxLength={180} value={profile.presenceLine} onChange={(e) => update("presenceLine", e.target.value)} /></label>
-      <label>Profile status<select value={profile.publicationStatus} onChange={(e) => update("publicationStatus", e.target.value as Profile["publicationStatus"])}>
-        <option value="DRAFT">Draft — only I can preview it</option>
-        <option value="PUBLISHED">Published — visible in Discover</option>
+        <label>Your personality in a line<input maxLength={180} value={profile.shortLine} onChange={(e) => update("shortLine", e.target.value)} placeholder="A warm, curious line that sounds like you" /></label>
+        <div className={styles.ideaCard}>
+          <div className={styles.muted}>Example starting point · not generated from your profile</div>
+          <p>{personalityIdeas[personalityIdeaIndex]}</p>
+          <div className={styles.actions}>
+            <button className="button secondary" type="button" onClick={() => update("shortLine", personalityIdeas[personalityIdeaIndex])}>Use this line</button>
+            <button className="button secondary" type="button" onClick={() => setPersonalityIdeaIndex((index) => (index + 1) % personalityIdeas.length)}>Another idea</button>
+          </div>
+        </div>
+        <label>Your presence line<input maxLength={180} value={profile.presenceLine} onChange={(e) => update("presenceLine", e.target.value)} /></label>
+        <div className={styles.ideaCard}>
+          <div className={styles.muted}>Example starting point · not generated from your profile</div>
+          <p>{presenceIdeas[presenceIdeaIndex]}</p>
+          <div className={styles.actions}>
+            <button className="button secondary" type="button" onClick={() => update("presenceLine", presenceIdeas[presenceIdeaIndex])}>Use this line</button>
+            <button className="button secondary" type="button" onClick={() => setPresenceIdeaIndex((index) => (index + 1) % presenceIdeas.length)}>Another idea</button>
+          </div>
+        </div>
+        <label>Show your profile to<select value={profile.publicationStatus} onChange={(e) => update("publicationStatus", e.target.value as Profile["publicationStatus"])}>
+          <option value="DRAFT">Only me — keep it as a draft</option>
+          <option value="PUBLISHED">Everyone in Discover</option>
       </select></label>
       {error && <p className={styles.error} role="alert">{error}</p>}
       <p className={styles.notice} role="status">{notice}</p>

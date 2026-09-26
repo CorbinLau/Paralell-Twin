@@ -4,26 +4,60 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "./platform.module.css";
 
-type CreatorCard = { displayName: string; slug: string; shortLine: string; presenceLine: string; heroMediaReference: string | null };
+type CreatorCard = {
+  displayName: string;
+  slug: string;
+  shortLine: string;
+  presenceLine: string;
+  heroMediaReference: string | null;
+};
 
 export default function CreatorDiscovery() {
   const [creators, setCreators] = useState<CreatorCard[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     void fetch("/api/creator-platform/discover", { cache: "no-store" })
-      .then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error); setCreators(data.creators); })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Discovery is unavailable.");
+        setCreators(data.creators);
+      })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Discovery is unavailable."))
       .finally(() => setLoading(false));
   }, []);
+
   if (loading) return <div className={styles.panel}>Finding Creators…</div>;
-  if (error) return <div className={styles.panel}><p className={styles.error}>{error}</p></div>;
-  if (!creators.length) return <div className={styles.panel}><div className={styles.empty}>No Creators have published a profile yet.</div></div>;
-  return <div className={styles.cards}>{creators.map((creator) => <article className={styles.panel} key={creator.slug}>
-    <div className={styles.profileHero} style={creator.heroMediaReference ? { backgroundImage: `linear-gradient(0deg,rgba(48,36,52,.52),transparent),url("${creator.heroMediaReference}")` } : undefined}>
-      <h2>{creator.displayName}</h2>
+  if (error) return <div className={styles.panel}><p className={styles.error} role="alert">{error}</p></div>;
+  if (!creators.length) {
+    return (
+      <section className={styles.panel}>
+        <div className={styles.empty}>No Creators have published a profile yet.</div>
+        <p className={styles.muted}>Creators can apply to be part of the founding group.</p>
+        <Link className={styles.quietLink} href="/creator/apply">For Creators: apply</Link>
+      </section>
+    );
+  }
+
+  return (
+    <div className={styles.discoveryGrid}>
+      {creators.map((creator) => (
+        <Link className={styles.discoveryCard} href={`/c/${creator.slug}`} key={creator.slug}>
+          <div className={styles.discoveryImage}>
+            {creator.heroMediaReference
+              ? <img src={creator.heroMediaReference} alt="" />
+              : <div className={styles.discoveryFallback} aria-hidden="true" />}
+            <span className={styles.discoveryImageLabel}>Creator</span>
+          </div>
+          <div className={styles.discoveryCopy}>
+            <h2>{creator.displayName}</h2>
+            <p>{creator.shortLine || "A place for the moments they choose to share."}</p>
+            <span className={styles.discoveryPresence}>{creator.presenceLine}</span>
+            <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
+          </div>
+        </Link>
+      ))}
     </div>
-    <p>{creator.shortLine}</p><p className={styles.muted}>{creator.presenceLine}</p>
-    <Link className="button primary" href={`/c/${creator.slug}`}>Open profile</Link>
-  </article>)}</div>;
+  );
 }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
 import { buildMockGiftRecord } from "@/lib/creatorPlatform";
+import { isCreatorGiftType } from "@/lib/creatorGifts";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export async function POST(request: Request) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   if (Object.keys(body).some((key) => !["slug", "giftType"].includes(key)) ||
       typeof body.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(body.slug) ||
-      !["COFFEE", "FLOWERS"].includes(String(body.giftType))) {
+      !isCreatorGiftType(body.giftType)) {
     return NextResponse.json({ error: "Choose a supported mock Gift." }, { status: 400 });
   }
   const subscriber = await subscriberForUser(userId);
@@ -48,7 +49,7 @@ export async function POST(request: Request) {
       String(row.creator_id),
       subscriber.subscriberId,
       typeof row.relationship_id === "string" ? row.relationship_id : null,
-      body.giftType as "COFFEE" | "FLOWERS",
+      body.giftType,
     );
     await client.query(
       `INSERT INTO gift_events (id, creator_id, subscriber_id, relationship_id, gift_type, amount_cents, currency)

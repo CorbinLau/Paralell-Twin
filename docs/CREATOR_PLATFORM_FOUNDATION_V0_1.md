@@ -45,6 +45,46 @@ The platform intentionally does not self-claim existing Creator records. Review
 accounts should be linked before the tablet walkthrough; no terminal commands
 are needed during the walkthrough itself.
 
+## Creator Platform UX refinement v0.1
+
+- `/creator/mia` and `/c/[slug]` use the same subscriber-facing relationship
+  profile renderer. Mia's reference subscription and Gift state remains local to
+  that demo; Creator Platform records stay on the API-backed path.
+- A relationship can exist without an active entitlement. Starting or continuing
+  a conversation does not unlock `SUBSCRIBER` media. The public profile uses the
+  server's entitlement result, and the API omits references to locked content.
+- `/creator/preview` can simulate a free visitor, a started relationship, or an
+  entitled Subscriber. These are view-only states: they do not create or update
+  relationship, subscription, or Gift records.
+- Creator media and profile editing use the existing supported fields and
+  visibility rules. Example copy is static product-authored starting text, not
+  content inferred from a Creator's identity or private data.
+- `APP_ELIGIBLE` stays unavailable. Human-only and relationship-specific content
+  remain excluded from general subscriber delivery unless the existing domain
+  authorization permits that exact relationship.
+- Protected media delivery remains a pre-production blocker. The current
+  prototype stores references and does not upload, secure, or stream Creator
+  media. Do not use real private media until protected storage and server-side
+  entitlement checks are implemented.
+
+Manual UX review:
+
+1. Open `/creator/mia` in Free mode. Confirm public moments show, private demo
+   moments are teased, and opening a locked item shows the $14.99 AUD monthly
+   Treat and renewal disclosure.
+2. Use Mia's local controls to switch to Subscribed. Confirm the relationship
+   home, private demo moments, and low-key Gift options appear; Gifts do not
+   change relationship status. Reset the local demo afterward if desired.
+3. Open `/discover`. Confirm each published Creator card opens that Creator's
+   profile. Open Mira and Owen to confirm their names, profile copy, media, and
+   Treat prices come from their own records.
+4. On a Creator account, open `/creator/preview`. Switch among Free visitor,
+   Relationship started, and Subscriber. Confirm the middle state does not
+   unlock subscriber-only content and that none of the controls create records.
+5. Visit `/creator/profile`, `/creator/content`, and `/creator/treat` to check
+   sample artwork selection, human-readable visibility choices, static copy
+   suggestions, and the invitation preview.
+
 ## Prototype limits
 
 - Applications are stored but still require human identity verification and the

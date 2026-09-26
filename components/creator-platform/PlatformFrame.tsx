@@ -26,8 +26,11 @@ export default function PlatformFrame({
             <h1>{title}</h1>
             {description && <p className="sectionIntro">{description}</p>}
           </div>
-          <Link className="button secondary" href={audience === "creator" ? "/discover" : "/creator/apply"}>
-            {audience === "creator" ? "Discover Creators" : "Become a Creator"}
+          <Link
+            className={audience === "creator" ? "button secondary" : styles.quietLink}
+            href={audience === "creator" ? "/discover" : "/creator/apply"}
+          >
+            {audience === "creator" ? "Discover Creators" : "For Creators: apply"}
           </Link>
         </header>
         {audience === "creator" && <nav className={styles.nav} aria-label="Creator tools">

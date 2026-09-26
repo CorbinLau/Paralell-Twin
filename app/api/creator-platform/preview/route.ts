@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { CREATOR_GIFT_OPTIONS } from "@/lib/creatorGifts";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ export async function GET() {
           publicationState: row.publication_state,
         };
       }),
+      gifts: CREATOR_GIFT_OPTIONS,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Preview unavailable." }, { status: 503 });

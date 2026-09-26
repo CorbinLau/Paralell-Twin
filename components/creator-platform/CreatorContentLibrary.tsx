@@ -5,18 +5,37 @@ import styles from "./platform.module.css";
 
 type Visibility = "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "HUMAN_ONLY";
 type ContentItem = {
-  id: string; mediaType: "PHOTO" | "VIDEO"; mediaReference: string; caption: string; teaser: string;
-  visibility: Visibility; publicationState: "DRAFT" | "PUBLISHED";
-  specificRelationshipId: string | null; sortOrder: number;
+  id: string;
+  mediaType: "PHOTO" | "VIDEO";
+  mediaReference: string;
+  caption: string;
+  teaser: string;
+  visibility: Visibility;
+  publicationState: "DRAFT" | "PUBLISHED";
+  specificRelationshipId: string | null;
+  sortOrder: number;
 };
 type RelationshipOption = { id: string; subscriberName: string; slug: string };
+const sampleArt = [
+  { label: "Warm sample artwork", reference: "/demo-media/review-public-sample.svg" },
+  { label: "Lavender sample artwork", reference: "/demo-media/review-subscriber-sample.svg" },
+];
 const blank: Omit<ContentItem, "id"> = {
-  mediaType: "PHOTO", mediaReference: "", caption: "", teaser: "",
-  visibility: "SUBSCRIBER", publicationState: "DRAFT", specificRelationshipId: null, sortOrder: 0,
+  mediaType: "PHOTO",
+  mediaReference: sampleArt[0].reference,
+  caption: "",
+  teaser: "",
+  visibility: "SUBSCRIBER",
+  publicationState: "DRAFT",
+  specificRelationshipId: null,
+  sortOrder: 0,
 };
 const visibilityLabels: Record<Visibility, string> = {
-  PUBLIC: "Public", SUBSCRIBER: "Subscribers", APP_ELIGIBLE: "App-eligible",
-  SPECIFIC_RELATIONSHIP: "Specific relationship", HUMAN_ONLY: "Only me / human-controlled",
+  PUBLIC: "Everyone",
+  SUBSCRIBER: "Subscribers",
+  APP_ELIGIBLE: "App eligibility not available",
+  SPECIFIC_RELATIONSHIP: "One relationship",
+  HUMAN_ONLY: "Only me",
 };
 
 export default function CreatorContentLibrary() {
@@ -24,89 +43,263 @@ export default function CreatorContentLibrary() {
   const [relationships, setRelationships] = useState<RelationshipOption[]>([]);
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftStarted, setDraftStarted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
   async function refresh() {
     const response = await fetch("/api/creator-platform/content", { cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Content library unavailable.");
-    setItems(data.items); setRelationships(data.relationships);
+    setItems(data.items);
+    setRelationships(data.relationships);
   }
-  useEffect(() => { void refresh().catch((reason) => setError(reason instanceof Error ? reason.message : "Content library unavailable.")).finally(() => setLoading(false)); }, []);
+
+  useEffect(() => {
+    void refresh()
+      .catch((reason) => setError(reason instanceof Error ? reason.message : "Content library unavailable."))
+      .finally(() => setLoading(false));
+  }, []);
+
+  function beginNew(mediaType: ContentItem["mediaType"]) {
+    setEditingId(null);
+    setDraftStarted(true);
+    setForm({
+      ...blank,
+      mediaType,
+      mediaReference: sampleArt[mediaType === "PHOTO" ? 0 : 1].reference,
+    });
+    setError("");
+    setNotice("");
+  }
+
   function beginEdit(item: ContentItem) {
     setEditingId(item.id);
+    setDraftStarted(true);
     setForm({
-      mediaType: item.mediaType, mediaReference: item.mediaReference, caption: item.caption, teaser: item.teaser,
-      visibility: item.visibility, publicationState: item.publicationState,
-      specificRelationshipId: item.specificRelationshipId, sortOrder: item.sortOrder,
+      mediaType: item.mediaType,
+      mediaReference: item.mediaReference,
+      caption: item.caption,
+      teaser: item.teaser,
+      visibility: item.visibility,
+      publicationState: item.publicationState,
+      specificRelationshipId: item.specificRelationshipId,
+      sortOrder: item.sortOrder,
     });
-    setError(""); setNotice("");
+    setError("");
+    setNotice("");
   }
-  function newItem() { setEditingId(null); setForm(blank); setError(""); setNotice(""); }
+
+  function closeEditor() {
+    setEditingId(null);
+    setDraftStarted(false);
+    setForm(blank);
+    setError("");
+    setNotice("");
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError(""); setNotice("");
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
     try {
-      const response = await fetch(editingId ? `/api/creator-platform/content/${editingId}` : "/api/creator-platform/content", {
-        method: editingId ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
+      const response = await fetch(
+        editingId ? `/api/creator-platform/content/${editingId}` : "/api/creator-platform/content",
+        {
+          method: editingId ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        },
+      );
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Content item could not be saved.");
-      await refresh(); newItem(); setNotice("Content saved.");
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Content item could not be saved."); }
-    finally { setSaving(false); }
+      if (!response.ok) throw new Error(data.error || "This moment could not be saved.");
+      await refresh();
+      closeEditor();
+      setNotice("Your moment is saved.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "This moment could not be saved.");
+    } finally {
+      setSaving(false);
+    }
   }
+
   async function remove(item: ContentItem) {
-    if (!window.confirm("Remove this content item from your library?")) return;
-    const response = await fetch(`/api/creator-platform/content/${item.id}`, { method: "DELETE" });
-    const data = await response.json();
-    if (!response.ok) { setError(data.error || "Content item could not be removed."); return; }
-    setItems((current) => current.filter((entry) => entry.id !== item.id));
-    if (editingId === item.id) newItem();
+    if (!window.confirm("Remove this moment from your library?")) return;
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(`/api/creator-platform/content/${item.id}`, { method: "DELETE" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "This moment could not be removed.");
+      setItems((current) => current.filter((entry) => entry.id !== item.id));
+      if (editingId === item.id) closeEditor();
+      setNotice("The moment was removed.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "This moment could not be removed.");
+    }
   }
-  if (loading) return <div className={styles.panel}>Loading your library…</div>;
-  return <div className={styles.stack}>
-    <section className={styles.panel}>
-      <h2>{editingId ? "Edit a content item" : "Add to your library"}</h2>
-      <p className={styles.muted}>Describe real, Creator-authorized media. This v0.1 library stores references and metadata; it does not upload files or transcode video. HUMAN_ONLY media never appears to subscribers or the Twin.</p>
-      <form className={styles.form} onSubmit={save}>
-        <div className={styles.twoCol}>
-          <label>Type<select value={form.mediaType} onChange={(e) => setForm({ ...form, mediaType: e.target.value as ContentItem["mediaType"] })}><option value="PHOTO">Photo</option><option value="VIDEO">Video placeholder</option></select></label>
-          <label>Who can see it?<select value={form.visibility} onChange={(e) => setForm({
-            ...form, visibility: e.target.value as Visibility,
-            specificRelationshipId: e.target.value === "SPECIFIC_RELATIONSHIP" ? (form.specificRelationshipId ?? "") : null,
-          })}>
-            {Object.entries(visibilityLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-          </select></label>
-        </div>
-        {form.visibility === "SPECIFIC_RELATIONSHIP" && <label>Choose a relationship<select required value={form.specificRelationshipId ?? ""} onChange={(e) => setForm({ ...form, specificRelationshipId: e.target.value })}>
-          <option value="">Select one</option>{relationships.map((relationship) => <option value={relationship.id} key={relationship.id}>{relationship.subscriberName} · {relationship.slug}</option>)}
-        </select></label>}
-        <label>Media reference<input required maxLength={500} value={form.mediaReference} onChange={(e) => setForm({ ...form, mediaReference: e.target.value })} placeholder="https://… or /demo-media/…" /></label>
-        <div className={styles.twoCol}>
-          <label>Caption<input maxLength={500} value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} placeholder="What is actually in this photo or video?" /></label>
-          <label>Teaser<input maxLength={500} value={form.teaser} onChange={(e) => setForm({ ...form, teaser: e.target.value })} placeholder="Describe the real content, not an imagined version." /></label>
-        </div>
-        <div className={styles.twoCol}>
-          <label>Publication<select value={form.publicationState} onChange={(e) => setForm({ ...form, publicationState: e.target.value as ContentItem["publicationState"] })}><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option></select></label>
-          <label>Display order<input type="number" min="0" max="10000" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} /></label>
-        </div>
-        {error && <p className={styles.error} role="alert">{error}</p>}
-        <p className={styles.notice} role="status">{notice}</p>
-        <div className={styles.actions}><button className="button primary" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Add content"}</button>{editingId && <button type="button" className="button secondary" onClick={newItem}>Cancel edit</button>}</div>
-      </form>
-    </section>
-    <section className={styles.panel}>
-      <h2>Your content</h2>
-      {items.length === 0 ? <div className={styles.empty}>Your library is empty. Add a real photo or video reference above.</div> :
-        <div className={styles.itemList}>{items.map((item) => <article className={styles.item} key={item.id}>
-          <div className={styles.thumb}>{item.mediaType === "PHOTO" ? <img src={item.mediaReference} alt="" /> : "Video details"}</div>
-          <div><h3>{item.caption || (item.mediaType === "PHOTO" ? "Photo" : "Video")}</h3><p className={styles.muted}>{item.teaser || "No teaser added."}</p><div className={styles.pills}><span>{visibilityLabels[item.visibility]}</span><span>{item.publicationState === "PUBLISHED" ? "Published" : "Draft"}</span></div></div>
-          <div className={styles.actions}><button type="button" className="button secondary" onClick={() => beginEdit(item)}>Edit</button><button type="button" className="button secondary" onClick={() => void remove(item)}>Remove</button></div>
-        </article>)}</div>}
-    </section>
-  </div>;
+
+  if (loading) return <div className={styles.panel}>Loading your moments…</div>;
+
+  return (
+    <div className={styles.stack}>
+      <section className={styles.panel}>
+        <div className="kicker">Your moments</div>
+        <h2>Choose what you want to share</h2>
+        <p className={styles.warning}>
+          This prototype uses sample artwork and reference-only media. Secure private uploads and delivery are not ready; do not add real subscriber-only media.
+        </p>
+        {!draftStarted && (
+          <div className={styles.actions}>
+            <button className="button primary" type="button" onClick={() => beginNew("PHOTO")}>Add a photo</button>
+            <button className="button secondary" type="button" onClick={() => beginNew("VIDEO")}>Add a video placeholder</button>
+          </div>
+        )}
+      </section>
+
+      {draftStarted && (
+        <section className={styles.panel}>
+          <h2>{editingId ? "Edit this moment" : form.mediaType === "PHOTO" ? "Add a photo" : "Add a video placeholder"}</h2>
+          <form className={styles.form} onSubmit={save}>
+            <label>
+              Moment type
+              <select
+                value={form.mediaType}
+                onChange={(event) => {
+                  const mediaType = event.target.value as ContentItem["mediaType"];
+                  setForm((current) => ({
+                    ...current,
+                    mediaType,
+                    mediaReference: sampleArt[mediaType === "PHOTO" ? 0 : 1].reference,
+                  }));
+                }}
+              >
+                <option value="PHOTO">Photo</option>
+                <option value="VIDEO">Video placeholder</option>
+              </select>
+            </label>
+
+            <fieldset className={styles.photoPicker}>
+              <legend>{form.mediaType === "PHOTO" ? "Choose sample artwork" : "Choose a video placeholder image"}</legend>
+              <p className={styles.muted}>
+                Sample artwork is abstract illustration, not a photo or playable video. Choosing it does not upload a file.
+              </p>
+              <div className={styles.mediaChoiceGrid}>
+                {sampleArt.map((sample) => (
+                  <button
+                    type="button"
+                    className={`${styles.mediaChoice} ${form.mediaReference === sample.reference ? styles.selectedChoice : ""}`}
+                    aria-pressed={form.mediaReference === sample.reference}
+                    key={sample.reference}
+                    onClick={() => setForm((current) => ({ ...current, mediaReference: sample.reference }))}
+                  >
+                    <img src={sample.reference} alt="" />
+                    <span>{sample.label}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            <label>
+              Who should see this?
+              {form.visibility === "APP_ELIGIBLE" ? (
+                <div className={styles.fieldNote}>
+                  App eligibility is not available in this prototype. This existing setting will stay unchanged when you save.
+                </div>
+              ) : (
+                <select
+                  value={form.visibility}
+                  onChange={(event) => setForm({
+                    ...form,
+                    visibility: event.target.value as Visibility,
+                    specificRelationshipId: event.target.value === "SPECIFIC_RELATIONSHIP" ? (form.specificRelationshipId ?? "") : null,
+                  })}
+                >
+                  <option value="PUBLIC">Everyone</option>
+                  <option value="SUBSCRIBER">My subscribers</option>
+                  <option value="SPECIFIC_RELATIONSHIP">One relationship</option>
+                  <option value="HUMAN_ONLY">Only me — not shown to subscribers or the Twin</option>
+                </select>
+              )}
+            </label>
+            {form.visibility === "SPECIFIC_RELATIONSHIP" && (
+              <label>
+                Choose the relationship
+                <select
+                  required
+                  value={form.specificRelationshipId ?? ""}
+                  onChange={(event) => setForm({ ...form, specificRelationshipId: event.target.value })}
+                >
+                  <option value="">Choose a relationship</option>
+                  {relationships.map((relationship) => (
+                    <option value={relationship.id} key={relationship.id}>{relationship.subscriberName}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label>
+              Add a caption
+              <input maxLength={500} value={form.caption} onChange={(event) => setForm({ ...form, caption: event.target.value })} placeholder="What’s happening in this moment?" />
+            </label>
+            {form.visibility !== "PUBLIC" && form.visibility !== "HUMAN_ONLY" && (
+              <label>
+                A true preview for subscribers <span className={styles.muted}>(optional)</span>
+                <input maxLength={500} value={form.teaser} onChange={(event) => setForm({ ...form, teaser: event.target.value })} placeholder="Describe the actual moment, without giving it all away." />
+              </label>
+            )}
+            <label className={styles.checkboxRow}>
+              <input
+                type="checkbox"
+                checked={form.publicationState === "PUBLISHED"}
+                onChange={(event) => setForm({
+                  ...form,
+                  publicationState: event.target.checked ? "PUBLISHED" : "DRAFT",
+                })}
+              />
+              <span>
+                <strong>Share this now</strong>
+                <small>Leave this off to keep it as a draft.</small>
+              </span>
+            </label>
+            {error && <p className={styles.error} role="alert">{error}</p>}
+            {notice && <p className={styles.notice} role="status">{notice}</p>}
+            <div className={styles.actions}>
+              <button className="button primary" type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Save this moment"}</button>
+              <button className="button secondary" type="button" onClick={closeEditor}>Cancel</button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      <section className={styles.panel}>
+        <h2>Your library</h2>
+        {items.length === 0
+          ? <div className={styles.empty}>Your library is empty. Add a sample moment to preview the sharing controls.</div>
+          : <div className={styles.itemList}>{items.map((item) => (
+            <article className={styles.item} key={item.id}>
+              <div className={styles.thumb}>
+                {item.mediaType === "PHOTO" ? <img src={item.mediaReference} alt="" /> : "Video placeholder"}
+              </div>
+              <div>
+                <h3>{item.caption || (item.mediaType === "PHOTO" ? "Photo moment" : "Video moment")}</h3>
+                <p className={styles.muted}>{item.teaser || "No preview added."}</p>
+                <div className={styles.pills}>
+                  <span>{visibilityLabels[item.visibility]}</span>
+                  <span>{item.publicationState === "PUBLISHED" ? "Shared" : "Draft"}</span>
+                </div>
+              </div>
+              <div className={styles.actions}>
+                <button type="button" className="button secondary" onClick={() => beginEdit(item)}>Edit</button>
+                <button type="button" className="button secondary" onClick={() => void remove(item)}>Remove</button>
+              </div>
+            </article>
+          ))}</div>}
+        {error && !draftStarted && <p className={styles.error} role="alert">{error}</p>}
+        {notice && !draftStarted && <p className={styles.notice} role="status">{notice}</p>}
+      </section>
+    </div>
+  );
 }
