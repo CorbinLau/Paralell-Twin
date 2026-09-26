@@ -5,6 +5,12 @@ schema source of truth; apply it only to the development database. Do not run DD
 from HTTP handlers, at startup, or during a build. Publishing handles the managed
 production schema diff.
 
+Creator Platform Foundation v0.1 is an additive extension. Its Development DDL
+is recorded in `migrations/001_creator_platform_foundation.sql`. Do not replay
+the legacy full schema against an existing database. Production schema changes
+are applied through the normal Publish diff, not by running this Development
+migration against Production.
+
 `creators`, `subscribers`, and `relationships` remain separate business records.
 `account_links` connects a verified Clerk user ID to **one** existing Creator or
 Subscriber record. There is no application-level self-claim by email or "first
@@ -31,6 +37,17 @@ isolated.
 For a new Creator, insert a unique, URL-safe `creators.slug`; subscribers can
 have their own relationship with that Creator. The chat path is `/chat/<slug>`,
 but the slug alone never grants access.
+
+Founding Creator applications are saved against the signed-in Clerk user. An
+application does not create or claim a Creator record; identity verification
+and the existing operator-controlled account-link step remain required before
+Creator editing is enabled.
+
+Creator Platform content references are metadata only. Subscriber eligibility
+is checked server-side before the API returns a protected media reference, but
+the prototype has no protected object storage or upload pipeline. A static or
+third-party image URL may remain directly accessible if it is already known;
+do not use sensitive media references until protected delivery is implemented.
 
 The seeded Alex shared-memory examples remain demo-only and are isolated to
 the seeded relationship. New relationships do not inherit them. Human-sent

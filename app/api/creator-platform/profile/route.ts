@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
-import { assertCreatorOwnsResource, normalizeCreatorSlug } from "@/lib/creatorPlatform";
+import { assertCreatorOwnsResource, isValidMediaReference, normalizeCreatorSlug } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +48,7 @@ export async function PUT(request: Request) {
       typeof body.shortLine !== "string" || body.shortLine.length > 180 ||
       typeof body.presenceLine !== "string" || body.presenceLine.length > 180 ||
       !(body.heroMediaReference === null || (typeof body.heroMediaReference === "string" && body.heroMediaReference.length <= 500)) ||
+      (typeof body.heroMediaReference === "string" && body.heroMediaReference !== "" && !isValidMediaReference(body.heroMediaReference)) ||
       !["DRAFT", "PUBLISHED"].includes(String(body.publicationStatus))) {
     return NextResponse.json({ error: "Check the profile fields and try again." }, { status: 400 });
   }
