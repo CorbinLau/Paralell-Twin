@@ -1,0 +1,90 @@
+BUG FIX ONLY — Creator Treat → Promotion availability state
+
+During manual review of Creator Promotions v0.1 we found a real blocking bug.
+
+Observed sequence:
+
+1. Opened /creator/treat.
+2. Regular Creator Treat was configured as:
+   - Monthly price: $14.99
+   - Invitation: "Keep my coffee habit alive and stay a little closer ☕"
+   - Button: "Stay a little closer"
+   - Accept new subscribers: checked
+3. Clicked "Save my Creator Treat".
+4. UI confirmed:
+   "Your price and invitation are saved."
+5. Accept new subscribers remained visibly checked.
+6. In Offers, selected:
+   FIRST_MONTH — never-paid relationships
+   invitation: "still lurking? 😉"
+   first month price: $7.49
+7. Preview correctly showed:
+   "$7.49 for your first month"
+   "Then $14.99/month · Renews monthly · Cancel anytime"
+8. However Offers still displayed:
+   "Save your regular Creator Treat before creating a promotion."
+   and:
+   "Enable your Creator Treat before creating an available offer."
+9. Clicking "Create offer" produced no visible result.
+
+Expected:
+
+After a valid enabled Creator Treat is successfully saved, the Offers workspace must immediately recognize the persisted Treat as available.
+
+The Creator should then be able to create an enabled FIRST_MONTH promotion.
+
+Please investigate the actual root cause.
+
+Check both:
+- persisted server/database state after saving the Treat
+- client state/revalidation/refetch after save
+
+Do NOT simply hide the warning.
+
+Determine whether:
+A. the Treat is persisted incorrectly,
+B. its availability/enabled field is persisted incorrectly,
+C. the Offers state is stale,
+D. the Offer creation endpoint rejects it,
+E. or there is another state mismatch.
+
+Also fix the UX failure where clicking "Create offer" can appear to do nothing.
+
+If creation is rejected, surface a clear inline error.
+If creation succeeds, update/refetch the Offers list and state immediately.
+
+Keep these semantics unchanged:
+
+relationshipStarted ≠ entitled
+Commercial Value ≠ Relationship Depth
+FIRST_MONTH eligibility = never previously paid
+Creator Treat availability is separate from promotion eligibility
+
+Do not modify frozen systems.
+Do not reset beta-b.
+Do not change Promotion architecture.
+Do not redesign /creator/treat.
+Do not add features.
+Do not perform another schema migration unless absolutely required; if one appears necessary, stop and report first.
+
+Add a regression test reproducing this exact sequence:
+
+save enabled regular Treat
+→ create enabled FIRST_MONTH offer
+→ succeeds
+→ offer uses $14.99 regular recurring price
+→ promotional first month remains $7.49
+
+Also test that a genuinely disabled Treat still prevents creation of an available promotion with a visible error.
+
+Run:
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Report the root cause and exact fix.
+
+End exactly:
+
+READY_FOR_CREATOR_TREAT_PROMOTION_BUG_RETEST
