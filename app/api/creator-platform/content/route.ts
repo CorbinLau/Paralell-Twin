@@ -1,0 +1,94 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { getDb } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+const visibilities = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "HUMAN_ONLY"];
+const mediaTypes = ["PHOTO", "VIDEO"];
+
+function validate(body: Record<string, unknown>) {
+  return Object.keys(body).every((key) => [
+    "mediaType", "mediaReference", "caption", "teaser", "visibility",
+    "publicationState", "specificRelationshipId", "sortOrder",
+  ].includes(key)) &&
+    mediaTypes.includes(String(body.mediaType)) &&
+    typeof body.mediaReference === "string" && body.mediaReference.trim().length > 0 && body.mediaReference.length <= 500 &&
+    typeof body.caption === "string" && body.caption.length <= 500 &&
+    typeof body.teaser === "string" && body.teaser.length <= 500 &&
+    visibilities.includes(String(body.visibility)) &&
+    ["DRAFT", "PUBLISHED"].includes(String(body.publicationState)) &&
+    Number.isInteger(body.sortOrder) && Number(body.sortOrder) >= 0 && Number(body.sortOrder) <= 10000 &&
+    (body.visibility === "SPECIFIC_RELATIONSHIP"
+      ? typeof body.specificRelationshipId === "string" && body.specificRelationshipId.length > 0
+      : body.specificRelationshipId === null);
+}
+
+export async function GET() {
+  try {
+    const { creatorId } = await requireCreator();
+    const [items, relationships] = await Promise.all([
+      getDb().query(
+        `SELECT id, media_type, media_reference, caption, teaser, visibility, publication_state,
+                specific_relationship_id, sort_order, created_at, updated_at
+         FROM creator_content_items WHERE creator_id = $1
+         ORDER BY sort_order, created_at DESC LIMIT 200`,
+        [creatorId],
+      ),
+      getDb().query(
+        `SELECT r.id, s.display_name AS subscriber_name, c.slug
+         FROM relationships r JOIN subscribers s ON s.id = r.subscriber_id
+         JOIN creators c ON c.id = r.creator_id WHERE r.creator_id = $1
+         ORDER BY s.display_name LIMIT 500`,
+        [creatorId],
+      ),
+    ]);
+    return NextResponse.json({
+      items: items.rows.map((row) => {
+        const item = row as Record<string, unknown>;
+        return {
+          id: item.id, mediaType: item.media_type, mediaReference: item.media_reference,
+          caption: item.caption, teaser: item.teaser, visibility: item.visibility,
+          publicationState: item.publication_state, specificRelationshipId: item.specific_relationship_id,
+          sortOrder: item.sort_order, createdAt: item.created_at,
+        };
+      }),
+      relationships: relationships.rows.map((row) => {
+        const item = row as Record<string, unknown>;
+        return { id: item.id, subscriberName: item.subscriber_name, slug: item.slug };
+      }),
+      storageConnected: false,
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return accessErrorResponse(error) ?? NextResponse.json({ error: "Creator content unavailable." }, { status: 503 });
+  }
+}
+
+export async function POST(request: Request) {
+  let creatorId: string;
+  try { ({ creatorId } = await requireCreator()); } catch (error) {
+    return accessErrorResponse(error) ?? NextResponse.json({ error: "Creator access unavailable." }, { status: 503 });
+  }
+  let body: Record<string, unknown>;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
+  if (!validate(body)) return NextResponse.json({ error: "Check the content details and visibility settings." }, { status: 400 });
+  try {
+    if (body.visibility === "SPECIFIC_RELATIONSHIP") {
+      const target = await getDb().query(
+        "SELECT id FROM relationships WHERE id = $1 AND creator_id = $2",
+        [body.specificRelationshipId, creatorId],
+      );
+      if (!target.rows[0]) return NextResponse.json({ error: "Choose a relationship belonging to your Creator profile." }, { status: 400 });
+    }
+    const id = randomUUID();
+    await getDb().query(
+      `INSERT INTO creator_content_items
+        (id, creator_id, media_type, media_reference, caption, teaser, visibility,
+         publication_state, specific_relationship_id, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [id, creatorId, body.mediaType, body.mediaReference.trim(), body.caption.trim(),
+        body.teaser.trim(), body.visibility, body.publicationState, body.specificRelationshipId, body.sortOrder],
+    );
+    return NextResponse.json({ id }, { status: 201 });
+  } catch { return NextResponse.json({ error: "Content item could not be saved." }, { status: 503 }); }
+}

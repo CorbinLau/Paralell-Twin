@@ -1,0 +1,22 @@
+import { NextResponse } from "next/server";
+import { getDb } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const result = await getDb().query(
+      `SELECT c.display_name, c.slug, p.short_line, p.presence_line, p.hero_media_reference
+       FROM creators c JOIN creator_profiles p ON p.creator_id = c.id
+       WHERE p.publication_status = 'PUBLISHED'
+       ORDER BY c.display_name, c.id LIMIT 100`,
+    );
+    return NextResponse.json({ creators: result.rows.map((raw) => {
+      const row = raw as Record<string, unknown>;
+      return {
+        displayName: row.display_name, slug: row.slug, shortLine: row.short_line,
+        presenceLine: row.presence_line, heroMediaReference: row.hero_media_reference,
+      };
+    }) }, { headers: { "Cache-Control": "no-store" } });
+  } catch { return NextResponse.json({ error: "Creator discovery is temporarily unavailable." }, { status: 503 }); }
+}
