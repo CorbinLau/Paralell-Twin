@@ -4,3 +4,4 @@
 - [Managed Clerk in Next.js](managed-clerk-next.md) — Replit-provisioned key names differ from Next defaults; avoid dynamic secret-key middleware options and old Clerk UI components.
 - [Creator sentiment provenance](creator-sentiment-provenance.md) — require human Creator evidence and distinguish real offline commitments from hypothetical travel talk.
 - [Relationship Presence v0.2 freeze](presence-lifecycle-review.md) — accepted after five manual lifecycle scenarios; preserve opportunity-scoped deduplication and trace-only semantics.
+- [Mia relationship economy UX](mia-relationship-economy-ux.md) — keep subscription presentation relationship-led, Gifts secondary, and subscription economics separate from Gift totals.

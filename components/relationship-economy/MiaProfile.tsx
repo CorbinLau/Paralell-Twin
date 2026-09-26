@@ -129,7 +129,6 @@ export default function MiaProfile() {
                   <img className={!visible ? styles.blurredImage : ""} src={media.src} alt={media.alt} />
                   {!visible && (
                     <span className={styles.lockOverlay}>
-                      <span className={styles.lockIcon} aria-hidden="true">✦</span>
                       <strong>{media.previewTeaser}</strong>
                     </span>
                   )}

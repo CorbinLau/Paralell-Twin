@@ -7,7 +7,7 @@
 .period button { min-height: 34px; padding: 7px 12px; border: 0; border-radius: 999px; color: #85758a; background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
 .period button[aria-pressed="true"] { color: #594762; background: #eee4ef; font-weight: 700; }
 .period button:focus-visible { outline: 2px solid #a17daf; outline-offset: 2px; }
-.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.metrics { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; }
 .metrics article { display: grid; align-content: start; gap: 7px; min-height: 112px; padding: 15px; border: 1px solid #eee5ec; border-radius: 17px; background: rgba(255,255,255,.68); }
 .metrics article > span { color: #897b8d; font-size: 10px; }
 .metrics article strong { color: #594660; font-family: Georgia,serif; font-size: clamp(22px,3vw,30px); font-weight: 500; }
@@ -17,10 +17,17 @@
 .privateBottom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; }
 .supporter,.split { display: grid; gap: 6px; padding: 15px; border: 1px solid #eee5ec; border-radius: 17px; background: rgba(255,255,255,.54); }
 .supporter > strong,.split > strong { color: #625268; font-family: Georgia,serif; font-size: 17px; font-weight: 500; }
-.supporter > span:not(.eyebrow),.supporter small,.split small { color: #8f8291; font-size: 10px; line-height: 1.45; }
-.split > strong { font-family: inherit; font-size: 12px; font-weight: 700; }
+.supporterBreakdown { display: grid; gap: 3px; }
+.supporterBreakdown > span { color: #76697b; font-size: 11px; font-weight: 650; }
+.supporterBreakdown small,.supporter small,.split small { color: #8f8291; font-size: 10px; line-height: 1.45; }
+.splitDetails { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.splitDetails > span { color: #76697b; font-size: 10px; }
+.splitDetails strong { color: #625268; font-size: 12px; }
 .disclosure { margin: 12px 0 0; color: #9a8d9b; font-size: 10px; line-height: 1.45; }
 .error { color: #923f54; font-size: 12px; }
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
 @media (max-width: 760px) {
   .heading { align-items: start; flex-direction: column; }
   .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }

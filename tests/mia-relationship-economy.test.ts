@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createEmptyMiaDemoState,
+  formatMiaMoney,
   getMiaCommercialSummary,
   getMiaMediaVisibility,
+  MIA_GIFTS,
   MIA_MONTHLY_PRICE_CENTS,
   MIA_PROFILE_COPY,
   MIA_PUBLIC_MEDIA,
@@ -39,7 +41,15 @@ test("a locked subscriber-media preview opens the relationship subscription path
   assert.equal(shouldOpenMiaSubscriptionSheet(MIA_PUBLIC_MEDIA[0], false), false);
   assert.equal(shouldOpenMiaSubscriptionSheet(MIA_SUBSCRIBER_MEDIA[0], true), false);
   assert.equal(MIA_PROFILE_COPY.subscriptionCta, "Fine… coffee's on me");
+  assert.equal(MIA_PROFILE_COPY.giftCta, "Send Mia a little something");
+  assert.equal(`${formatMiaMoney(MIA_MONTHLY_PRICE_CENTS)}/month`, "$14.99/month");
   assert.equal(MIA_PROFILE_COPY.renewalDisclosure, "Renews monthly · Cancel anytime");
+  assert.match(MIA_PROFILE_COPY.relationshipPassage, /Stay a little closer/);
+  assert.match(MIA_PROFILE_COPY.appearanceDisclosure, /occasional, not guaranteed/);
+  const teasers = MIA_SUBSCRIBER_MEDIA.map((media) => media.previewTeaser);
+  assert.equal(new Set(teasers).size, MIA_SUBSCRIBER_MEDIA.length);
+  assert.ok(teasers.every((teaser) => typeof teaser === "string" && teaser.length > 0));
+  assert.ok(teasers.every((teaser) => !/tap to see|private moment/i.test(teaser ?? "")));
 });
 
 test("mock Gifts are separate local events and do not mutate subscription or sentiment", () => {
@@ -47,6 +57,7 @@ test("mock Gifts are separate local events and do not mutate subscription or sen
   const gift = recordMiaMockGift(subscribed, "coffee", "2026-09-26T10:30:00.000Z", "gift-1");
   assert.equal(gift.gifts.length, 1);
   assert.equal(gift.gifts[0].amountCents, 500);
+  assert.equal(MIA_GIFTS[0].receipt, "A coffee for Mia.");
   assert.equal(gift.subscribed, true);
   assert.equal(gift.subscribedAt, subscribed.subscribedAt);
   assert.equal("sentiment" in gift, false);
@@ -63,7 +74,13 @@ test("Creator commercial totals filter mock Gifts by period and disclose no bill
   assert.equal(month.activeSubscribers, 1);
   assert.equal(month.giftCount, 1);
   assert.equal(month.giftTotalCents, 500);
+  assert.equal(month.monthlyPlanValueCents, 1499);
   assert.equal(month.totalMockSpendCents, 1999);
+  assert.equal(month.referenceCreatorShareCents, 1199);
+  assert.equal(month.referenceJumeShareCents, 300);
+  assert.equal(month.topSupporter?.label, "Demo Subscriber");
+  assert.equal(month.topSupporter?.mockValueCents, 1999);
+  assert.equal(month.topSupporter?.giftTotalCents, 500);
   assert.match(month.billingNotice, /No payment, renewal, or payout/);
 
   const all = getMiaCommercialSummary(state, "all", new Date("2026-09-26T12:00:00.000Z"));
