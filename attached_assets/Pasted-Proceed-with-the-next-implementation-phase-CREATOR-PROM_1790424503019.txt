@@ -1,0 +1,704 @@
+Proceed with the next implementation phase:
+
+CREATOR PROMOTIONS v0.1
++
+RELATIONSHIP CONVERSION ATTRIBUTION v0.1
+
+This phase is about revenue conversion infrastructure.
+
+Do NOT redesign the Creator Platform or canonical Relationship Profile again.
+Build Promotions on top of the architecture that already exists.
+
+==================================================
+A. PRODUCT MODEL
+==================================================
+
+JUME's paid unit remains:
+
+Creator Relationship Subscription
+
+Twin is included.
+Do NOT introduce separate AI/Twin pricing.
+Do NOT introduce Basic / Pro / VIP subscription tiers.
+
+The commercial hierarchy is:
+
+Regular Relationship Price
+→ Creator Treat
+→ Promotional Offer
+→ Campaign / Invite Link
+→ Relationship Conversion
+→ Attribution
+→ future Creator Briefing
+
+Important distinction:
+
+Creator Treat = the Creator-personalized invitation.
+
+Promotion = the commercial rule underneath that invitation.
+
+Campaign = how that invitation is distributed and attributed.
+
+Example:
+
+Regular relationship:
+$14.99/month
+
+Creator Treat:
+☕ Keep my iced latte problem alive and I'll let you stay.
+
+Promotion:
+First month $7.49, then $14.99/month.
+
+Campaign:
+Instagram Story — Saturday Coffee
+
+These must remain conceptually distinct.
+
+==================================================
+B. PROMOTION TYPES FOR v0.1
+==================================================
+
+Implement ONLY these three promotion types:
+
+1. FIRST_MONTH
+
+A discounted first billing period for an eligible new subscriber.
+
+Example:
+
+$7.49 first month
+then $14.99/month
+
+2. COME_BACK
+
+A reactivation offer intended for a previously subscribed relationship that is no longer entitled.
+
+Example:
+
+come back? I kinda liked having you here.
+
+$9.99 first month back
+then $14.99/month
+
+3. PRIVATE_INVITE
+
+A shareable Creator campaign/invite link that can carry an eligible offer and attribution source.
+
+Example:
+
+Instagram Story
+TikTok bio
+X post
+Direct message
+Other / custom label
+
+PRIVATE_INVITE is primarily a campaign/distribution concept and may reference a FIRST_MONTH or COME_BACK offer where eligibility permits.
+
+Do NOT implement in v0.1:
+
+- free trials
+- multi-month bundles
+- annual subscriptions
+- coupon-code entry
+- referral commissions
+- affiliate payouts
+- dynamic pricing
+- auction pricing
+- real payment processing
+
+Keep architecture extensible, but do not build these yet.
+
+==================================================
+C. OFFER RULES
+==================================================
+
+A promotion must have explicit rules.
+
+Support fields conceptually equivalent to:
+
+- promotion id
+- Creator id
+- type
+- status
+- display/invitation copy
+- CTA copy
+- promotional price or discount
+- normal recurring price
+- currency
+- eligibility
+- starts at
+- ends at, optional
+- redemption/claim limit, optional
+- redemptions used
+- created at
+- updated at
+
+Use the smallest safe representation consistent with the existing codebase.
+
+Do NOT introduce a production migration if this can safely remain development/prototype scoped.
+
+If persistence requires schema work, stop and report the smallest required migration before performing it.
+
+==================================================
+D. PRICE TRANSPARENCY
+==================================================
+
+Never obscure the economics.
+
+Subscriber-facing promotion must clearly communicate:
+
+promotional price
++
+what happens afterward
++
+recurring normal price
++
+monthly recurrence
++
+ability to cancel
+
+Example:
+
+$7.49 for your first month
+Then $14.99/month · Renews monthly · Cancel anytime
+
+Do NOT use:
+
+"50% off forever"
+
+unless it is actually permanent.
+
+Do NOT create fake crossed-out prices.
+
+Do NOT create fake scarcity.
+
+Do NOT create countdown timers unless there is a real server-backed expiry.
+
+==================================================
+E. CREATOR-NATIVE PRESENTATION
+==================================================
+
+Promotions must not make the canonical profile look like an ecommerce sale page.
+
+Bad:
+
+FLASH SALE
+50% OFF
+BUY NOW
+
+Preferred:
+
+still lurking? 😏
+
+stay a little closer for
+$7.49 your first month
+
+then $14.99/month · cancel anytime
+
+[okay, I'm staying]
+
+The Creator Treat voice should wrap the commercial rule.
+
+However:
+
+Creator-authored or Creator-approved invitation copy must remain distinguishable from system-generated suggestions.
+
+Do NOT fabricate Creator sentiment.
+
+Do NOT imply:
+
+I miss you
+I want you back
+I was waiting for you
+I noticed you disappeared
+
+unless that relationship-specific meaning is actually Creator-authorized under existing relationship truth rules.
+
+Safe generic Come Back copy may be playful without asserting real Creator sentiment.
+
+==================================================
+F. CREATOR PROMOTIONS WORKSPACE
+==================================================
+
+Extend the Creator commercial workspace.
+
+Prefer integrating Promotions near `/creator/treat` rather than creating a disconnected SaaS admin console.
+
+The Creator should understand:
+
+My relationship
+$14.99/month
+
+My invitation
+☕ Keep my iced latte problem alive...
+
+Offers
+[Create an offer]
+
+Campaigns
+[Create an invite link]
+
+For v0.1, Creator should be able to:
+
+- create FIRST_MONTH offer
+- create COME_BACK offer
+- enable/disable offer
+- optionally set start/end
+- optionally set a real redemption limit
+- choose promotional price/discount
+- preview subscriber-facing presentation
+- create PRIVATE_INVITE campaign
+- label campaign source
+- associate eligible promotion
+- copy/share campaign URL in prototype form
+
+Do not require the Creator to understand database terminology.
+
+==================================================
+G. OFFER COPY ASSISTANCE
+==================================================
+
+Do not require the Creator to be a copywriter.
+
+Provide several safe candidate invitation styles.
+
+Examples:
+
+FIRST_MONTH:
+
+"still lurking? 😏"
+
+"come stay for a bit"
+
+"okay, I'll make it easy for you"
+
+COME_BACK:
+
+"round two?"
+
+"come hang out again"
+
+"your spot's still here"
+
+PRIVATE INVITE:
+
+"come find me here"
+
+"a quieter corner of my world"
+
+"you can stay a little closer here"
+
+These are suggestions, NOT learned Creator identity unless sourced from approved Creator Learning.
+
+Creator can:
+
+This one
+Try another
+Write my own
+
+Do NOT write generated copy back into Creator identity or Creator Learning automatically.
+
+==================================================
+H. ELIGIBILITY
+==================================================
+
+Eligibility must be deterministic.
+
+At minimum:
+
+FIRST_MONTH:
+eligible only when the relationship has never had a paid entitlement/subscription.
+
+COME_BACK:
+eligible only when the relationship previously had paid entitlement and is currently inactive.
+
+PRIVATE_INVITE:
+campaign attribution may apply to visitors, but any attached promotion still obeys its own eligibility rules.
+
+A campaign URL must NEVER override offer eligibility.
+
+If a user follows a First Month campaign but is not eligible, show the normal Creator Relationship offer instead.
+
+Do not expose internal eligibility language unnecessarily.
+
+==================================================
+I. CANONICAL RELATIONSHIP PROFILE INTEGRATION
+==================================================
+
+Integrate Promotions into the existing canonical Relationship Profile renderer.
+
+Do NOT create a second promotional profile renderer.
+
+The normalized view model may receive an optional eligible promotion/campaign presentation.
+
+FREE VIEWER:
+
+If no eligible promotion:
+show normal Creator Treat.
+
+If eligible FIRST_MONTH promotion:
+show Creator Treat wrapped around the promotional economics.
+
+RELATIONSHIP STARTED / NOT ENTITLED:
+
+Same principle.
+Relationship start alone does not remove eligibility unless the promotion rules say so.
+
+ENTITLED SUBSCRIBER:
+
+Do NOT continue showing acquisition discount messaging.
+
+Reduce sales treatment.
+
+INACTIVE PREVIOUS SUBSCRIBER:
+
+May see eligible COME_BACK presentation.
+
+Gifts remain separate.
+
+==================================================
+J. CAMPAIGN LINKS
+==================================================
+
+Implement development-safe campaign links.
+
+A campaign should have a stable identifier/slug.
+
+Conceptually:
+
+/c/mia?campaign=saturday-coffee
+
+or an equivalent architecture consistent with the app.
+
+Track the campaign without exposing sensitive internal IDs where avoidable.
+
+Campaign fields should include at least:
+
+- campaign id
+- Creator
+- human-readable label
+- source/channel
+- associated promotion, optional
+- status
+- created at
+
+Possible source labels:
+
+Instagram
+TikTok
+X
+YouTube
+Direct
+Other
+
+Do not hard-code platform behavior around those labels.
+
+==================================================
+K. ATTRIBUTION EVENT MODEL
+==================================================
+
+This is extremely important.
+
+Build a small event model that can later power:
+
+Creator analytics
++
+Creator Briefing
++
+AI Creator Manager
+
+Capture conceptually meaningful funnel events such as:
+
+CAMPAIGN_VISIT
+PROFILE_VIEW
+RELATIONSHIP_START
+TREAT_VIEW
+PROMOTION_VIEW
+SUBSCRIPTION_STARTED
+SUBSCRIPTION_REACTIVATED
+GIFT_SENT
+SUBSCRIPTION_CANCELLED
+
+Only implement events that can be truthfully observed in the current prototype.
+
+Do NOT fabricate payment events.
+
+Mock subscription actions may generate clearly development/mock commercial events.
+
+Every event should support enough context to answer:
+
+- which Creator?
+- which relationship/subscriber when legitimately known?
+- which campaign?
+- which promotion?
+- which surface?
+- when?
+- what event?
+
+Keep commercial attribution data separate from Relationship Brain truth.
+
+==================================================
+L. ATTRIBUTION MODEL
+==================================================
+
+For v0.1, keep attribution understandable.
+
+Track at minimum:
+
+Original campaign/source
+Last attributable campaign/source
+Conversion campaign where applicable
+
+Do not build a sophisticated multi-touch scoring algorithm yet.
+
+The architecture should later allow us to answer:
+
+Where did this subscriber first discover me?
+
+What brought them back?
+
+Which campaign was active when they subscribed?
+
+But do not pretend correlation proves causation.
+
+==================================================
+M. CREATOR CAMPAIGN RESULTS
+==================================================
+
+Creator should be able to see basic campaign results.
+
+For each campaign, show truthful development metrics such as:
+
+Visits
+Relationship starts
+Treat/promotion views
+Mock subscriptions
+Mock reactivations
+Gifts where applicable
+
+Example presentation:
+
+Saturday Coffee
+Instagram
+
+83 visits
+19 relationships started
+7 subscriptions
+
+Do NOT manufacture impressive metrics.
+
+Zero is valid.
+
+Use actual captured development events.
+
+Do not build a giant analytics dashboard.
+
+Keep it Creator-readable.
+
+==================================================
+N. FUTURE CREATOR BRIEFING CONTRACT
+==================================================
+
+Do NOT build the full Creator Briefing in this phase.
+
+But design attribution events so a future briefing can summarize:
+
+WHAT HAPPENED
+WHO MATTERS
+WHAT MADE MONEY
+WHAT SHOULD I DO NEXT
+
+Future examples:
+
+"Your Saturday Coffee campaign brought 41 people to your profile and 8 started relationships."
+
+"Your first-month offer converted better than your regular Treat this week."
+
+"Three previous subscribers returned."
+
+The future system must distinguish:
+
+observed fact
+from
+AI recommendation.
+
+Do not generate unsupported causal claims.
+
+==================================================
+O. COMMERCIAL SAFETY / RELATIONSHIP INTEGRITY
+==================================================
+
+Commercial optimization must NOT use emotional vulnerability.
+
+Do not target or alter promotions based on inferred:
+
+- loneliness
+- grief
+- jealousy
+- emotional distress
+- dependency
+- sexual vulnerability
+- desperation
+
+Do not use Relationship Brain sentiment/depth to dynamically raise prices.
+
+Do not let spend automatically deepen the relationship.
+
+Do not let Gifts or subscription value authorize Creator sentiment.
+
+Do not create fake human scarcity.
+
+Do not create fake messages implying Creator personally selected the subscriber unless that actually happened.
+
+Promotion eligibility should use commercial/account state, not emotional state.
+
+==================================================
+P. MIA / FIXTURES
+==================================================
+
+Mia may demonstrate the full Promotion UX using development-safe fixtures.
+
+Mira/Owen may be used as generic Creator Platform fixtures.
+
+Do not make Mia-specific promotion assumptions part of the canonical renderer.
+
+Do not reset existing Mia demo state unnecessarily.
+
+Do not mutate beta-b.
+
+==================================================
+Q. REAL PAYMENTS
+==================================================
+
+Do NOT implement Stripe or any real payment processor.
+
+Continue using clearly mock/development subscription behavior.
+
+Architecture should avoid blocking future payment-provider integration.
+
+Do not collect card data.
+
+==================================================
+R. PROTECTED MEDIA
+==================================================
+
+Do not start protected media infrastructure.
+
+It remains a PRE-PRODUCTION BLOCKER:
+
+private object storage
+→ entitlement authorization
+→ short-lived signed delivery
+→ subscriber
+
+Do not regress current locked-reference protection.
+
+==================================================
+S. FROZEN BOUNDARIES
+==================================================
+
+Do NOT behaviorally modify frozen systems:
+
+- Conversation Surface v0.3.1
+- Security
+- Creator Learning foundations
+- Private Presence & Relationship Memory v0.1
+- Creator Presence persistence
+- Presence deduplication
+- Open Loop lifecycle
+- Creator Dashboard continuity
+- Human Takeover
+- Subscriber Experience v0.1
+- Relationship Presence v0.2
+
+Do NOT reset beta-b.
+
+Do NOT add After Dark.
+
+Do NOT add explicit content.
+
+Do NOT add real payments/payouts.
+
+Do NOT implement full Creator Briefing yet.
+
+==================================================
+T. TESTING
+==================================================
+
+Add focused tests.
+
+At minimum verify:
+
+1. FIRST_MONTH eligibility for never-paid relationships.
+2. FIRST_MONTH rejected for previously paid relationships.
+3. COME_BACK rejected for never-paid relationships.
+4. COME_BACK available for previously paid but currently inactive relationships.
+5. Campaign URL cannot bypass promotion eligibility.
+6. Relationship start alone does not equal subscription entitlement.
+7. Promotion does not mutate relationship sentiment/depth.
+8. Gift does not mutate relationship sentiment/depth.
+9. Locked media references remain withheld.
+10. Expired/disabled promotion falls back to normal Treat.
+11. Real expiry/claim limit is respected if configured.
+12. Campaign attribution records truthful events.
+13. Original and last-touch campaign state remain distinguishable.
+14. Creator campaign metrics derive from captured events rather than fixture totals.
+15. Preview does not create real commercial events.
+16. Mia uses canonical renderer.
+17. beta-b remains unchanged.
+18. Existing frozen suites remain passing.
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+U. MANUAL REVIEW
+==================================================
+
+After implementation, give a SHORT manual review sequence.
+
+I only want to manually inspect these high-value checkpoints:
+
+1. Creator Promotions workspace
+2. First Month offer preview
+3. Campaign creation/link
+4. Free-viewer canonical profile with eligible offer
+5. Ineligible-user fallback to regular Treat
+6. Campaign results
+
+Do not require CLI.
+
+==================================================
+V. STATUS
+==================================================
+
+Do NOT freeze Creator Promotions yet.
+
+Report:
+
+- architecture
+- persistence approach
+- promotion eligibility implementation
+- campaign attribution implementation
+- routes/components added or changed
+- canonical profile integration
+- Creator UX
+- tests
+- total test result
+- TypeScript
+- build
+- diff check
+- frozen boundary confirmation
+- beta-b unchanged
+- no real payments
+- protected media still blocked for production
+- future Creator Briefing compatibility
+
+End exactly:
+
+READY_FOR_CREATOR_PROMOTIONS_V0_1_MANUAL_REVIEW
