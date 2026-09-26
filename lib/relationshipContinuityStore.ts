@@ -195,6 +195,7 @@ export type CreatorActivitySummary = {
   recentMessages: Array<{ role: "creator"; source: "human" | "twin"; content: string; created_at: string }>;
   openLoops: Array<{ content: string; due_at: string | null }>;
   pendingHumanReplies: Array<{ original_question: string; created_at: string }>;
+  conversationsContinued: number;
   whileAway: Array<{
     relationshipId: string;
     slug: string;
@@ -205,7 +206,9 @@ export type CreatorActivitySummary = {
     lastPresenceText: string;
     latestSubscriberReply: string | null;
     messagesSincePresence: number;
+    twinMessagesSincePresence: number;
     openLoopsResolved: number;
+    relatedLoopStatus: "active" | "resolved" | null;
   }>;
 };
 
@@ -215,7 +218,7 @@ export async function getCreatorActivitySummary(
   limit?: number,
 ): Promise<CreatorActivitySummary> {
   const bounded = maxLimit(limit);
-  const [messages, loops, pending, away] = await Promise.all([
+  const [messages, loops, pending, away, continued] = await Promise.all([
     db.query<CreatorActivitySummary["recentMessages"][number]>(
       `SELECT m.role, m.source, m.content, m.created_at
        FROM conversation_messages m JOIN relationships r ON r.id = m.relationship_id
@@ -240,6 +243,7 @@ export async function getCreatorActivitySummary(
       related_memory_id: string | null;
       latest_subscriber_reply: string | null;
       messages_since_presence: number;
+      twin_messages_since_presence: number;
     }>(
       `WITH delivered_presence AS (
          SELECT DISTINCT ON (r.id)
@@ -267,10 +271,37 @@ export async function getCreatorActivitySummary(
                ORDER BY m.message_order DESC LIMIT 1) AS latest_subscriber_reply,
               (SELECT count(*)::int FROM conversation_messages m
                WHERE m.relationship_id = d.relationship_id
-                 AND m.message_order > d.message_order) AS messages_since_presence
+                  AND m.message_order > d.message_order) AS messages_since_presence,
+               (SELECT count(*)::int FROM conversation_messages m
+                WHERE m.relationship_id = d.relationship_id
+                  AND m.message_order > d.message_order
+                  AND m.role = 'creator' AND m.source = 'twin') AS twin_messages_since_presence
        FROM delivered_presence d
        ORDER BY d.relationship_id
        LIMIT $2`, [creatorId, bounded]),
+    db.query<{ count: number }>(
+      `WITH delivered_presence AS (
+         SELECT DISTINCT ON (r.id) r.id AS relationship_id, presence.message_order
+         FROM relationships r
+         JOIN relationship_continuity_memories h
+           ON h.relationship_id = r.id AND h.memory_type = 'PRESENCE_HISTORY'
+          AND h.metadata->>'kind' = 'EVALUATION'
+          AND h.metadata->>'decision' = 'SEND'
+          AND h.metadata->>'delivered' = 'true'
+         JOIN conversation_messages presence ON presence.id = h.source_message_id
+         WHERE r.creator_id = $1
+         ORDER BY r.id, presence.message_order DESC
+       )
+       SELECT count(*)::int AS count
+       FROM delivered_presence d
+       WHERE EXISTS (
+         SELECT 1 FROM conversation_messages m
+         WHERE m.relationship_id = d.relationship_id
+           AND m.message_order > d.message_order
+           AND m.role = 'creator' AND m.source = 'twin'
+       )`,
+      [creatorId],
+    ),
   ]);
   const [continuity, pendingByRelationship] = await Promise.all([
     db.query<{
@@ -305,28 +336,36 @@ export async function getCreatorActivitySummary(
       : "a recent follow-up";
     const latestReply = row.latest_subscriber_reply?.slice(0, 240) ?? null;
     const changes = [
-      ...(latestReply ? [`${row.subscriber_name} replied: ${latestReply}`] : []),
-      ...(resolvedCount > 0 ? [`${resolvedCount} open loop${resolvedCount === 1 ? "" : "s"} resolved.`] : []),
+      ...(latestReply ? [`Subscriber shared: ${latestReply}`] : []),
+      ...(relatedLoop?.status === "resolved" ? ["The follow-up is resolved."]
+        : relatedLoop?.status === "active" ? ["The follow-up is still open."] : []),
       `${row.messages_since_presence} message${row.messages_since_presence === 1 ? "" : "s"} exchanged since the check-in.`,
     ];
+    const relatedLoopStatus: "active" | "resolved" | null =
+      relatedLoop?.status === "active" ? "active"
+        : relatedLoop?.status === "resolved" ? "resolved"
+          : null;
     return {
       relationshipId: row.relationship_id,
       slug: row.slug,
       subscriberName: row.subscriber_name,
-      whatHappened: [`Twin checked in about ${subject}.`],
+      whatHappened: [`Twin followed up about ${subject}.`],
       whatChanged: changes,
       needsCreator: pendingReply ? [`Awaiting your reply: ${pendingReply.original_question.slice(0, 240)}`]
         : ["No human reply currently required."],
       lastPresenceText: row.presence_text,
       latestSubscriberReply: latestReply,
       messagesSincePresence: row.messages_since_presence,
+      twinMessagesSincePresence: row.twin_messages_since_presence,
       openLoopsResolved: resolvedCount,
+      relatedLoopStatus,
     };
   });
   return {
     recentMessages: messages.rows,
     openLoops: loops.rows,
     pendingHumanReplies: pending.rows,
+    conversationsContinued: continued.rows[0]?.count ?? 0,
     whileAway,
   };
 }

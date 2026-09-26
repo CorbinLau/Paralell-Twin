@@ -21,6 +21,7 @@ type ActivitySummary = {
   recentMessages: Array<{ role: "creator"; source: "human" | "twin"; content: string; created_at: string }>;
   openLoops: Array<{ content: string; due_at: string | null }>;
   pendingHumanReplies: Array<{ original_question: string; created_at: string }>;
+  conversationsContinued: number;
   whileAway: Array<{
     relationshipId: string;
     slug: string;
@@ -31,7 +32,9 @@ type ActivitySummary = {
     lastPresenceText: string;
     latestSubscriberReply: string | null;
     messagesSincePresence: number;
+    twinMessagesSincePresence: number;
     openLoopsResolved: number;
+    relatedLoopStatus: "active" | "resolved" | null;
   }>;
 };
 
@@ -49,20 +52,33 @@ export default function CreatorDashboardPage() {
   const [draftSaved, setDraftSaved] = useState(false);
   const [awayActivity, setAwayActivity] = useState<string[]>([]);
   const [continuitySummaries, setContinuitySummaries] = useState<ActivitySummary["whileAway"]>([]);
+  const [conversationsContinued, setConversationsContinued] = useState<number | null>(null);
+  const [creatorAccess, setCreatorAccess] = useState<"checking" | "linked" | "unlinked" | "unavailable">("checking");
   const [creatorBPreviewAvailable, setCreatorBPreviewAvailable] = useState(false);
 
   const refreshPending = useCallback(async () => {
     setPendingError(null);
     setPending(null);
+    setConversationsContinued(null);
+    setCreatorAccess("checking");
     try {
       const response = await fetch("/api/creator/pending-replies", { cache: "no-store" });
       if (!response.ok) {
+        const accessDenied = response.status === 401 || response.status === 403;
+        setCreatorAccess(accessDenied ? "unlinked" : "unavailable");
+        if (accessDenied) {
+          setCreatorName("Creator");
+          setResolved([]);
+          setAwayActivity([]);
+          setContinuitySummaries([]);
+        }
         throw new Error(response.status === 404
           ? "Live pending replies are available in the development prototype only."
           : "Could not load pending replies. Please try again.");
       }
       const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[]; creatorDisplayName?: string; activity?: ActivitySummary };
       if (!Array.isArray(data.replies) || !Array.isArray(data.resolved) || !data.activity ||
+          typeof data.activity.conversationsContinued !== "number" || !Number.isFinite(data.activity.conversationsContinued) ||
           !Array.isArray(data.activity.recentMessages) || !Array.isArray(data.activity.openLoops) ||
           !Array.isArray(data.activity.pendingHumanReplies) || !Array.isArray(data.activity.whileAway) ||
           !data.activity.whileAway.every((item) =>
@@ -71,7 +87,10 @@ export default function CreatorDashboardPage() {
             Array.isArray(item.whatChanged) && Array.isArray(item.needsCreator) &&
             typeof item.lastPresenceText === "string" &&
             (item.latestSubscriberReply === null || typeof item.latestSubscriberReply === "string") &&
-            typeof item.messagesSincePresence === "number" && typeof item.openLoopsResolved === "number") ||
+            typeof item.messagesSincePresence === "number" &&
+            typeof item.twinMessagesSincePresence === "number" &&
+            (item.relatedLoopStatus === null || item.relatedLoopStatus === "active" || item.relatedLoopStatus === "resolved") &&
+            typeof item.openLoopsResolved === "number") ||
           !data.replies.every(
         (item) => typeof item.id === "string" && typeof item.subscriberName === "string" &&
           typeof item.message === "string" && typeof item.createdAt === "string" &&
@@ -82,8 +101,10 @@ export default function CreatorDashboardPage() {
         typeof item.resolvedAt === "string" && typeof item.needsReview === "boolean")) throw new Error("Could not load pending replies. Please try again.");
       if (typeof data.creatorDisplayName !== "string" || !data.creatorDisplayName) throw new Error("Could not load creator details.");
       setCreatorName(data.creatorDisplayName);
+      setCreatorAccess("linked");
       setPending(data.replies);
       setResolved(data.resolved);
+      setConversationsContinued(data.activity.conversationsContinued);
       setContinuitySummaries(data.activity.whileAway);
       setAwayActivity([
         ...data.activity.pendingHumanReplies.slice(0, 3).map(() => "A subscriber is waiting for your reply."),
@@ -91,6 +112,7 @@ export default function CreatorDashboardPage() {
         ...data.activity.recentMessages.slice(0, 3).map((item) => item.content),
       ].slice(0, 5));
     } catch (error) {
+      setCreatorAccess((current) => current === "unlinked" ? current : "unavailable");
       setPendingError(error instanceof Error ? error.message : "Could not load pending replies. Please try again.");
     }
   }, []);
@@ -196,13 +218,19 @@ export default function CreatorDashboardPage() {
           <Link href="/creator/twin/calibrate">Calibrate my Twin</Link>
           <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
         </nav>
-        <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
+        {creatorAccess === "unlinked" && (
+          <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
+        )}
 
         <section className="creatorSummary" aria-label="At a glance">
            <div className="creatorSummaryCard">
             <span>Conversations continued</span>
-            <strong>Unavailable</strong>
-            <p>Live relationship history is not available here.</p>
+            <strong>{conversationsContinued === null ? (pendingError ? "—" : "Checking…") : conversationsContinued}</strong>
+            <p>{pendingError
+              ? "Saved relationship activity could not be loaded."
+              : conversationsContinued === null
+                ? "Checking saved relationship activity."
+                : "Relationships with a Twin reply after a delivered check-in."}</p>
           </div>
           <div className="creatorSummaryCard creatorSummaryPriority">
             <span>Pending for you</span>
@@ -315,7 +343,11 @@ export default function CreatorDashboardPage() {
               </Link>
             )}
           </div>
-          {continuitySummaries.length === 0 ? (
+          {creatorAccess === "checking" ? (
+            <p className="creatorActivityNote">Checking saved relationship activity…</p>
+          ) : pendingError ? (
+            <p className="creatorActivityNote">Saved relationship activity could not be loaded.</p>
+          ) : continuitySummaries.length === 0 ? (
             <p className="creatorActivityNote">No proactive check-ins have been delivered yet.</p>
           ) : (
             <div className="creatorPendingList">
@@ -326,12 +358,17 @@ export default function CreatorDashboardPage() {
                     <span>{summary.messagesSincePresence} messages since check-in</span>
                   </div>
                   <div className="creatorAwaySummary">
-                    <strong>What happened</strong>
-                    <ul>{summary.whatHappened.map((item, index) => <li key={`h-${index}`}>{item}</li>)}</ul>
-                    <strong>What changed</strong>
-                    <ul>{summary.whatChanged.map((item, index) => <li key={`c-${index}`}>{item}</li>)}</ul>
-                    <strong>What needs you</strong>
-                    <ul>{summary.needsCreator.map((item, index) => <li key={`n-${index}`}>{item}</li>)}</ul>
+                    <p>{summary.whatHappened[0] ?? "Twin check-in recorded."}</p>
+                    <p>
+                      <strong>Subscriber shared</strong>
+                      {summary.latestSubscriberReply ?? "No Subscriber outcome is recorded after the check-in."}
+                    </p>
+                    <p>
+                      <strong>Follow-up</strong>
+                      {summary.relatedLoopStatus === "resolved" ? "Resolved."
+                        : summary.relatedLoopStatus === "active" ? "Still open."
+                          : "Status is not available in saved relationship data."}
+                    </p>
                   </div>
                   <Link
                     className="creatorReplyButton"

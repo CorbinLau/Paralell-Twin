@@ -19,6 +19,33 @@ class FakeDb {
   release() {}
 }
 
+type ActivityFixture = {
+  continued?: number;
+  away?: Array<Record<string, unknown>>;
+  continuity?: Array<Record<string, unknown>>;
+};
+
+class CreatorActivityDb extends FakeDb {
+  constructor(private readonly fixtures: Record<string, ActivityFixture>) {
+    super();
+  }
+
+  async query<T = Record<string, unknown>>(text: string, values?: unknown[]) {
+    this.calls.push({ text, values });
+    const fixture = this.fixtures[String(values?.[0] ?? "")];
+    if (text.includes("SELECT count(*)::int AS count")) {
+      return { rows: [{ count: fixture?.continued ?? 0 }] as T[] };
+    }
+    if (text.includes("SELECT d.relationship_id")) {
+      return { rows: (fixture?.away ?? []) as T[] };
+    }
+    if (text.includes("SELECT m.id, m.relationship_id, m.status, source.content AS source_content")) {
+      return { rows: (fixture?.continuity ?? []) as T[] };
+    }
+    return { rows: [] as T[] };
+  }
+}
+
 test("continuity persistence is transactional and does not put raw text in metadata", async () => {
   const db = new FakeDb();
   const result = await persistRelationshipContinuity(db, {
@@ -55,15 +82,94 @@ test("Creator activity summary is scoped and bounded", async () => {
   const db = new FakeDb();
   const summary = await getCreatorActivitySummary(db, "creator-1", 2);
   assert.deepEqual(summary, {
-    recentMessages: [], openLoops: [], pendingHumanReplies: [], whileAway: [],
+    recentMessages: [], openLoops: [], pendingHumanReplies: [], conversationsContinued: 0, whileAway: [],
   });
   for (const call of db.calls) {
     assert.equal(call.values?.[0], "creator-1");
-    assert.ok(call.values?.[1] === 2 || call.values?.[1] === 40);
+    if (call.text.includes("SELECT count(*)::int AS count")) {
+      assert.equal(call.values?.length, 1);
+    } else {
+      assert.ok(call.values?.[1] === 2 || call.values?.[1] === 40);
+    }
     assert.match(call.text, /creator_id = \$1/);
   }
   const continuityQuery = db.calls.find((call) => call.text.includes("WITH delivered_presence"));
   assert.ok(continuityQuery);
   assert.match(continuityQuery!.text, /h\.relationship_id = r\.id/);
   assert.match(continuityQuery!.text, /WHERE r\.creator_id = \$1/);
+});
+
+test("while-away summaries and continued-conversation counts stay Creator-scoped", async () => {
+  const db = new CreatorActivityDb({
+    "creator-a": {
+      continued: 1,
+      away: [{
+        relationship_id: "relationship-a",
+        slug: "creator-a",
+        subscriber_name: "Subscriber A",
+        presence_text: "How did it go?",
+        related_memory_id: "loop-a",
+        latest_subscriber_reply: "It went well.",
+        messages_since_presence: 2,
+        twin_messages_since_presence: 1,
+      }],
+      continuity: [{
+        id: "loop-a",
+        relationship_id: "relationship-a",
+        status: "resolved",
+        source_content: "I have a presentation tomorrow.",
+      }],
+    },
+    "creator-b": {
+      continued: 0,
+      away: [{
+        relationship_id: "relationship-b",
+        slug: "creator-b",
+        subscriber_name: "Subscriber B",
+        presence_text: "How did your trip go?",
+        related_memory_id: "loop-b",
+        latest_subscriber_reply: null,
+        messages_since_presence: 0,
+        twin_messages_since_presence: 0,
+      }],
+      continuity: [{
+        id: "loop-b",
+        relationship_id: "relationship-b",
+        status: "active",
+        source_content: "I am planning a trip.",
+      }],
+    },
+  });
+
+  const creatorA = await getCreatorActivitySummary(db, "creator-a");
+  const creatorB = await getCreatorActivitySummary(db, "creator-b");
+  assert.equal(creatorA.conversationsContinued, 1);
+  assert.equal(creatorB.conversationsContinued, 0);
+  assert.deepEqual(creatorA.whileAway.map((item) => item.relationshipId), ["relationship-a"]);
+  assert.deepEqual(creatorB.whileAway.map((item) => item.relationshipId), ["relationship-b"]);
+  assert.doesNotMatch(JSON.stringify(creatorA), /Subscriber B|relationship-b/);
+  assert.doesNotMatch(JSON.stringify(creatorB), /Subscriber A|relationship-a/);
+  assert.equal(creatorA.whileAway[0].whatHappened[0], "Twin followed up about the presentation.");
+  assert.equal(creatorA.whileAway[0].relatedLoopStatus, "resolved");
+  assert.deepEqual(creatorA.whileAway[0].whatChanged, [
+    "Subscriber shared: It went well.",
+    "The follow-up is resolved.",
+    "2 messages exchanged since the check-in.",
+  ]);
+  assert.equal(creatorA.whileAway[0].twinMessagesSincePresence, 1);
+  assert.equal(creatorB.whileAway[0].relatedLoopStatus, "active");
+
+  const creatorScopedQueries = db.calls.filter((call) =>
+    call.text.includes("WITH delivered_presence") ||
+    call.text.includes("SELECT m.id, m.relationship_id, m.status, source.content AS source_content"),
+  );
+  assert.ok(creatorScopedQueries.length > 0);
+  for (const call of creatorScopedQueries) {
+    assert.match(call.text, /WHERE r\.creator_id = \$1/);
+  }
+  const continuedCountQuery = db.calls.find((call) => call.text.includes("SELECT count(*)::int AS count"));
+  assert.ok(continuedCountQuery);
+  assert.match(continuedCountQuery!.text, /SELECT DISTINCT ON \(r\.id\)/);
+  assert.match(continuedCountQuery!.text, /m\.message_order > d\.message_order/);
+  assert.match(continuedCountQuery!.text, /m\.role = 'creator' AND m\.source = 'twin'/);
 });
