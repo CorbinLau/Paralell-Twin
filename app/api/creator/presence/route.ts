@@ -1,26 +1,21 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import {
+  getCreatorPresenceSettings,
+  presenceIntensities,
+  saveCreatorPresenceSettings,
+  type CreatorPresenceSettings,
+  type PresenceIntensity,
+} from "@/lib/creatorPresenceSettings";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-const intensities = ["QUIET", "NORMAL", "CLOSE"] as const;
-type Intensity = typeof intensities[number];
+const intensities = presenceIntensities;
+type Intensity = PresenceIntensity;
 
 function authError(error: unknown) {
   return accessErrorResponse(error) ?? NextResponse.json({ error: "Creator access unavailable." }, { status: 503 });
-}
-
-function safeSettings(row: Record<string, unknown> | undefined) {
-  return {
-    proactivePresenceEnabled: row?.proactive_presence_enabled === true,
-    intensity: intensities.includes(row?.presence_intensity as Intensity) ? row?.presence_intensity : "NORMAL",
-    quietWindows: Array.isArray(row?.quiet_windows) ? row?.quiet_windows : [],
-    timezoneName: typeof row?.timezone_name === "string" ? row.timezone_name : "UTC",
-    flirtingPermitted: row?.flirting_permitted === true,
-    suggestiveMediaPermitted: row?.suggestive_media_permitted === true,
-    syntheticVoicePermitted: row?.synthetic_voice_permitted === true,
-  };
 }
 
 function isValidTimezone(value: string) {
@@ -44,9 +39,7 @@ export async function GET() {
   try {
     const db = getDb();
     const [settings, media, subscribers] = await Promise.all([
-      db.query(`SELECT proactive_presence_enabled, presence_intensity, quiet_windows, timezone_name,
-          flirting_permitted, suggestive_media_permitted, synthetic_voice_permitted
-        FROM creator_presence_settings WHERE creator_id = $1`, [creatorId]),
+      getCreatorPresenceSettings(creatorId, db),
       db.query(`SELECT id, media_type, internal_description, mood_context_tags, persona_eligibility,
           intensity, twin_delivery_allowed, reuse_allowed, subscriber_scope, relationship_stage, subscriber_id,
           active, created_at, updated_at
@@ -56,7 +49,7 @@ export async function GET() {
         WHERE r.creator_id = $1 ORDER BY s.display_name, s.id LIMIT 500`, [creatorId]),
     ]);
     return NextResponse.json({
-      settings: safeSettings(settings.rows[0]),
+      settings,
       media: media.rows.map((item) => ({ ...item, id: String(item.id), createdAt: item.created_at, updatedAt: item.updated_at })),
       eligibleSubscribers: subscribers.rows,
       mediaStorageConnected: false,
@@ -90,19 +83,10 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Presence settings are invalid." }, { status: 400 });
   }
   try {
-    const result = await getDb().query(`INSERT INTO creator_presence_settings
-      (creator_id, proactive_presence_enabled, presence_intensity, quiet_windows, timezone_name,
-       flirting_permitted, suggestive_media_permitted, synthetic_voice_permitted, updated_at)
-      VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,now())
-      ON CONFLICT (creator_id) DO UPDATE SET proactive_presence_enabled=EXCLUDED.proactive_presence_enabled,
-       presence_intensity=EXCLUDED.presence_intensity, quiet_windows=EXCLUDED.quiet_windows,
-       timezone_name=EXCLUDED.timezone_name, flirting_permitted=EXCLUDED.flirting_permitted,
-       suggestive_media_permitted=EXCLUDED.suggestive_media_permitted,
-       synthetic_voice_permitted=EXCLUDED.synthetic_voice_permitted, updated_at=now()
-      RETURNING proactive_presence_enabled, presence_intensity, quiet_windows, timezone_name,
-       flirting_permitted, suggestive_media_permitted, synthetic_voice_permitted`,
-      [creatorId, body.proactivePresenceEnabled, body.intensity, JSON.stringify(body.quietWindows), body.timezoneName,
-        body.flirtingPermitted, body.suggestiveMediaPermitted, body.syntheticVoicePermitted]);
-    return NextResponse.json({ settings: safeSettings(result.rows[0]) }, { headers: { "Cache-Control": "no-store" } });
+    const settings = await saveCreatorPresenceSettings(
+      creatorId,
+      body as unknown as CreatorPresenceSettings,
+    );
+    return NextResponse.json({ settings }, { headers: { "Cache-Control": "no-store" } });
   } catch { return NextResponse.json({ error: "Presence settings could not be saved." }, { status: 503 }); }
 }
