@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isDueOpenLoopEligible } from "@/lib/presenceEvaluation";
+import { getTwinResponseTraceSummary } from "@/lib/devRelationshipLifecycleDisplay";
 import type {
   LifecycleAction,
   LifecycleScenarioId,
@@ -97,6 +98,9 @@ export default function RelationshipLifecycleReview() {
   }
 
   const scenario = scenarios.find((item) => item.id === scenarioId);
+  const twinResponseTrace = getTwinResponseTraceSummary(
+    Boolean(state?.rhythm.twinResponseCreatedFromHumanAppearance),
+  );
   if (error && !state) return <section className={styles.root}><p role="alert">{error}</p></section>;
 
   return (
@@ -226,7 +230,7 @@ export default function RelationshipLifecycleReview() {
             <div className={styles.scenarioHeading}>
               <div>
                 <h3 id="rhythm-title">Relationship Rhythm</h3>
-                <p>Creator appearances are explicitly human-authored fixture events. Twin responses here are trace records only.</p>
+                <p><code>HUMAN_APPEARANCE</code> is human-authored. A Subscriber response can follow it. The optional Twin response trace is local rhythm metadata only: it does not generate a Twin reply, make a provider call, or send a message.</p>
               </div>
             </div>
             <div className={styles.controls}>
@@ -244,7 +248,7 @@ export default function RelationshipLifecycleReview() {
               <div><dt>Delivered Twin Presence</dt><dd>{state?.rhythm.priorPresenceEventId ?? "None yet"}</dd></div>
               <div><dt>HUMAN_APPEARANCE</dt><dd>{state?.rhythm.humanAppearanceEventId ?? "None yet"}</dd></div>
               <div><dt>Subscriber response</dt><dd>{state?.rhythm.subscriberResponseEventId ?? "None yet"}</dd></div>
-              <div><dt>Twin response from HUMAN_APPEARANCE</dt><dd>{state?.rhythm.twinResponseCreatedFromHumanAppearance ? "Yes · trace only" : "No"}</dd></div>
+              <div><dt>{twinResponseTrace.label}</dt><dd>{twinResponseTrace.value}</dd></div>
             </dl>
           </section>
 
