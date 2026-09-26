@@ -1,0 +1,73 @@
+MANUAL REVIEW FIXTURE ONLY — prepare one published Creator for positive Campaign conversion testing
+
+The anonymous Campaign landing bug is resolved correctly.
+
+Do NOT publish beta-b.
+
+beta-b should remain DRAFT and retain its existing role in frozen-system testing.
+
+We now need one isolated PUBLISHED Development Creator fixture for the positive manual-review path:
+
+Campaign
+→ anonymous visit
+→ canonical Relationship Profile
+→ eligible First Month Offer
+→ relationship start
+→ mock subscription
+→ attribution
+
+Use an existing published sample Creator such as Mira Sample if it can safely support this test without changing ownership or frozen relationship data.
+
+If an existing published sample Creator cannot safely support the complete flow, create the smallest isolated development-only fixture necessary.
+
+Requirements for the review Creator:
+
+- PUBLISHED
+- anonymously viewable at /c/[slug]
+- canonical Relationship Profile renderer
+- regular Creator Treat:
+  $14.99/month
+- regular Treat active
+- invitation:
+  "Keep my coffee habit alive and stay a little closer ☕"
+- CTA:
+  "Stay a little closer"
+- active FIRST_MONTH offer:
+  $7.49 first month
+  then $14.99/month
+- invitation:
+  "still lurking? 😉"
+- campaign:
+  name: Saturday Coffee
+  source: Instagram
+  attached to the $7.49 FIRST_MONTH offer
+- campaign results begin from a clean development-review baseline where practical
+
+Do not add real payments.
+Do not add production data.
+Do not alter beta-b.
+Do not alter frozen Conversation / Brain / Presence / Memory systems.
+Do not perform a schema migration.
+Do not weaken publication gating.
+Do not make draft Creators public.
+Do not bypass offer eligibility.
+
+This is fixture preparation for manual review, not a new product feature.
+
+After preparing it, report only:
+
+1. Creator display name
+2. Creator slug
+3. confirmation PUBLISHED
+4. regular Treat state
+5. First Month offer state
+6. Campaign name/source
+7. exact Campaign path to open as an anonymous visitor
+8. starting attribution counts
+9. whether any existing sample data had to be changed
+
+Run the relevant tests if fixture preparation touches code or seed logic.
+
+End exactly:
+
+READY_FOR_PUBLISHED_CAMPAIGN_MANUAL_REVIEW
