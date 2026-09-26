@@ -287,6 +287,137 @@ CREATE TABLE IF NOT EXISTS relationship_memories (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- Subscriber-provided continuity is separate from Creator-confirmed authority memories.
+CREATE TABLE IF NOT EXISTS relationship_continuity_memories (
+  id uuid PRIMARY KEY,
+  relationship_id text NOT NULL REFERENCES relationships(id) ON DELETE CASCADE,
+  source_message_id uuid REFERENCES conversation_messages(id) ON DELETE CASCADE,
+  memory_type text NOT NULL CHECK (memory_type IN (
+    'FACT', 'OPEN_LOOP', 'SHARED_MOMENT', 'INSIDE_JOKE',
+    'RECURRING_CONTEXT', 'BOUNDARY', 'PENDING_HUMAN_REPLY',
+    'MEDIA_HISTORY', 'PRESENCE_HISTORY'
+  )),
+  source_type text NOT NULL CHECK (source_type IN (
+    'SUBSCRIBER_MESSAGE', 'CREATOR_CONFIRMATION', 'TWIN_EVENT', 'MEDIA_EVENT', 'PRESENCE_EVENT'
+  )),
+  normalized_key text NOT NULL CHECK (length(trim(normalized_key)) BETWEEN 1 AND 180),
+  content text NOT NULL CHECK (length(trim(content)) BETWEEN 1 AND 1000),
+  confidence numeric(4,3) NOT NULL DEFAULT 0.500 CHECK (confidence BETWEEN 0 AND 1),
+  share_class text NOT NULL DEFAULT 'RELATIONSHIP_PRIVATE' CHECK (share_class IN (
+    'PLATFORM_INTERACTION', 'PLATFORM_GENERAL_INTEREST', 'RELATIONSHIP_PRIVATE', 'SENSITIVE_PRIVATE'
+  )),
+  evidence_count integer NOT NULL DEFAULT 1 CHECK (evidence_count > 0),
+  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'resolved', 'inactive')),
+  due_at timestamptz,
+  last_referenced_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE relationship_continuity_memories
+  DROP CONSTRAINT IF EXISTS relationship_continuity_memories_relationship_id_fkey;
+ALTER TABLE relationship_continuity_memories
+  ADD CONSTRAINT relationship_continuity_memories_relationship_id_fkey
+  FOREIGN KEY (relationship_id) REFERENCES relationships(id) ON DELETE CASCADE;
+ALTER TABLE relationship_continuity_memories
+  DROP CONSTRAINT IF EXISTS relationship_continuity_memories_source_message_id_fkey;
+ALTER TABLE relationship_continuity_memories
+  ADD CONSTRAINT relationship_continuity_memories_source_message_id_fkey
+  FOREIGN KEY (source_message_id) REFERENCES conversation_messages(id) ON DELETE CASCADE;
+CREATE UNIQUE INDEX IF NOT EXISTS relationship_continuity_active_key
+  ON relationship_continuity_memories (relationship_id, memory_type, normalized_key)
+  WHERE status = 'active';
+CREATE INDEX IF NOT EXISTS relationship_continuity_recent
+  ON relationship_continuity_memories (relationship_id, status, last_referenced_at DESC);
+
+-- Platform-level interaction priors contain bounded aggregates only, never message text.
+-- Cross-Creator reuse is opt-in and defaults off.
+CREATE TABLE IF NOT EXISTS subscriber_interaction_fingerprints (
+  subscriber_id text PRIMARY KEY REFERENCES subscribers(id) ON DELETE CASCADE,
+  fingerprint jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(fingerprint) = 'object'),
+  cross_creator_enabled boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE subscriber_interaction_fingerprints
+  DROP CONSTRAINT IF EXISTS subscriber_interaction_fingerprints_subscriber_id_fkey;
+ALTER TABLE subscriber_interaction_fingerprints
+  ADD CONSTRAINT subscriber_interaction_fingerprints_subscriber_id_fkey
+  FOREIGN KEY (subscriber_id) REFERENCES subscribers(id) ON DELETE CASCADE;
+
+-- Presence permissions are independent from relationship sentiment authority.
+CREATE TABLE IF NOT EXISTS creator_presence_settings (
+  creator_id text PRIMARY KEY REFERENCES creators(id) ON DELETE CASCADE,
+  proactive_presence_enabled boolean NOT NULL DEFAULT false,
+  presence_intensity text NOT NULL DEFAULT 'NORMAL' CHECK (presence_intensity IN ('QUIET', 'NORMAL', 'CLOSE')),
+  quiet_windows jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(quiet_windows) = 'array'),
+  timezone_name text NOT NULL DEFAULT 'UTC',
+  flirting_permitted boolean NOT NULL DEFAULT false,
+  suggestive_media_permitted boolean NOT NULL DEFAULT false,
+  synthetic_voice_permitted boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE creator_presence_settings
+  DROP CONSTRAINT IF EXISTS creator_presence_settings_creator_id_fkey;
+ALTER TABLE creator_presence_settings
+  ADD CONSTRAINT creator_presence_settings_creator_id_fkey
+  FOREIGN KEY (creator_id) REFERENCES creators(id) ON DELETE CASCADE;
+
+-- Metadata-only library foundation; object bytes live outside PostgreSQL.
+CREATE TABLE IF NOT EXISTS creator_media_assets (
+  id uuid PRIMARY KEY,
+  creator_id text NOT NULL REFERENCES creators(id) ON DELETE CASCADE,
+  media_type text NOT NULL CHECK (media_type IN ('PHOTO', 'SHORT_VIDEO', 'RECORDED_VOICE')),
+  storage_reference text NOT NULL CHECK (length(trim(storage_reference)) BETWEEN 1 AND 500),
+  internal_description text NOT NULL CHECK (length(trim(internal_description)) BETWEEN 1 AND 500),
+  mood_context_tags text[] NOT NULL DEFAULT '{}',
+  persona_eligibility text[] NOT NULL DEFAULT '{}',
+  intensity text NOT NULL DEFAULT 'CASUAL' CHECK (intensity IN ('CASUAL', 'WARM', 'FLIRTY', 'SUGGESTIVE')),
+  twin_delivery_allowed boolean NOT NULL DEFAULT false,
+  reuse_allowed boolean NOT NULL DEFAULT false,
+  subscriber_scope text NOT NULL DEFAULT 'HUMAN_ONLY' CHECK (
+    subscriber_scope IN ('ALL_ELIGIBLE', 'RELATIONSHIP_STAGE', 'SPECIFIC_SUBSCRIBER', 'HUMAN_ONLY')
+  ),
+  relationship_stage text,
+  subscriber_id text,
+  active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (creator_id, subscriber_id)
+    REFERENCES relationships (creator_id, subscriber_id) ON DELETE CASCADE,
+  CONSTRAINT creator_media_assets_scope_check CHECK (
+    (subscriber_scope = 'SPECIFIC_SUBSCRIBER' AND subscriber_id IS NOT NULL AND relationship_stage IS NULL)
+    OR (subscriber_scope = 'RELATIONSHIP_STAGE' AND relationship_stage IS NOT NULL AND relationship_stage IN ('New', 'Familiar', 'Close', 'Intimate') AND subscriber_id IS NULL)
+    OR (subscriber_scope IN ('ALL_ELIGIBLE', 'HUMAN_ONLY') AND subscriber_id IS NULL AND relationship_stage IS NULL)
+  )
+);
+ALTER TABLE creator_media_assets
+  DROP CONSTRAINT IF EXISTS creator_media_assets_creator_id_fkey;
+ALTER TABLE creator_media_assets
+  ADD CONSTRAINT creator_media_assets_creator_id_fkey
+  FOREIGN KEY (creator_id) REFERENCES creators(id) ON DELETE CASCADE;
+ALTER TABLE creator_media_assets
+  DROP CONSTRAINT IF EXISTS creator_media_assets_creator_id_subscriber_id_fkey;
+ALTER TABLE creator_media_assets
+  ADD CONSTRAINT creator_media_assets_creator_id_subscriber_id_fkey
+  FOREIGN KEY (creator_id, subscriber_id) REFERENCES relationships (creator_id, subscriber_id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS creator_media_assets_by_creator
+  ON creator_media_assets (creator_id, active, media_type);
+
+ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS delivery_payload jsonb;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid = 'conversation_messages'::regclass
+      AND conname = 'conversation_messages_delivery_payload_check'
+  ) THEN
+    ALTER TABLE conversation_messages
+      ADD CONSTRAINT conversation_messages_delivery_payload_check
+      CHECK (delivery_payload IS NULL OR jsonb_typeof(delivery_payload) = 'object');
+  END IF;
+END $$;
+
 -- Request budgets are relationship-scoped and enforced before model generation.
 CREATE TABLE IF NOT EXISTS chat_usage_events (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

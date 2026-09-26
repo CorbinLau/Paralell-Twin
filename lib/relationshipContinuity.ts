@@ -1,0 +1,206 @@
+export const continuitySignalTypes = [
+  "FACT",
+  "OPEN_LOOP",
+  "SHARED_MOMENT",
+  "INSIDE_JOKE",
+  "RECURRING_CONTEXT",
+  "BOUNDARY",
+] as const;
+export type ContinuitySignalType = typeof continuitySignalTypes[number];
+
+export const continuitySourceTypes = ["SUBSCRIBER_MESSAGE"] as const;
+export type ContinuitySourceType = typeof continuitySourceTypes[number];
+
+export const continuityShareClasses = [
+  "PLATFORM_INTERACTION",
+  "PLATFORM_GENERAL_INTEREST",
+  "RELATIONSHIP_PRIVATE",
+  "SENSITIVE_PRIVATE",
+] as const;
+export type ContinuityShareClass = typeof continuityShareClasses[number];
+
+export type ContinuitySignal = {
+  type: ContinuitySignalType;
+  sourceType: ContinuitySourceType;
+  sourceText: string;
+  confidence: number;
+  normalizedKey: string;
+  safeSummary: string;
+  shareClass: ContinuityShareClass;
+  observedAt: string;
+  dueAt?: string;
+  expiresAt?: string;
+  recurrenceKey?: string;
+  active: boolean;
+  contradiction?: {
+    signal: "CORRECTION" | "DEACTIVATION";
+    reason: string;
+  };
+};
+
+export type ExtractContinuityOptions = {
+  occurrenceAt: Date | string;
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+const iso = (value: Date | string) => {
+  const date = value instanceof Date ? new Date(value) : new Date(value);
+  if (Number.isNaN(date.getTime())) throw new Error("occurrenceAt must be a valid timestamp.");
+  return date.toISOString();
+};
+
+function signal(
+  type: ContinuitySignalType,
+  sourceText: string,
+  observedAt: string,
+  normalizedKey: string,
+  safeSummary: string,
+  confidence: number,
+  extra: Partial<ContinuitySignal> = {},
+): ContinuitySignal {
+  return {
+    type,
+    sourceType: "SUBSCRIBER_MESSAGE",
+    sourceText,
+    confidence,
+    normalizedKey,
+    safeSummary,
+    shareClass: "RELATIONSHIP_PRIVATE",
+    observedAt,
+    active: true,
+    ...extra,
+  };
+}
+
+function dueDate(text: string, occurrence: Date): string | undefined {
+  if (/\b(?:tomorrow|next day)\b/i.test(text)) return new Date(occurrence.getTime() + DAY).toISOString();
+  if (/\b(?:today|tonight|this evening|this morning)\b/i.test(text)) return occurrence.toISOString();
+  if (/\bnext week\b/i.test(text)) return new Date(occurrence.getTime() + 7 * DAY).toISOString();
+  // A weekday is only useful when the Subscriber explicitly supplies it.
+  const weekday = text.match(/\b(?:on\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i)?.[1];
+  if (!weekday) return undefined;
+  const names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const target = names.indexOf(weekday.toLowerCase());
+  const delta = (target - occurrence.getUTCDay() + 7) % 7 || 7;
+  return new Date(occurrence.getTime() + delta * DAY).toISOString();
+}
+
+function durationExpiry(text: string, occurrence: Date): string | undefined {
+  if (/\btonight\b/i.test(text)) {
+    const end = new Date(occurrence);
+    end.setUTCHours(23, 59, 59, 999);
+    return end.toISOString();
+  }
+  const hours = text.match(/\b(?:for\s+)?(\d+)\s+hours?\b/i)?.[1];
+  if (hours) return new Date(occurrence.getTime() + Number(hours) * 60 * 60 * 1000).toISOString();
+  return undefined;
+}
+
+function firstMatch(text: string, patterns: RegExp[]) {
+  return patterns.find((pattern) => pattern.test(text));
+}
+
+/**
+ * Extracts only observable, relationship-private continuity from Subscriber wording.
+ * This is deliberately conservative: it never derives a psychological label or a
+ * platform-wide interest, and it does not invent a follow-up time.
+ */
+export function extractRelationshipContinuitySignals(
+  message: string,
+  options: ExtractContinuityOptions,
+): ContinuitySignal[] {
+  const text = message.trim();
+  if (!text) return [];
+  const observedAt = iso(options.occurrenceAt);
+  const occurrence = new Date(observedAt);
+  const signals: ContinuitySignal[] = [];
+
+  const space = text.match(/\b(?:i\s+)?need\s+some\s+space(?:\s+(tonight|for\s+\d+\s+hours?))?\b/i);
+  if (space) {
+    return [signal(
+      "BOUNDARY",
+      text,
+      observedAt,
+      "boundary:space",
+      "Subscriber asked for space.",
+      0.99,
+      { expiresAt: durationExpiry(text, occurrence) },
+    )];
+  }
+
+  const correction = firstMatch(text, [
+    /\bno longer\s+(?:commut(?:e|ing)|travel(?:ing)?\s+to\s+work)\b/i,
+    /\b(?:i\s+)?work(?:ing)?\s+from\s+home\b/i,
+    /\bi\s+don['’]?t\s+(?:commute|take the train)\b/i,
+  ]);
+  if (correction) {
+    signals.push(signal(
+      "RECURRING_CONTEXT",
+      text,
+      observedAt,
+      "context:commute",
+      "Subscriber corrected their commuting routine.",
+      0.98,
+      { recurrenceKey: "COMMUTE", active: false, contradiction: { signal: "DEACTIVATION", reason: correction.source } },
+    ));
+  }
+
+  // A direct "I commute ..." statement is both a concrete continuity item and
+  // recurrence evidence. Keep it as the primary signal so callers can use the
+  // open-loop path while retaining its recurrence key for later accumulation.
+  const directCommute = text.match(/\bi\s+commute\s+(?:to|from)\s+(?:work|home)\b/i);
+  if (directCommute && !correction) {
+    signals.push(signal("OPEN_LOOP", text, observedAt, "open-loop:commute", "Subscriber described commuting to or from work.", 0.8, {
+      recurrenceKey: "COMMUTE",
+    }));
+  }
+  const commute = text.match(/\b(?:i['’]?m|i\s+am|i)\s+(?:on\s+)?(?:the\s+)?(?:train|bus)\s+(?:to|from)\s+(?:work|home)\b|\bmy\s+commute\b/i);
+  if (commute && !correction) {
+    signals.push(signal("RECURRING_CONTEXT", text, observedAt, "context:commute", "Subscriber described a commute.", 0.8, {
+      recurrenceKey: "COMMUTE",
+    }));
+  }
+  const recurring = [
+    { key: "LUNCH_BREAK", pattern: /\b(?:on\s+my\s+)?lunch\s+break\b/i, summary: "Subscriber described a lunch break." },
+    { key: "AFTER_WORK", pattern: /\bafter\s+work\b/i, summary: "Subscriber described their after-work time." },
+    { key: "LATE_NIGHT", pattern: /\b(?:late\s+night|up\s+late)\b/i, summary: "Subscriber described a late-night context." },
+    { key: "WEEKEND_MORNING", pattern: /\bweekend\s+(?:morning|mornings)\b/i, summary: "Subscriber described a weekend morning." },
+    { key: "TRAVEL", pattern: /\b(?:i['’]?m|i\s+am)\s+(?:flying|travell?ing|traveling)\b/i, summary: "Subscriber described current travel." },
+    { key: "BEFORE_EVENT", pattern: /\bbefore\s+(?:my|the)\s+(?:event|presentation|interview)\b/i, summary: "Subscriber described time before an event." },
+    { key: "AFTER_EVENT", pattern: /\bafter\s+(?:my|the)\s+(?:event|presentation|interview)\b/i, summary: "Subscriber described time after an event." },
+  ];
+  for (const item of recurring) {
+    if (item.pattern.test(text) && !(item.key === "TRAVEL" && /\bflying\s+to\b/i.test(text))) {
+      signals.push(signal("RECURRING_CONTEXT", text, observedAt, `context:${item.key.toLowerCase()}`, item.summary, 0.78, { recurrenceKey: item.key }));
+    }
+  }
+
+  const openLoop = firstMatch(text, [
+    /\b(?:i['’]?ve|i\s+have)\s+got\s+(?:(?:a|an)\s+)?(?:job\s+)?interview\b/i,
+    /\b(?:i['’]?ve|i\s+have)\s+got\s+(?:a\s+)?(?:huge\s+)?presentation\b/i,
+    /\b(?:my|a|the)\s+(?:huge\s+)?presentation\b/i,
+    /\bfirst\s+day\s+(?:at|of)\s+(?:the\s+)?new\s+job\b/i,
+    /\bmy\s+dog\s+is\s+(?:sick|ill|unwell)\b/i,
+    /\bi['’]?m\s+flying\s+to\b/i,
+    /\bi['’]?ll\s+tell\s+you\s+later\b/i,
+  ]);
+  if (openLoop) {
+    if (/presentation/i.test(openLoop.source) &&
+      !/\b(?:tomorrow|today|tonight|next\s+week|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(text)) {
+      return signals;
+    }
+    let key = /dog\s+is/i.test(openLoop.source) ? "dog-health-follow-up" : "follow-up";
+    if (/interview/i.test(openLoop.source)) key = "interview-result";
+    else if (/presentation/i.test(openLoop.source)) key = "presentation-result";
+    else if (/first\s+day|new\s+job/i.test(openLoop.source)) key = "new-job-first-day";
+    else if (/flying/i.test(openLoop.source)) key = "trip";
+    else if (/tell/i.test(openLoop.source)) key = "ask-later";
+    signals.push(signal("OPEN_LOOP", text, observedAt, `open-loop:${key}`, "Subscriber mentioned something to follow up on.", 0.88, {
+      dueAt: dueDate(text, occurrence),
+    }));
+  }
+
+  return signals;
+}
+
+export const extractContinuitySignals = extractRelationshipContinuitySignals;

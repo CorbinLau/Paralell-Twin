@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { getPendingHumanReplies, getRecentResolvedReplies } from "@/lib/pendingHumanReplies";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { getDb } from "@/lib/db";
+import { getCreatorActivitySummary } from "@/lib/relationshipContinuityStore";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +17,14 @@ export async function GET() {
     throw error;
   }
   try {
-    const [replies, resolved, canon] = await Promise.all([getPendingHumanReplies(creatorId), getRecentResolvedReplies(creatorId), getActiveCreatorCanon(creatorId)]);
+    const [replies, resolved, canon, activity] = await Promise.all([
+      getPendingHumanReplies(creatorId),
+      getRecentResolvedReplies(creatorId),
+      getActiveCreatorCanon(creatorId),
+      getCreatorActivitySummary(getDb(), creatorId),
+    ]);
     return NextResponse.json(
-      { count: replies.length, replies, resolved, creatorDisplayName: canon.name },
+      { count: replies.length, replies, resolved, activity, creatorDisplayName: canon.name },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch {

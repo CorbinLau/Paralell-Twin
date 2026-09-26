@@ -1,0 +1,65 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { PresenceLabInspection } from "@/lib/presenceLabScenarios";
+import styles from "./PresenceLab.module.css";
+
+export default function PresenceLab({ className }: { className?: string }) {
+  const [items, setItems] = useState<PresenceLabInspection[]>([]);
+  const [selected, setSelected] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    fetch("/api/dev/presence-lab", { cache: "no-store" })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error ?? "Presence Lab unavailable.");
+        setItems(data.scenarios);
+        setSelected(data.scenarios[0]?.scenario.id ?? "");
+      })
+      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Presence Lab unavailable."));
+  }, []);
+  const item = items.find((entry) => entry.scenario.id === selected) ?? items[0];
+  if (error) return <main className={`${className ?? ""} ${styles.root}`}><p role="alert">{error}</p></main>;
+  return (
+    <main className={`${className ?? ""} ${styles.root}`}>
+      <header className={styles.header}>
+        <div><p className={styles.eyebrow}>Internal testing · Development only</p><h1>Presence Lab</h1><p>Inspect deterministic continuity, timing, modality, and safety decisions without saving or sending anything.</p></div>
+        <aside className={styles.notice}>Read-only fixtures. Provider calls: 0. No media is real or delivered.</aside>
+      </header>
+      <div className={styles.layout}>
+        <nav className={styles.sidebar} aria-label="Presence scenarios">
+          <h2>Scenarios</h2>
+          {items.map((entry) => <button className={entry.scenario.id === selected ? styles.selected : ""} aria-pressed={entry.scenario.id === selected} key={entry.scenario.id} type="button" onClick={() => setSelected(entry.scenario.id)}><strong>{entry.scenario.label}</strong><span>{entry.scenario.title}</span></button>)}
+        </nav>
+        {item ? <Inspection item={item} /> : <section className={styles.empty}>Loading deterministic fixtures…</section>}
+      </div>
+    </main>
+  );
+}
+
+function Inspection({ item }: { item: PresenceLabInspection }) {
+  const { scenario, memories, openLoops, recurringContexts, subscriberInteractionFingerprint: fingerprint, crossRelationshipPrior, crossCreatorPriorEnabled, permissions, eligibleMedia, recentHistory, pulse, orchestrator, authority, chatReplyPreview, finalDeliveryPreview } = item;
+  return <section className={styles.inspection} aria-labelledby="presence-scenario-title">
+    <header><p className={styles.eyebrow}>Selected scenario</p><h2 id="presence-scenario-title">{scenario.title}</h2><p>{scenario.subscriberMessage}</p></header>
+    <div className={styles.result}><div><span>Presence Pulse</span><strong className={pulse.decision === "SEND" ? styles.send : styles.noSend}>{pulse.decision}</strong><small>{pulse.reason}</small></div><div><span>Orchestrator</span><strong>{orchestrator.modality}</strong><small>{orchestrator.reason}</small></div><div><span>Authority</span><strong>{authority.status}</strong><small>{authority.summary}</small></div></div>
+    <section className={styles.preview}>
+      <span className={styles.eyebrow}>Preview only · Nothing is sent</span>
+      <p><strong>Proactive result:</strong> {orchestrator.modality}. {finalDeliveryPreview}</p>
+      <p><strong>Normal chat reply after the existing gates:</strong> {chatReplyPreview}</p>
+      {orchestrator.voiceProvenance && <small>Voice provenance: {orchestrator.voiceProvenance === "SYNTHETIC_TWIN" ? "Synthetic Twin voice" : "Creator-recorded voice"}; no audio was generated.</small>}
+    </section>
+    <div className={styles.grid}>
+      <InspectionBlock title="Relationship memory"><JsonList items={memories.map((memory) => `${memory.type}: ${memory.safeSummary}`)} empty="None extracted" /></InspectionBlock>
+      <InspectionBlock title="Open loops"><JsonList items={openLoops.map((loop) => `${loop.normalizedKey}${loop.dueAt ? ` · due ${loop.dueAt}` : ""}`)} empty="None" /></InspectionBlock>
+      <InspectionBlock title="Recurring context"><JsonList items={recurringContexts.map((context) => `${context.recurrenceKey ?? context.normalizedKey} · evidence ${context.confidence}`)} empty="None" /></InspectionBlock>
+      <InspectionBlock title="Subscriber interaction aggregates"><JsonList items={[`Text: ${JSON.stringify(fingerprint.textLength.values)}`, `Modality: ${JSON.stringify(fingerprint.modality.values)}`, `Provenance: ${fingerprint.textLength.provenance.join(", ") || "None"}`]} empty="None" /></InspectionBlock>
+      <InspectionBlock title="Creator permissions"><JsonList items={Object.entries(permissions).map(([key, value]) => `${key}: ${value ? "permitted" : "not permitted"}`)} empty="None" /></InspectionBlock>
+       <InspectionBlock title="Media fixtures"><JsonList items={eligibleMedia.map((asset) => `${asset.id} · ${asset.mediaType} · ${asset.scope} · ${asset.eligibility.reason} · ${asset.fixtureStatus}`)} empty="No fixtures" /></InspectionBlock>
+      <InspectionBlock title="Recent presence history"><JsonList items={recentHistory} empty="None" /></InspectionBlock>
+       <InspectionBlock title="Cross-Creator prior"><JsonList items={crossRelationshipPrior ? [`Sharing enabled: ${crossCreatorPriorEnabled ? "yes" : "no"}`, crossRelationshipPrior.summary, `Share class: ${crossRelationshipPrior.shareClass}`] : []} empty="Not applicable" /></InspectionBlock>
+    </div>
+  </section>;
+}
+
+function InspectionBlock({ title, children }: { title: string; children: React.ReactNode }) { return <section className={styles.block}><h3>{title}</h3>{children}</section>; }
+function JsonList({ items, empty }: { items: string[]; empty: string }) { return items.length ? <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul> : <p className={styles.muted}>{empty}</p>; }

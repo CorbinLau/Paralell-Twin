@@ -7,6 +7,14 @@ import { createPendingHumanReply } from "./pendingHumanReplies";
 import { deriveCreatorSentiment } from "./relationshipSentiment";
 import type { CreatorSentiment } from "./relationshipSentiment";
 import { splitExpressionMessageUnits } from "./creatorExpression";
+import { persistRelationshipContinuity, type ContinuityQueryClient } from "./relationshipContinuityStore";
+
+export type DeliveryPayload = {
+  modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
+  mediaId?: string;
+  voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
+  fixture?: boolean;
+};
 
 export type LiveMessage = {
   id: string;
@@ -15,9 +23,23 @@ export type LiveMessage = {
   createdAt: string;
   source: "human" | "twin";
   parts: string[];
+  delivery?: DeliveryPayload;
 };
 
-type MessageRow = { id: string; role: "subscriber" | "creator"; source: "human" | "twin"; content: string; created_at: Date };
+type MessageRow = { id: string; role: "subscriber" | "creator"; source: "human" | "twin"; content: string; created_at: Date; delivery_payload?: unknown };
+
+function parseDelivery(value: unknown): DeliveryPayload | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const item = value as Record<string, unknown>;
+  const modalities = ["TEXT", "SYNTHETIC_VOICE", "RECORDED_VOICE", "PHOTO", "SHORT_VIDEO", "TEXT_MEDIA", "VOICE_MEDIA"];
+  if (typeof item.modality !== "string" || !modalities.includes(item.modality)) return undefined;
+  return {
+    modality: item.modality as DeliveryPayload["modality"],
+    ...(typeof item.mediaId === "string" ? { mediaId: item.mediaId } : {}),
+    ...(item.voiceProvenance === "CREATOR_RECORDED" || item.voiceProvenance === "SYNTHETIC_TWIN" ? { voiceProvenance: item.voiceProvenance } : {}),
+    ...(typeof item.fixture === "boolean" ? { fixture: item.fixture } : {}),
+  };
+}
 
 function toLiveMessage(row: MessageRow): LiveMessage {
   return {
@@ -27,6 +49,7 @@ function toLiveMessage(row: MessageRow): LiveMessage {
     createdAt: row.created_at.toISOString(),
     source: row.source,
     parts: splitExpressionMessageUnits(row.content),
+    delivery: parseDelivery(row.delivery_payload),
   };
 }
 
@@ -138,7 +161,7 @@ export async function getChatExchangeByRequestId(relationshipId: string, request
   };
 }
 
-export async function persistChatExchange(relationshipId: string, question: string, reply: string, red: boolean, requestId: string) {
+export async function persistChatExchange(relationshipId: string, question: string, reply: string, red: boolean, requestId: string, delivery?: DeliveryPayload) {
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
@@ -146,7 +169,7 @@ export async function persistChatExchange(relationshipId: string, question: stri
       `INSERT INTO conversation_messages (id, relationship_id, role, source, content, request_id)
        VALUES ($1, $2, 'subscriber', 'human', $3, $4::uuid)
         ON CONFLICT (relationship_id, request_id) DO NOTHING
-        RETURNING id, role, source, content, created_at`,
+         RETURNING id, role, source, content, created_at`,
       [randomUUID(), relationshipId, question, requestId],
     );
     if (!subscriber.rows[0]) {
@@ -157,11 +180,30 @@ export async function persistChatExchange(relationshipId: string, question: stri
     }
     if (red) await createPendingHumanReply(relationshipId, question, client);
     const twin = await client.query<MessageRow>(
-      `INSERT INTO conversation_messages (id, relationship_id, role, source, content, reply_to_message_id)
-       VALUES ($1, $2, 'creator', 'twin', $3, $4::uuid)
+       `INSERT INTO conversation_messages (id, relationship_id, role, source, content, reply_to_message_id)
+        VALUES ($1, $2, 'creator', 'twin', $3, $4::uuid)
         RETURNING id, role, source, content, created_at`,
-      [randomUUID(), relationshipId, reply, subscriber.rows[0].id],
+       [randomUUID(), relationshipId, reply, subscriber.rows[0].id],
     );
+     const prior = await client.query<{ content: string }>(
+       `SELECT content FROM conversation_messages
+        WHERE relationship_id = $1 AND role = 'creator' AND id <> $2
+        ORDER BY message_order DESC LIMIT 1`,
+       [relationshipId, twin.rows[0].id],
+     );
+     const continuityClient: ContinuityQueryClient = {
+       query: async <T = Record<string, unknown>>(text: string, values?: unknown[]) => {
+         if (/^(BEGIN|COMMIT|ROLLBACK)$/i.test(text.trim())) return { rows: [] as T[] };
+         return client.query(text, values) as unknown as Promise<{ rows: T[] }>;
+       },
+     };
+     await persistRelationshipContinuity(continuityClient, {
+       relationshipId,
+       subscriberMessageId: subscriber.rows[0].id,
+       subscriberMessage: question,
+       occurrenceAt: subscriber.rows[0].created_at,
+       previousTwinReply: prior.rows[0]?.content,
+     });
     await client.query("COMMIT");
      return {
        reply,

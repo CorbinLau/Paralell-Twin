@@ -20,6 +20,8 @@ import {
 } from "@/lib/relationshipPipeline";
 import { runConversationTurn } from "@/lib/conversationTurn";
 import { getCreatorLinguisticProfile } from "@/lib/creatorFingerprintStore";
+import { getDb } from "@/lib/db";
+import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior } from "@/lib/relationshipContinuityStore";
 
 export async function POST(request: Request) {
   let body: { message?: unknown; relationship?: unknown; personaKey?: unknown; persona?: unknown; requestId?: unknown };
@@ -80,6 +82,10 @@ export async function POST(request: Request) {
     const stage = relationship.stage;
     const creatorCanon = await getActiveCreatorCanon(relationship.creatorId);
     const creatorSentiment = await getRelationshipCreatorSentiment(relationship.id, creatorCanon);
+    const [subscriberContinuity, subscriberInteractionPrior] = await Promise.all([
+      getActiveRelationshipContinuity(getDb(), relationship.id),
+      getPermittedSubscriberInteractionPrior(getDb(), relationship.subscriberId),
+    ]);
     const evaluation = evaluateMessage(message, stage, persona, creatorSentiment);
     const immediateTurnInput = {
       message,
@@ -91,6 +97,8 @@ export async function POST(request: Request) {
       subscriberName: relationship.subscriberName,
       relationshipId: relationship.id,
       history: [],
+      subscriberContinuity,
+      subscriberInteractionPrior,
     };
 
     if (evaluation.status === "RED") {
@@ -140,6 +148,8 @@ export async function POST(request: Request) {
       relationshipId: relationship.id,
       history,
       humanConfirmedMemories,
+      subscriberContinuity,
+      subscriberInteractionPrior,
       mode: "Mystery", // Browser-selected mode never asserts human authorship.
     });
     return NextResponse.json(await persistChatExchange(

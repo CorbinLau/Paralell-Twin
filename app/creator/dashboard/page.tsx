@@ -17,6 +17,11 @@ type PendingReply = {
 
 type SavedDraft = Pick<PendingReply, "id" | "status" | "draftReply" | "draftUpdatedAt">;
 type ResolvedReply = { id: string; message: string; humanReply: string; resolvedAt: string; needsReview: boolean };
+type ActivitySummary = {
+  recentMessages: Array<{ role: "creator"; source: "human" | "twin"; content: string; created_at: string }>;
+  openLoops: Array<{ content: string; due_at: string | null }>;
+  pendingHumanReplies: Array<{ original_question: string; created_at: string }>;
+};
 
 export default function CreatorDashboardPage() {
   const [pending, setPending] = useState<PendingReply[] | null>(null);
@@ -30,6 +35,7 @@ export default function CreatorDashboardPage() {
   const [sendNotice, setSendNotice] = useState<string | null>(null);
   const [draftError, setDraftError] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
+  const [awayActivity, setAwayActivity] = useState<string[]>([]);
 
   const refreshPending = useCallback(async () => {
     setPendingError(null);
@@ -41,8 +47,10 @@ export default function CreatorDashboardPage() {
           ? "Live pending replies are available in the development prototype only."
           : "Could not load pending replies. Please try again.");
       }
-      const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[]; creatorDisplayName?: string };
-      if (!Array.isArray(data.replies) || !Array.isArray(data.resolved) || !data.replies.every(
+      const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[]; creatorDisplayName?: string; activity?: ActivitySummary };
+      if (!Array.isArray(data.replies) || !Array.isArray(data.resolved) || !data.activity ||
+          !Array.isArray(data.activity.recentMessages) || !Array.isArray(data.activity.openLoops) ||
+          !Array.isArray(data.activity.pendingHumanReplies) || !data.replies.every(
         (item) => typeof item.id === "string" && typeof item.subscriberName === "string" &&
           typeof item.message === "string" && typeof item.createdAt === "string" &&
           (item.status === "pending" || item.status === "drafted") &&
@@ -54,6 +62,11 @@ export default function CreatorDashboardPage() {
       setCreatorName(data.creatorDisplayName);
       setPending(data.replies);
       setResolved(data.resolved);
+      setAwayActivity([
+        ...data.activity.pendingHumanReplies.slice(0, 3).map(() => "A subscriber is waiting for your reply."),
+        ...data.activity.openLoops.slice(0, 3).map((item) => item.content),
+        ...data.activity.recentMessages.slice(0, 3).map((item) => item.content),
+      ].slice(0, 5));
     } catch (error) {
       setPendingError(error instanceof Error ? error.message : "Could not load pending replies. Please try again.");
     }
@@ -152,7 +165,7 @@ export default function CreatorDashboardPage() {
         <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
 
         <section className="creatorSummary" aria-label="At a glance">
-          <div className="creatorSummaryCard">
+           <div className="creatorSummaryCard">
             <span>Conversations continued</span>
             <strong>Unavailable</strong>
             <p>Live relationship history is not available here.</p>
@@ -162,10 +175,10 @@ export default function CreatorDashboardPage() {
             <strong>{pendingError ? "Unavailable" : pending === null ? "Checking…" : pending.length}</strong>
             <p>{pendingError ? "Live queue could not be shown." : "Questions waiting in your creator inbox."}</p>
           </div>
-          <div className="creatorSummaryCard">
+           <div className="creatorSummaryCard">
             <span>Recent relationship activity</span>
-            <strong>Unavailable</strong>
-            <p>Live relationship activity will appear when available.</p>
+             <strong>{awayActivity.length}</strong>
+             <p>Recent conversation activity.</p>
           </div>
         </section>
 
@@ -269,8 +282,10 @@ export default function CreatorDashboardPage() {
           </section>
           <section className="creatorDetailCard" aria-labelledby="activity-title">
             <div className="creatorDetailTop"><span className="kicker">Twin activity</span><span>Live data only</span></div>
-            <h2 id="activity-title">No recent activity.</h2>
-            <p className="creatorActivityNote">Live relationship activity will appear here when it is available.</p>
+            <h2 id="activity-title">{awayActivity.length ? "Recent activity." : "No recent activity."}</h2>
+            {awayActivity.length ? <ul>{awayActivity.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul> : (
+              <p className="creatorActivityNote">Live relationship activity will appear here when it is available.</p>
+            )}
           </section>
         </div>
       </main>

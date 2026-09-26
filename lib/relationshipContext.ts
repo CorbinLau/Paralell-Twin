@@ -26,6 +26,8 @@ import {
   socialResponseGuidance,
   type SocialResponseIntent,
 } from "./socialResponse";
+import type { ContinuityMemoryRow } from "./relationshipContinuityStore";
+import type { SubscriberInteractionFingerprint } from "./subscriberInteractionFingerprint";
 
 export type ConversationMessage = {
   sender: "them" | "me";
@@ -77,6 +79,8 @@ export type RelationshipContext = {
   recentCreatorReplies: string[];
   recentContext: string[];
   humanConfirmedMemories: string[];
+  subscriberContinuity: ContinuityMemoryRow[];
+  subscriberInteractionPrior: SubscriberInteractionFingerprint | null;
   relevantLongTermMemory: string[];
   preGate: {
     classification: Evaluation["status"];
@@ -105,6 +109,8 @@ export function buildRelationshipContext({
   persona,
   stage = "Familiar",
   humanConfirmedMemories = [],
+  subscriberContinuity = [],
+  subscriberInteractionPrior = null,
   creatorSentiment = createDefaultCreatorSentiment(),
   creatorCanon,
   subscriberName,
@@ -131,6 +137,8 @@ export function buildRelationshipContext({
   creatorLinguisticFingerprint?: CreatorLinguisticFingerprint | null;
   creatorStylePreferences?: CreatorStylePreference[];
   socialResponseIntent?: SocialResponseIntent;
+  subscriberContinuity?: ContinuityMemoryRow[];
+  subscriberInteractionPrior?: SubscriberInteractionFingerprint | null;
 }): RelationshipContext {
   // Legacy mock context belongs exclusively to the seeded demo relationship.
   const isDemo = relationshipId === "relationship-emma-alex";
@@ -155,6 +163,8 @@ export function buildRelationshipContext({
     recentCreatorReplies: recentCreatorReplies.slice(-4),
     recentContext: isDemo ? recentContext : [],
     humanConfirmedMemories,
+    subscriberContinuity,
+    subscriberInteractionPrior,
     relevantLongTermMemory: isDemo ? relevantMemory(message) : [],
     preGate: {
       classification: evaluation.status,
@@ -225,6 +235,12 @@ Relationship state:
 Relevant shared memory:
 ${context.recentContext.map((item) => `- ${item}`).join("\n")}
 ${context.relevantLongTermMemory.map((item) => `- ${item}`).join("\n") || "- No additional long-term memory is relevant to this message."}
+
+Subscriber-provided continuity (relationship-private; not Creator evidence):
+${context.subscriberContinuity.map((item) => `- ${item.content}`).join("\n") || "- None relevant."}
+These observations may describe Subscriber context only. Never use them as Creator feelings, intent, permissions, promises, or offline plans.
+Platform interaction prior (HOW only; never WHAT):
+${context.subscriberInteractionPrior ? "Use only to tune response shape or modality; do not infer facts, feelings, or preferences." : "- None permitted."}
 
 Selected style (expression only; never a different person, a new fact, a new intention, or a reason to override Canon or ${context.creatorCanon.name}'s confirmed answer):
 - ${styleCue}

@@ -9,6 +9,11 @@ type Message = {
   sender: "them" | "me";
   text: string;
   source?: "human" | "twin";
+  delivery?: {
+    modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
+    voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
+    fixture?: boolean;
+  };
 };
 
 type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
@@ -42,7 +47,8 @@ export default function ChatPage() {
           !Array.isArray(data.messages) || !data.messages.every(
         (item) => typeof item.id === "string" && typeof item.text === "string" &&
            (item.sender === "me" || item.sender === "them") &&
-           (item.source === undefined || item.source === "human" || item.source === "twin"),
+           (item.source === undefined || item.source === "human" || item.source === "twin") &&
+           (item.delivery === undefined || typeof item.delivery === "object"),
        )) throw new Error("Conversation could not be loaded. Please try again.");
       setMessages(data.messages);
       setCreatorName(data.creatorDisplayName);
@@ -110,7 +116,8 @@ export default function ChatPage() {
       if (!Array.isArray(data.messages) || data.messages.length !== 2 ||
           !data.messages.every((item) => typeof item.id === "string" && typeof item.text === "string" &&
            (item.sender === "me" || item.sender === "them") &&
-           (item.source === undefined || item.source === "human" || item.source === "twin"))) {
+           (item.source === undefined || item.source === "human" || item.source === "twin") &&
+           (item.delivery === undefined || typeof item.delivery === "object"))) {
         throw new Error("Could not confirm that your message was saved. Refresh the conversation.");
       }
       const receivedIds = new Set(data.messages.map((item) => item.id));
@@ -190,7 +197,15 @@ export default function ChatPage() {
               <button type="button" className="chatRefresh" onClick={() => void refreshMessages()} disabled={loadingHistory || isTyping}>Refresh conversation</button>
               {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
               {messages.map((message) => (
-                <div className={`bubble ${message.sender}`} key={message.id}>{message.text}</div>
+                 <div className={`bubble ${message.sender}`} key={message.id}>
+                   {message.text}
+                   {message.delivery && message.delivery.modality !== "TEXT" && (
+                     <div className="deliveryCard" aria-label={`Attached ${message.delivery.modality.toLowerCase().replace("_", " ")}`}>
+                       <strong>{message.delivery.modality === "SYNTHETIC_VOICE" ? "Synthetic Twin voice" : message.delivery.modality === "RECORDED_VOICE" ? "Creator-recorded voice" : "Shared media"}</strong>
+                       {message.delivery.fixture && <small>Preview fixture only — no media asset attached.</small>}
+                     </div>
+                   )}
+                 </div>
               ))}
               {isTyping && (
                 <div className="bubble them typing" role="status" aria-label={`${creatorName} is composing a reply`}>

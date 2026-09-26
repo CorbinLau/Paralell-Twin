@@ -39,6 +39,8 @@ import {
   shouldReplaceSocialSurface,
   socialResponseFallback,
 } from "./socialResponse";
+import type { ContinuityMemoryRow } from "./relationshipContinuityStore";
+import type { SubscriberInteractionFingerprint } from "./subscriberInteractionFingerprint";
 
 export type RelationshipMetrics = {
   trust: number;
@@ -59,6 +61,8 @@ export type ConversationTurnInput = {
   relationshipId: string;
   history: LlmHistoryMessage[];
   humanConfirmedMemories?: string[];
+  subscriberContinuity?: ContinuityMemoryRow[];
+  subscriberInteractionPrior?: SubscriberInteractionFingerprint | null;
   relationshipMetrics?: RelationshipMetrics;
   mode?: ChatMode;
   evaluation?: Evaluation;
@@ -104,6 +108,8 @@ export async function runConversationTurn(input: ConversationTurnInput): Promise
     persona: input.persona,
     stage: input.stage,
     humanConfirmedMemories: input.humanConfirmedMemories ?? [],
+    subscriberContinuity: input.subscriberContinuity ?? [],
+    subscriberInteractionPrior: input.subscriberInteractionPrior ?? null,
     creatorSentiment,
     creatorCanon: input.creatorCanon,
     subscriberName: input.subscriberName,
