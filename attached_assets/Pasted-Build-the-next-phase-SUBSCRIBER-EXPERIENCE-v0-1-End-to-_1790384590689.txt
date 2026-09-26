@@ -1,0 +1,549 @@
+Build the next phase:
+
+SUBSCRIBER EXPERIENCE v0.1
+— End-to-End Relationship Continuity
+
+Private Presence & Relationship Memory v0.1 is ACCEPTED / FROZEN.
+
+Do not reopen or redesign:
+- Conversation Surface v0.3.1
+- Sentiment Authority
+- offline-intent authority
+- Creator Linguistic Fingerprint / Calibration
+- Private Presence & Relationship Memory v0.1
+- existing security/account isolation
+
+This phase is not another architecture lab.
+
+The goal is to make the existing systems perceptible as one coherent Subscriber experience.
+
+CORE PRODUCT EXPERIENCE
+
+A Subscriber should be able to experience this loop:
+
+Human/Twin conversation
+→ Subscriber reveals something meaningful
+→ Relationship Memory captures it
+→ an Open Loop or recurring context may emerge
+→ Creator becomes unavailable/offline
+→ Presence Pulse later identifies an appropriate moment
+→ Presence Orchestrator chooses an authorized modality
+→ Subscriber sees a proactive presence in the real conversation surface
+→ Subscriber replies naturally
+→ conversation continues through the existing Conversation Surface
+→ Creator returns
+→ Creator sees a concise “While you were away” continuity summary
+→ Human Creator can naturally take over.
+
+The product should feel like:
+
+“Someone remembered.”
+
+Not:
+
+“An AI notification system fired.”
+
+--------------------------------------------------
+1. SUBSCRIBER CHAT EXPERIENCE
+--------------------------------------------------
+
+Upgrade the existing Subscriber chat surface rather than creating a separate demo chat.
+
+The conversation should support:
+
+- ordinary text messages
+- proactive Twin text presence
+- synthetic Twin voice preview cards
+- Creator-recorded voice placeholder cards
+- Creator-authorized photo placeholder/media cards
+- Creator-authorized short-video placeholder/media cards
+
+For v0.1:
+- real synthetic audio generation is NOT required
+- real media delivery/storage is NOT required if storage is not already connected
+- deterministic development fixtures/placeholders are acceptable
+
+But the UI must make modality visible and believable.
+
+A proactive Presence message should appear in the SAME conversation timeline as normal messages.
+
+Do not create a separate “AI notification feed”.
+
+--------------------------------------------------
+2. HUMAN / TWIN CONTINUITY
+--------------------------------------------------
+
+Preserve the existing product principle:
+
+Sometimes human. Sometimes Twin.
+One continuous relationship.
+
+Do not label every message with a large HUMAN or AI badge.
+
+But product-level consent/transparency must remain clear.
+
+Use subtle provenance where appropriate.
+
+For synthetic voice specifically, it must never falsely imply that the Creator personally recorded that voice note at that moment.
+
+Creator-recorded voice and Synthetic Twin voice must remain technically and semantically distinct.
+
+Do not fabricate:
+- current Creator location
+- current Creator clothing
+- current Creator physical activity
+- “I just took this”
+- “I recorded this for you”
+- live Creator intent
+unless supported by actual Creator evidence.
+
+--------------------------------------------------
+3. RELATIONSHIP MEMORY EXTRACTION
+--------------------------------------------------
+
+Connect the existing Relationship Memory system to the Subscriber chat experience.
+
+Use only Subscriber-authored evidence for Subscriber facts/context.
+
+From conversation, allow extraction of:
+
+FACT
+Example:
+“I work near Central.”
+
+OPEN_LOOP
+Example:
+“I have a job interview tomorrow.”
+
+RECURRING_CONTEXT
+Example:
+“I’m usually on the train around 8 every morning.”
+
+SHARED_MOMENT
+Example:
+a meaningful conversation/event specific to this relationship.
+
+BOUNDARY
+Example:
+“I need some space tonight.”
+
+INSIDE_JOKE
+Only when sufficiently supported by repeated/shared conversational evidence.
+
+Do not infer sensitive psychological labels.
+
+Do not convert guesses into facts.
+
+Display development provenance/debug information only in development tooling, not prominently in Subscriber UI.
+
+--------------------------------------------------
+4. OPEN LOOP EXPERIENCE
+--------------------------------------------------
+
+Implement the visible end-to-end experience for Open Loops.
+
+Example:
+
+Subscriber:
+“big presentation tomorrow 😭”
+
+Relationship Memory records a follow-up opportunity.
+
+Later, if:
+- it is fresh and due
+- Creator is unavailable
+- no active conversation exists
+- no Subscriber boundary blocks it
+- saturation allows it
+- authority permits it
+
+Presence may produce something like:
+
+“big day 👀 how’d it go?”
+
+Exact wording should NOT be hard-coded to that sentence.
+
+Use the existing Creator expression/fingerprint and conversation pipeline where appropriate.
+
+The Subscriber should experience the result inside the normal conversation.
+
+--------------------------------------------------
+5. RECURRING CONTEXT / COMMUTE EXPERIENCE
+--------------------------------------------------
+
+Make the existing recurring-context behavior visible end-to-end.
+
+Example:
+
+Subscriber repeatedly indicates:
+“I’m usually on the train around 8.”
+
+Combined with interaction evidence such as:
+- responds during commute
+- historically engages with voice
+- Creator permits synthetic voice
+
+Presence may select:
+
+SYNTHETIC_VOICE
+
+The chat should render a believable voice-note card.
+
+For v0.1 the voice card may use mock duration/waveform and a clearly development-safe preview state.
+
+Do not generate real cloned audio yet.
+
+The Presence reason should remain internal/dev-only.
+
+The Subscriber sees the experience, not:
+“RECURRING_CONTEXT confidence 0.8”.
+
+--------------------------------------------------
+6. PROACTIVE PRESENCE DELIVERY — DEVELOPMENT SAFE
+--------------------------------------------------
+
+We are NOT enabling real push notifications yet.
+
+Implement a development-safe delivery mechanism.
+
+Create a deterministic way to advance/evaluate Presence in development, for example:
+
+“Simulate time passing”
+or
+“Evaluate Presence now”
+
+This control must be DEVELOPMENT ONLY.
+
+When Presence decides SEND:
+- create/render the proactive item in the Subscriber conversation timeline
+- preserve provenance
+- preserve relationship scope
+- preserve modality
+- preserve the reason internally
+
+When Presence decides NO_SEND:
+- do not insert a fake message merely to demonstrate the system.
+
+NO_SEND must remain a real outcome.
+
+Avoid duplicate delivery if the same Presence opportunity is evaluated repeatedly.
+
+--------------------------------------------------
+7. SUBSCRIBER REPLY AFTER PROACTIVE PRESENCE
+--------------------------------------------------
+
+This is critical.
+
+Once the proactive Presence appears, the Subscriber must be able to reply normally.
+
+That reply must use the existing:
+
+Relationship Brain
+→ Sentiment Authority
+→ Conversation Surface
+→ Creator Fingerprint
+
+pipeline.
+
+Do not create a separate Presence-response chatbot.
+
+Presence starts/reopens the interaction.
+Conversation Surface handles the conversation.
+
+--------------------------------------------------
+8. CREATOR RETURN / HUMAN TAKEOVER
+--------------------------------------------------
+
+Connect this end-to-end experience back to the existing Creator dashboard.
+
+“While you were away” should summarize useful continuity, for example:
+
+Alex
+- Twin checked in about his presentation
+- Alex replied that it went well
+- 6 messages exchanged
+- one open loop resolved
+- no human reply currently required
+
+OR:
+
+Alex
+- asked whether you miss him
+- Twin did not claim your sentiment
+- awaiting your reply
+
+The summary should prioritize:
+
+WHAT HAPPENED
+WHAT CHANGED
+WHAT NEEDS THE CREATOR
+
+Do not produce a giant transcript summary.
+
+Creator should be able to open the relationship and continue as themselves.
+
+Human reply should remain distinguishable internally from Twin-generated content.
+
+--------------------------------------------------
+9. RELATIONSHIP MEMORY RESOLUTION
+--------------------------------------------------
+
+Add deterministic resolution behavior where appropriate.
+
+Example:
+
+Open Loop:
+“presentation tomorrow”
+
+Later Subscriber:
+“it went really well!”
+
+The relevant open loop may become RESOLVED.
+
+Do not delete the historical memory.
+
+Preserve:
+- original event
+- resolution
+- provenance
+- timestamps
+
+Resolved open loops must not trigger future Presence.
+
+--------------------------------------------------
+10. PRESENCE HISTORY
+--------------------------------------------------
+
+Record development-safe Presence history per Creator × Subscriber relationship:
+
+- evaluated_at
+- SEND / NO_SEND
+- reason
+- selected modality
+- delivered/previewed
+- related memory/open-loop id if applicable
+
+This is for continuity and saturation.
+
+Do not expose this raw log prominently to Subscribers.
+
+--------------------------------------------------
+11. EXPERIENCE QUALITY
+--------------------------------------------------
+
+The experience must not feel like customer support.
+
+Avoid repetitive phrases such as:
+
+“I’m here with you.”
+“Tell me what happened next.”
+“How can I help?”
+
+Use the existing Creator fingerprint and conversational context.
+
+Presence should often be:
+- short
+- specific
+- context-aware
+- emotionally responsive
+- occasionally playful when permitted
+
+It should feel like the Creator’s relationship space continuing.
+
+But do not fabricate Creator sentiment or real-world intent.
+
+--------------------------------------------------
+12. DEVELOPMENT EXPERIENCE SCENARIO
+--------------------------------------------------
+
+Create one coherent development scenario using Creator B and an isolated development Subscriber relationship.
+
+It should allow us to manually experience:
+
+STEP 1
+Subscriber says:
+“huge presentation tomorrow 😭”
+
+STEP 2
+Memory shows an Open Loop was captured.
+
+STEP 3
+Creator becomes unavailable in development simulation.
+
+STEP 4
+Advance/evaluate Presence to the appropriate later window.
+
+STEP 5
+Twin proactively checks in.
+
+STEP 6
+Subscriber replies:
+“it actually went really well”
+
+STEP 7
+Open Loop becomes resolved.
+
+STEP 8
+Continue conversation normally.
+
+STEP 9
+Creator returns.
+
+STEP 10
+Creator dashboard shows the relevant “While you were away” continuity summary.
+
+Also include a commute branch:
+
+Subscriber:
+“I’m usually stuck on the train around 8 every morning”
+
+Repeated/evidence-backed context can eventually become COMMUTE recurring context.
+
+If synthetic voice permission and sufficient interaction evidence exist, Presence may choose synthetic voice.
+
+--------------------------------------------------
+13. PRIVACY / CROSS-CREATOR DATA
+--------------------------------------------------
+
+Preserve the accepted Cross-Creator Prior boundary.
+
+Platform-level Subscriber Interaction Fingerprint may help with broad:
+- modality preference
+- message length
+- broad topic direction
+- interaction timing
+
+Do not leak relationship-private details from another Creator relationship.
+
+Do not expand cross-Creator data scope in this phase.
+
+--------------------------------------------------
+14. DO NOT BUILD YET
+--------------------------------------------------
+
+Do NOT add:
+
+- real push notifications
+- APNs / FCM
+- real cloned voice generation
+- ElevenLabs or other voice provider integration
+- payments
+- subscriptions
+- PPV
+- tipping
+- Human 1v1 Live
+- live streaming
+- explicit sexual content
+- mass messaging
+- engagement-maximization scoring
+- addiction/retention scoring
+- jealousy/anxiety optimization
+- fine-tuning
+- custom ML models
+
+--------------------------------------------------
+15. TESTS
+--------------------------------------------------
+
+Add regression/integration coverage proving:
+
+A.
+Subscriber message can create an eligible relationship Open Loop.
+
+B.
+Fresh due Open Loop may trigger proactive Presence.
+
+C.
+Stale/resolved Open Loop cannot trigger Presence.
+
+D.
+Repeated Presence evaluation does not duplicate delivery.
+
+E.
+Subscriber boundary still blocks proactive Presence.
+
+F.
+Active conversation still blocks unnecessary proactive Presence.
+
+G.
+Saturation still produces NO_SEND.
+
+H.
+Proactive Presence does not bypass Sentiment Authority.
+
+I.
+Proactive Presence does not bypass offline-intent authority.
+
+J.
+Subscriber reply after proactive Presence returns to the existing conversation pipeline.
+
+K.
+Subscriber resolution can resolve the correct Open Loop.
+
+L.
+Resolved memory remains historical but becomes ineligible for Presence.
+
+M.
+Creator dashboard receives relationship-scoped continuity information.
+
+N.
+Creator A cannot see Creator B relationship continuity and vice versa.
+
+O.
+Subscriber A cannot see Subscriber B conversation/memory/presence history.
+
+P.
+Synthetic voice and Creator-recorded voice remain distinct.
+
+Q.
+Cross-Creator prior cannot expose relationship-private memory.
+
+--------------------------------------------------
+16. VERIFICATION
+--------------------------------------------------
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+
+Restart the development app.
+
+Manually smoke-test the coherent presentation scenario.
+
+Do not publish.
+
+Do not modify production data or production schema unless absolutely required.
+Prefer development-safe additive changes.
+
+If a schema change is necessary:
+- explain exactly why
+- keep it additive
+- apply only to development first
+- report it clearly
+
+--------------------------------------------------
+RETURN AN IMPLEMENTATION REPORT
+
+Return:
+
+1. exact files changed
+2. schema/data changes
+3. end-to-end flow implemented
+4. memory extraction/resolution behavior
+5. proactive delivery deduplication behavior
+6. Creator takeover behavior
+7. security/isolation verification
+8. test count
+9. tsc result
+10. build result
+11. manual scenario result
+12. unresolved issues
+13. whether anything was published
+
+Do not claim acceptance or freeze.
+
+End with:
+
+READY_FOR_SUBSCRIBER_EXPERIENCE_V0_1_MANUAL_REVIEW
