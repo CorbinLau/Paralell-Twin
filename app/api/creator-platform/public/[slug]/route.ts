@@ -42,7 +42,7 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
       relationshipId = (relationshipResult.rows[0] as { id: string } | undefined)?.id ?? null;
     }
     const contentResult = await getDb().query(
-      `SELECT id, media_type, media_reference, caption, teaser, visibility
+      `SELECT id, media_type, media_reference, caption, teaser, visibility, specific_relationship_id
        FROM creator_content_items
        WHERE creator_id = $1 AND publication_state = 'PUBLISHED'
        ORDER BY sort_order, created_at DESC LIMIT 100`,

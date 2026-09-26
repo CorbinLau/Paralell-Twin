@@ -1,0 +1,55 @@
+import { NextResponse } from "next/server";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { getDb } from "@/lib/db";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  try {
+    const { creatorId } = await requireCreator();
+    const [profileResult, contentResult, treatResult] = await Promise.all([
+      getDb().query(
+        `SELECT c.id, c.display_name, c.slug, COALESCE(p.bio, '') AS bio,
+          COALESCE(p.short_line, '') AS short_line,
+          COALESCE(p.presence_line, 'Here, when I can be.') AS presence_line,
+          p.hero_media_reference, COALESCE(p.publication_status, 'DRAFT') AS publication_status
+         FROM creators c LEFT JOIN creator_profiles p ON p.creator_id = c.id WHERE c.id = $1`,
+        [creatorId],
+      ),
+      getDb().query(
+        `SELECT id, media_type, media_reference, caption, teaser, visibility, publication_state
+         FROM creator_content_items WHERE creator_id = $1 ORDER BY sort_order, created_at DESC`,
+        [creatorId],
+      ),
+      getDb().query(
+        `SELECT monthly_price_cents, currency, invitation_copy, cta_copy, active
+         FROM creator_treats WHERE creator_id = $1`,
+        [creatorId],
+      ),
+    ]);
+    const profile = profileResult.rows[0] as Record<string, unknown> | undefined;
+    if (!profile) return NextResponse.json({ error: "Creator profile not found." }, { status: 404 });
+    const treat = treatResult.rows[0] as Record<string, unknown> | undefined;
+    return NextResponse.json({
+      profile: {
+        creatorId: profile.id, displayName: profile.display_name, slug: profile.slug,
+        bio: profile.bio, shortLine: profile.short_line, presenceLine: profile.presence_line,
+        heroMediaReference: profile.hero_media_reference, publicationStatus: profile.publication_status,
+      },
+      treat: treat ? {
+        monthlyPriceCents: treat.monthly_price_cents, currency: treat.currency,
+        invitationCopy: treat.invitation_copy, ctaCopy: treat.cta_copy, active: treat.active,
+      } : null,
+      content: contentResult.rows.map((raw) => {
+        const row = raw as Record<string, unknown>;
+        return {
+          id: row.id, mediaType: row.media_type, mediaReference: row.media_reference,
+          caption: row.caption, teaser: row.teaser, visibility: row.visibility,
+          publicationState: row.publication_state,
+        };
+      }),
+    }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return accessErrorResponse(error) ?? NextResponse.json({ error: "Preview unavailable." }, { status: 503 });
+  }
+}
