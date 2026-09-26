@@ -10,6 +10,7 @@ import {
   isValidMediaReference,
   isPublishedCreator,
   normalizeCreatorSlug,
+  publicCreatorProfileUrl,
 } from "../lib/creatorPlatform";
 
 test("Creator authorization rejects attempts to mutate another Creator's record", () => {
@@ -20,9 +21,15 @@ test("Creator authorization rejects attempts to mutate another Creator's record"
   );
 });
 
-test("profile draft and published content visibility are independent", () => {
+test("anonymous Creator profile links follow publication state, not account linking", () => {
   assert.equal(isPublishedCreator("DRAFT"), false);
   assert.equal(isPublishedCreator("PUBLISHED"), true);
+  assert.equal(publicCreatorProfileUrl("sample-mira", "PUBLISHED"), "/c/sample-mira");
+  assert.equal(
+    publicCreatorProfileUrl("sample-mira", "PUBLISHED", "coffee-123"),
+    "/c/sample-mira?campaign=coffee-123",
+  );
+  assert.equal(publicCreatorProfileUrl("beta-b", "DRAFT", "coffee-123"), null);
   assert.equal(canViewCreatorMediaReference({
     visibility: "PUBLIC", published: false, entitled: true,
     isSpecificRelationship: false, matchesSpecificRelationship: false,

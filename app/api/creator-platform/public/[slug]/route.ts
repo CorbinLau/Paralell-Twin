@@ -2,7 +2,11 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { subscriberForUser } from "@/lib/actor";
-import { canViewCreatorMediaReference, hasActiveEntitlementFor } from "@/lib/creatorPlatform";
+import {
+  canViewCreatorMediaReference,
+  hasActiveEntitlementFor,
+  isPublishedCreator,
+} from "@/lib/creatorPlatform";
 import { CREATOR_GIFT_OPTIONS } from "@/lib/creatorGifts";
 import {
   attributionKeyForRequest,
@@ -13,6 +17,8 @@ import {
 } from "@/lib/creatorCommercialEvents";
 import {
   chooseEligiblePromotion,
+  canChooseUnattributedPromotion,
+  isPublicCampaignMatch,
   isPromotionEligible,
   mapCreatorPromotionRow,
 } from "@/lib/creatorPromotions";
@@ -30,11 +36,13 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
               t.monthly_price_cents, t.currency, t.invitation_copy, t.cta_copy, t.active AS treat_active
        FROM creators c JOIN creator_profiles p ON p.creator_id = c.id
        LEFT JOIN creator_treats t ON t.creator_id = c.id
-       WHERE c.slug = $1 AND p.publication_status = 'PUBLISHED'`,
+       WHERE c.slug = $1`,
       [slug],
     );
     const profile = profileResult.rows[0] as Record<string, unknown> | undefined;
-    if (!profile) return NextResponse.json({ error: "Creator not found." }, { status: 404 });
+    if (!profile || !isPublishedCreator(profile.publication_status)) {
+      return NextResponse.json({ error: "Creator not found." }, { status: 404 });
+    }
 
     const { userId } = await auth();
     const subscriber = userId ? await subscriberForUser(userId) : null;
@@ -121,11 +129,13 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     let promotion = null as ReturnType<typeof mapCreatorPromotionRow> | null;
     try {
       await client.query("BEGIN");
-      const requestedCampaign = new URL(request.url).searchParams.get("campaign");
+      const requestUrl = new URL(request.url);
+      const requestedCampaign = requestUrl.searchParams.get("campaign");
+      const campaignParameterPresent = requestUrl.searchParams.has("campaign");
       let campaignRow: Record<string, unknown> | undefined;
       if (requestedCampaign && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedCampaign)) {
         const campaignResult = await client.query(
-          `SELECT ca.id, ca.slug, ca.label, ca.source_label, ca.promotion_id,
+          `SELECT ca.id, ca.creator_id, ca.slug, ca.status, ca.label, ca.source_label, ca.promotion_id,
                   p.promotion_type, p.promotional_price_cents, p.normal_monthly_price_cents, p.currency
            FROM creator_campaigns ca
            LEFT JOIN creator_promotions p ON p.id = ca.promotion_id
@@ -134,7 +144,16 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
         );
         campaignRow = campaignResult.rows[0] as Record<string, unknown> | undefined;
       }
-      if (campaignRow) {
+      const campaignMatchesProfile = isPublicCampaignMatch(
+        campaignRow ? {
+          creatorId: String(campaignRow.creator_id),
+          slug: String(campaignRow.slug),
+          status: String(campaignRow.status),
+        } : null,
+        String(profile.id),
+        requestedCampaign,
+      );
+      if (campaignRow && campaignMatchesProfile) {
         touch = {
           campaignId: String(campaignRow.id),
           promotionId: campaignRow.promotion_id == null ? null : String(campaignRow.promotion_id),
@@ -160,7 +179,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
             surface: "PUBLIC_PROFILE",
           });
         }
-      } else {
+      } else if (!campaignParameterPresent) {
         touch = await latestCampaignTouch(client, String(profile.id), visitorKey);
       }
       if (!await hasRecentCommercialEvent(client, String(profile.id), visitorKey, "PROFILE_VIEW", touch?.campaignId ?? null)) {
@@ -191,7 +210,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
             ? mapCreatorPromotionRow(promotionResult.rows[0] as Record<string, unknown>)
             : null;
           if (candidate && isPromotionEligible(candidate, relationshipState)) promotion = candidate;
-        } else if (!touch?.campaignId) {
+        } else if (canChooseUnattributedPromotion(campaignParameterPresent, touch?.campaignId ?? null)) {
           const promotionResult = await client.query(
             `SELECT * FROM creator_promotions
              WHERE creator_id = $1 AND status = 'ACTIVE'

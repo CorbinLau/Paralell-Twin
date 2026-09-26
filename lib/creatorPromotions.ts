@@ -86,6 +86,27 @@ export function campaignSlugFromLabel(label: string, uniqueSuffix: string): stri
   return `${base || "invite"}-${suffix || "link"}`.slice(0, 100);
 }
 
+export function isPublicCampaignMatch(
+  campaign: { creatorId: string; slug: string; status: string } | null | undefined,
+  creatorId: string,
+  requestedCampaign: string | null,
+): boolean {
+  return Boolean(
+    campaign &&
+    requestedCampaign &&
+    campaign.creatorId === creatorId &&
+    campaign.slug === requestedCampaign &&
+    campaign.status === "ACTIVE",
+  );
+}
+
+export function canChooseUnattributedPromotion(
+  campaignParameterPresent: boolean,
+  campaignTouchId: string | null,
+): boolean {
+  return !campaignParameterPresent && campaignTouchId === null;
+}
+
 export type CommercialEventForMetrics = {
   eventType: string;
   campaignId: string | null;

@@ -163,6 +163,30 @@ test("the public profile model trusts server entitlement and strips locked media
   assert.equal(getRelationshipProfileState(entitled.relationship), "ENTITLED");
 });
 
+test("mapping a public profile does not mutate relationship truth", () => {
+  const payload = Object.freeze(publicPayload({
+    relationshipStarted: false,
+    entitled: false,
+    entitlementStatus: "NONE",
+    subscribedAt: null,
+  }));
+  const before = {
+    relationshipStarted: payload.relationshipStarted,
+    entitled: payload.entitled,
+    entitlementStatus: payload.entitlementStatus,
+    subscribedAt: payload.subscribedAt,
+  };
+
+  mapCreatorPublicProfile(payload);
+
+  assert.deepEqual({
+    relationshipStarted: payload.relationshipStarted,
+    entitled: payload.entitled,
+    entitlementStatus: payload.entitlementStatus,
+    subscribedAt: payload.subscribedAt,
+  }, before);
+});
+
 test("Creator preview simulates a started relationship without unlocking subscriber media", () => {
   const payload = previewPayload();
   const started = mapCreatorPreview(payload, "RELATIONSHIP_STARTED");

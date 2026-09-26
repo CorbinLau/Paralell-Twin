@@ -33,7 +33,7 @@ type Campaign = {
   promotionType?: string | null;
   promotionalPriceCents?: number | null;
   active: boolean;
-  url: string;
+  url: string | null;
   metrics: {
     visits: number;
     relationshipStarts: number;
@@ -79,6 +79,7 @@ function offerState(promotion: Promotion): string {
 export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treatSaveVersion: number }) {
   const [data, setData] = useState<WorkspaceData | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [creatorPublished, setCreatorPublished] = useState(false);
   const [type, setType] = useState<PromotionType>("FIRST_MONTH");
   const [invitation, setInvitation] = useState("");
   const [cta, setCta] = useState("Stay a little closer");
@@ -130,7 +131,9 @@ export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treat
       if (!campaignResponse.ok) throw new Error(campaignData.error || "Campaigns are unavailable.");
       if (requestSequence !== refreshSequence.current) return;
       setData(promotionData as WorkspaceData);
-      setCampaigns(campaignData.campaigns as Campaign[]);
+      const campaignsPayload = campaignData as { campaigns: Campaign[]; creatorPublished?: boolean };
+      setCampaigns(campaignsPayload.campaigns);
+      setCreatorPublished(campaignsPayload.creatorPublished === true);
     } catch (reason) {
       if (requestSequence === refreshSequence.current) {
         setError(reason instanceof Error ? reason.message : "Offers and campaigns are unavailable.");
@@ -284,6 +287,10 @@ export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treat
   }
 
   async function copyCampaign(campaign: Campaign) {
+    if (!campaign.url) {
+      setError("Publish your Creator profile before sharing this invite link.");
+      return;
+    }
     const fullUrl = `${window.location.origin}${campaign.url}`;
     try {
       await navigator.clipboard.writeText(fullUrl);
@@ -446,6 +453,9 @@ export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treat
         <p className="kicker">PRIVATE INVITE</p>
         <h2 id="creator-campaigns-heading">Campaigns</h2>
         <p className={styles.muted}>Create a labeled link for a post, video, or direct message. Campaign links never bypass offer eligibility.</p>
+        {!creatorPublished && (
+          <p className={styles.muted}>Publish your Creator profile before creating or sharing campaign links.</p>
+        )}
         <form className={styles.form} onSubmit={createCampaign}>
           <label>
             Campaign name
@@ -477,16 +487,22 @@ export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treat
             </select>
           </label>
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <button className="button primary" disabled={savingCampaign}>{savingCampaign ? "Creating link…" : "Create invite link"}</button>
+          <button className="button primary" disabled={savingCampaign || !creatorPublished}>
+            {savingCampaign ? "Creating link…" : "Create invite link"}
+          </button>
         </form>
         <div className={styles.stack}>
           <h3>Campaign results</h3>
           {campaigns.length ? campaigns.map((campaign) => (
             <article className={styles.panel} key={campaign.id}>
-              <p className="kicker">{campaign.sourceLabel} · {campaign.active ? "Active link" : "Paused link"}</p>
+              <p className="kicker">
+                {campaign.sourceLabel} · {campaign.url ? (campaign.active ? "Active link" : "Paused link") : "Unavailable until profile is published"}
+              </p>
               <h4>{campaign.label}</h4>
               <p style={{ overflowWrap: "anywhere" }}>
-                <a href={campaign.url} target="_blank" rel="noreferrer">{campaign.url}</a>
+                {campaign.url
+                  ? <a href={campaign.url} target="_blank" rel="noreferrer">{campaign.url}</a>
+                  : <span className={styles.muted}>Publish your Creator profile to make this link shareable.</span>}
               </p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))", gap: "0.5rem" }}>
                 <p><strong>{campaign.metrics.visits}</strong><br /><small>Visits</small></p>
@@ -499,7 +515,12 @@ export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treat
               </div>
               <p className={styles.muted}>Observed development events only; repeat loads by the same visitor count once per 30-minute session. Counts show association, not proof that this link caused a subscription.</p>
               <div className={styles.actions}>
-                <button type="button" className="button secondary" onClick={() => void copyCampaign(campaign)}>
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={!campaign.url}
+                  onClick={() => void copyCampaign(campaign)}
+                >
                   {copiedCampaign === campaign.id ? "Copied" : "Copy link"}
                 </button>
                 <button

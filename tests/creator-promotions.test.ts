@@ -5,9 +5,11 @@ import {
   prepareCreatorPromotion,
 } from "../lib/creatorPromotionAvailability";
 import {
+  canChooseUnattributedPromotion,
   campaignSlugFromLabel,
   chooseEligiblePromotion,
   deriveCampaignAttribution,
+  isPublicCampaignMatch,
   isPromotionEligible,
   summarizeCampaignEvents,
   type CreatorPromotion,
@@ -158,6 +160,26 @@ test("campaign selection does not override offer eligibility or real limits", ()
     hasPreviousPaidSubscription: false,
     currentlyEntitled: false,
   }, now), false);
+});
+
+test("only the exact active campaign for this Creator can supply campaign attribution", () => {
+  const activeCampaign = {
+    creatorId: "creator-1",
+    slug: "saturday-coffee-abc12345",
+    status: "ACTIVE",
+  };
+  assert.equal(isPublicCampaignMatch(activeCampaign, "creator-1", "saturday-coffee-abc12345"), true);
+  assert.equal(isPublicCampaignMatch(activeCampaign, "creator-1", "not-this-campaign"), false);
+  assert.equal(isPublicCampaignMatch(activeCampaign, "creator-2", "saturday-coffee-abc12345"), false);
+  assert.equal(isPublicCampaignMatch({ ...activeCampaign, status: "DISABLED" }, "creator-1", activeCampaign.slug), false);
+  assert.equal(isPublicCampaignMatch(null, "creator-1", activeCampaign.slug), false);
+});
+
+test("an invalid campaign parameter cannot fall back into a promotion", () => {
+  assert.equal(canChooseUnattributedPromotion(true, null), false);
+  assert.equal(canChooseUnattributedPromotion(true, "prior-valid-campaign"), false);
+  assert.equal(canChooseUnattributedPromotion(false, "prior-valid-campaign"), false);
+  assert.equal(canChooseUnattributedPromotion(false, null), true);
 });
 
 test("campaign metrics count only captured commercial events", () => {

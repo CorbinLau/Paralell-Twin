@@ -34,6 +34,18 @@ export function isPublishedCreator(publicationStatus: unknown): boolean {
   return publicationStatus === "PUBLISHED";
 }
 
+export function publicCreatorProfileUrl(
+  creatorSlug: string,
+  publicationStatus: unknown,
+  campaignSlug?: string,
+): string | null {
+  if (!isPublishedCreator(publicationStatus)) return null;
+  const profileUrl = `/c/${encodeURIComponent(creatorSlug)}`;
+  return campaignSlug === undefined
+    ? profileUrl
+    : `${profileUrl}?campaign=${encodeURIComponent(campaignSlug)}`;
+}
+
 export function buildMockGiftRecord(
   creatorId: string,
   subscriberId: string,

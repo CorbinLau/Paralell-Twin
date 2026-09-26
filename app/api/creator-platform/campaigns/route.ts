@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { isPublishedCreator, publicCreatorProfileUrl } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 import { campaignSlugFromLabel } from "@/lib/creatorPromotions";
 
@@ -27,8 +28,18 @@ export async function GET() {
        ORDER BY ca.created_at DESC, ca.id DESC`,
       [creatorId],
     );
-    const creatorResult = await getDb().query("SELECT slug FROM creators WHERE id = $1", [creatorId]);
-    const creatorSlug = String((creatorResult.rows[0] as { slug: string } | undefined)?.slug ?? "");
+    const creatorResult = await getDb().query(
+      `SELECT c.slug, p.publication_status
+       FROM creators c
+       LEFT JOIN creator_profiles p ON p.creator_id = c.id
+       WHERE c.id = $1`,
+      [creatorId],
+    );
+    const creator = creatorResult.rows[0] as
+      | { slug: string; publication_status: unknown }
+      | undefined;
+    const creatorSlug = String(creator?.slug ?? "");
+    const creatorPublished = isPublishedCreator(creator?.publication_status);
     const campaigns = result.rows.map((raw) => {
       const row = raw as Record<string, unknown>;
       return {
@@ -40,7 +51,7 @@ export async function GET() {
         promotionType: row.promotion_type == null ? null : String(row.promotion_type),
         promotionalPriceCents: row.promotional_price_cents == null ? null : Number(row.promotional_price_cents),
         active: row.status === "ACTIVE",
-        url: `/c/${encodeURIComponent(creatorSlug)}?campaign=${encodeURIComponent(String(row.slug))}`,
+        url: publicCreatorProfileUrl(creatorSlug, creator?.publication_status, String(row.slug)),
         metrics: {
           visits: Number(row.visits),
           relationshipStarts: Number(row.relationship_starts),
@@ -52,7 +63,10 @@ export async function GET() {
         },
       };
     });
-    return NextResponse.json({ campaigns }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json(
+      { campaigns, creatorPublished },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Campaigns are temporarily unavailable." }, { status: 503 });
   }
@@ -78,6 +92,22 @@ export async function POST(request: Request) {
   }
   try {
     const db = getDb();
+    const creatorResult = await db.query(
+      `SELECT c.slug, p.publication_status
+       FROM creators c
+       LEFT JOIN creator_profiles p ON p.creator_id = c.id
+       WHERE c.id = $1`,
+      [creatorId],
+    );
+    const creator = creatorResult.rows[0] as
+      | { slug: string; publication_status: unknown }
+      | undefined;
+    if (!isPublishedCreator(creator?.publication_status)) {
+      return NextResponse.json(
+        { error: "Publish your Creator profile before creating a shareable invite link." },
+        { status: 409 },
+      );
+    }
     if (body.promotionId) {
       const promotionResult = await db.query(
         `SELECT id FROM creator_promotions
@@ -92,14 +122,23 @@ export async function POST(request: Request) {
     }
     const campaignId = randomUUID();
     const slug = campaignSlugFromLabel(String(body.label).trim(), campaignId);
+    const campaignUrl = publicCreatorProfileUrl(
+      String(creator?.slug ?? ""),
+      creator?.publication_status,
+      slug,
+    );
+    if (!campaignUrl) {
+      return NextResponse.json(
+        { error: "Publish your Creator profile before creating a shareable invite link." },
+        { status: 409 },
+      );
+    }
     const result = await db.query(
       `INSERT INTO creator_campaigns (id, creator_id, slug, label, source_label, promotion_id)
        VALUES ($1,$2,$3,$4,$5,$6)
        RETURNING id, slug, label, source_label, promotion_id, status`,
       [campaignId, creatorId, slug, String(body.label).trim(), String(body.sourceLabel).trim(), body.promotionId ?? null],
     );
-    const creatorResult = await db.query("SELECT slug FROM creators WHERE id = $1", [creatorId]);
-    const creatorSlug = String((creatorResult.rows[0] as { slug: string } | undefined)?.slug ?? "");
     const row = result.rows[0] as Record<string, unknown>;
     return NextResponse.json({
       campaign: {
@@ -109,7 +148,7 @@ export async function POST(request: Request) {
         sourceLabel: String(row.source_label),
         promotionId: row.promotion_id == null ? null : String(row.promotion_id),
         active: row.status === "ACTIVE",
-        url: `/c/${encodeURIComponent(creatorSlug)}?campaign=${encodeURIComponent(String(row.slug))}`,
+        url: campaignUrl,
         metrics: {
           visits: 0, relationshipStarts: 0, treatViews: 0, promotionViews: 0,
           mockSubscriptions: 0, mockReactivations: 0, gifts: 0,
