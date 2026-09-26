@@ -7,7 +7,18 @@ export const dynamic = "force-dynamic";
 const visibilities = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "HUMAN_ONLY"];
 const mediaTypes = ["PHOTO", "VIDEO"];
 
-function validate(body: Record<string, unknown>) {
+type ContentBody = {
+  mediaType: "PHOTO" | "VIDEO";
+  mediaReference: string;
+  caption: string;
+  teaser: string;
+  visibility: "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "HUMAN_ONLY";
+  publicationState: "DRAFT" | "PUBLISHED";
+  specificRelationshipId: string | null;
+  sortOrder: number;
+};
+
+function validate(body: Record<string, unknown>): body is ContentBody {
   return Object.keys(body).every((key) => [
     "mediaType", "mediaReference", "caption", "teaser", "visibility",
     "publicationState", "specificRelationshipId", "sortOrder",

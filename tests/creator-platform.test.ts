@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { AccessError } from "../lib/actor";
+import {
+  assertCreatorOwnsResource,
+  canViewCreatorMediaReference,
+  formatMonthlyPrice,
+  isValidMediaReference,
+  normalizeCreatorSlug,
+} from "../lib/creatorPlatform";
+
+test("Creator authorization rejects attempts to mutate another Creator's record", () => {
+  assert.doesNotThrow(() => assertCreatorOwnsResource("creator-a", "creator-a"));
+  assert.throws(
+    () => assertCreatorOwnsResource("creator-a", "creator-b"),
+    (error: unknown) => error instanceof AccessError && error.status === 404,
+  );
+});
+
+test("profile draft and published content visibility are independent", () => {
+  assert.equal(canViewCreatorMediaReference({
+    visibility: "PUBLIC", published: false, entitled: true,
+    isSpecificRelationship: false, matchesSpecificRelationship: false,
+  }), false);
+  assert.equal(canViewCreatorMediaReference({
+    visibility: "PUBLIC", published: true, entitled: false,
+    isSpecificRelationship: false, matchesSpecificRelationship: false,
+  }), true);
+});
+
+test("subscriber media references are withheld until the current Creator entitlement is active", () => {
+  const content = {
+    visibility: "SUBSCRIBER" as const, published: true, isSpecificRelationship: false,
+    matchesSpecificRelationship: false,
+  };
+  assert.equal(canViewCreatorMediaReference({ ...content, entitled: false }), false);
+  assert.equal(canViewCreatorMediaReference({ ...content, entitled: true }), true);
+});
+
+test("specific relationship content requires the matching relationship and HUMAN_ONLY never delivers", () => {
+  const specific = {
+    visibility: "SPECIFIC_RELATIONSHIP" as const, published: true, entitled: true,
+    isSpecificRelationship: true,
+  };
+  assert.equal(canViewCreatorMediaReference({ ...specific, matchesSpecificRelationship: false }), false);
+  assert.equal(canViewCreatorMediaReference({ ...specific, matchesSpecificRelationship: true }), true);
+  assert.equal(canViewCreatorMediaReference({
+    visibility: "HUMAN_ONLY", published: true, entitled: true,
+    isSpecificRelationship: true, matchesSpecificRelationship: true,
+  }), false);
+});
+
+test("APP_ELIGIBLE content stays closed until eligibility is implemented", () => {
+  assert.equal(canViewCreatorMediaReference({
+    visibility: "APP_ELIGIBLE", published: true, entitled: true,
+    isSpecificRelationship: false, matchesSpecificRelationship: false,
+  }), false);
+});
+
+test("Creator slug normalization is stable and media references reject unsafe schemes", () => {
+  assert.equal(normalizeCreatorSlug("  Zoë Rivera!! "), "zoe-rivera");
+  assert.equal(isValidMediaReference("https://images.example.test/creator-photo.jpg"), true);
+  assert.equal(isValidMediaReference("/demo-media/creator-photo.jpg"), true);
+  assert.equal(isValidMediaReference("javascript:alert(1)"), false);
+  assert.equal(isValidMediaReference("//evil.example/image.jpg"), false);
+});
+
+test("Creator Treat price formatting keeps configured currency and cents", () => {
+  assert.equal(formatMonthlyPrice(1499, "USD"), "$14.99");
+});
