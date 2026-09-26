@@ -1,0 +1,82 @@
+We found a live manual-review failure on the published Mira campaign landing page.
+
+The exact anonymous URL is:
+
+/c/sample-mira?campaign=saturday-coffee-6b15d74f
+
+In a Safari Private window, the page renders:
+
+"Creator profile is temporarily unavailable."
+
+This is different from the previous "Creator not found" draft/publication-state failure.
+
+Please investigate the exact server/API failure for this request.
+
+Important constraints:
+
+1. Do NOT change or reset beta-b.
+2. Do NOT modify any frozen Conversation, Brain, Presence, Memory, Creator Learning, or Relationship Presence behavior.
+3. Do NOT run a schema migration.
+4. Do NOT delete or recreate Mira's Treat, First Month offer, or Saturday Coffee campaign unless you first prove the stored data itself is invalid.
+5. Do NOT weaken publication gating, campaign ownership checks, entitlement checks, or locked-media protection.
+6. Do NOT fall back from an invalid campaign to an unrelated offer.
+7. Preserve:
+   - Mira Sample
+   - slug: sample-mira
+   - PUBLISHED
+   - regular Treat: $14.99 USD/month
+   - First Month: $7.49 then $14.99/month
+   - campaign: Saturday Coffee / Instagram
+   - campaign slug: saturday-coffee-6b15d74f
+
+Trace the anonymous request end-to-end:
+
+GET public Creator profile
+→ publication check
+→ relationship/profile normalization
+→ Treat lookup
+→ campaign lookup
+→ campaign attribution
+→ offer eligibility
+→ CanonicalRelationshipProfile view model
+
+Identify the exact exception/error and root cause before changing code.
+
+Then make the smallest safe fix necessary so that this exact anonymous campaign URL renders Mira's canonical Relationship Profile and the eligible campaign First Month offer.
+
+Add focused regression coverage for the actual failure.
+
+After fixing, verify BOTH:
+
+A. /c/sample-mira
+B. /c/sample-mira?campaign=saturday-coffee-6b15d74f
+
+as anonymous requests.
+
+The direct profile must work normally.
+The campaign profile must work normally and preserve exact campaign/offer association.
+
+Also verify the public API still withholds locked subscriber media references.
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Report:
+- exact root cause
+- exact fix
+- whether direct Mira profile works anonymously
+- whether campaign Mira profile works anonymously
+- whether the $7.49 First Month offer is returned as eligible
+- whether campaign attribution is still exact
+- total tests
+- confirmation no migration
+- confirmation beta-b unchanged
+- confirmation frozen systems unchanged
+
+End exactly:
+
+READY_FOR_MIRA_CAMPAIGN_LANDING_RETEST
