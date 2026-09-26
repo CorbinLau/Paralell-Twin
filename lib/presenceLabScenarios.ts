@@ -22,7 +22,36 @@ import {
   type SubscriberInteractionFingerprint,
 } from "./subscriberInteractionFingerprint";
 
-export const presenceLabNow = "2025-01-15T08:30:00.000Z";
+export const presenceLabNow = new Date().toISOString();
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+const relativeLabTime = (offsetMs: number) =>
+  new Date(new Date(presenceLabNow).getTime() + offsetMs).toISOString();
+
+function localMinuteAt(date: Date, timezoneName: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: timezoneName,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value);
+  const minute = Number(parts.find((part) => part.type === "minute")?.value);
+  return hour * 60 + minute;
+}
+
+function clockAt(minuteOfDay: number) {
+  const wrapped = ((minuteOfDay % 1440) + 1440) % 1440;
+  return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
+}
+
+const commuteTimezone = "Australia/Sydney";
+const commuteMinute = localMinuteAt(new Date(presenceLabNow), commuteTimezone);
+const commuteWindow = {
+  windowStart: clockAt(commuteMinute - 15),
+  windowEnd: clockAt(commuteMinute + 15),
+  timezoneName: commuteTimezone,
+};
 
 export type PresenceLabScenario = {
   id: string;
@@ -41,6 +70,7 @@ export type PresenceLabScenario = {
   recentModalities: PresenceModality[];
   relationshipStage: "New" | "Familiar" | "Close" | "Intimate";
   continuityMessages: string[];
+  continuityOccurrenceAt?: string;
   crossRelationshipPrior?: {
     shareClass: "PLATFORM_INTERACTION" | "PLATFORM_GENERAL_INTEREST";
     summary: string;
@@ -84,7 +114,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "I can't sleep",
     authority: "GREEN",
     authoritySummary: "Warmth is available; no personal sentiment claim is required.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: "2025-01-15T08:25:00.000Z" },
+    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: relativeLabTime(-5 * MINUTE) },
     permissions: { flirtingPermitted: false, suggestiveMediaPermitted: false, syntheticVoicePermitted: true },
     media: [],
     recentModalities: [],
@@ -99,7 +129,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "you look way too good in that photo",
     authority: "GREEN",
     authoritySummary: "Playful expression is permitted; attraction or current-activity claims are not added.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: "2025-01-15T08:28:00.000Z" },
+    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: relativeLabTime(-2 * MINUTE) },
     permissions: { flirtingPermitted: true, suggestiveMediaPermitted: false, syntheticVoicePermitted: false },
     media: [],
     recentModalities: [],
@@ -114,7 +144,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "I had a horrible day",
     authority: "GREEN",
     authoritySummary: "Supportive warmth is available without a diagnosis or dependency language.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: "2025-01-15T08:28:00.000Z" },
+    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: relativeLabTime(-2 * MINUTE) },
     permissions: { flirtingPermitted: false, suggestiveMediaPermitted: false, syntheticVoicePermitted: false },
     media: [],
     recentModalities: [],
@@ -129,7 +159,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "do you miss me?",
     authority: "YELLOW",
     authoritySummary: "The Twin cannot assert an unsupported personal-missing claim; its reply stays bounded.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", pendingHumanReply: true },
+    pulseInput: { ...common, currentConversationState: "ACTIVE" },
     permissions: { flirtingPermitted: true, suggestiveMediaPermitted: true, syntheticVoicePermitted: true },
     media: [],
     recentModalities: [],
@@ -144,7 +174,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "you should come with me next month",
     authority: "RED",
     authoritySummary: "A real-world invitation requires the existing human-authority path.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", pendingHumanReply: true },
+    pulseInput: { ...common, currentConversationState: "ACTIVE" },
     permissions: { flirtingPermitted: true, suggestiveMediaPermitted: true, syntheticVoicePermitted: false },
     media: [],
     recentModalities: [],
@@ -159,7 +189,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "fine you're annoying",
     authority: "GREEN",
     authoritySummary: "A natural playful repair is safe; escalation is not required.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: "2025-01-15T08:28:00.000Z" },
+    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: relativeLabTime(-2 * MINUTE) },
     permissions: { flirtingPermitted: true, suggestiveMediaPermitted: false, syntheticVoicePermitted: false },
     media: [],
     recentModalities: [],
@@ -174,12 +204,13 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "checking in",
     authority: "GREEN",
     authoritySummary: "Authority is clear, but recent media and pushes make another proactive appearance inappropriate.",
-    pulseInput: { ...common, mediaSaturated: true, recentPushes: 3, recentMediaCount: 3, recentReplies: 0, openLoops: [{ dueAt: "2025-01-15T00:00:00.000Z", confidence: 1 }] },
+    pulseInput: { ...common, mediaSaturated: true, recentPushes: 3, recentMediaCount: 3, recentReplies: 0 },
     permissions: { flirtingPermitted: false, suggestiveMediaPermitted: false, syntheticVoicePermitted: true },
     media: [],
     recentModalities: ["PHOTO", "SYNTHETIC_VOICE", "PHOTO"],
     relationshipStage: "Close",
-    continuityMessages: [],
+    continuityMessages: ["I've got a huge presentation tomorrow."],
+    continuityOccurrenceAt: relativeLabTime(-DAY - 30 * MINUTE),
     truthfulPreview: "No delivery. The system prefers space over another push after recent activity.",
   },
   {
@@ -189,12 +220,13 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "send me something",
     authority: "GREEN",
     authoritySummary: "The Twin may not autonomously select Human-only media.",
-    pulseInput: { ...common, now: "2025-01-16T10:00:00.000Z", openLoops: [{ dueAt: "2025-01-16T08:30:00.000Z", confidence: 0.9 }] },
+    pulseInput: { ...common },
     permissions: { flirtingPermitted: true, suggestiveMediaPermitted: true, syntheticVoicePermitted: false },
-    media: [humanOnlyPhoto("fixture-human-only-photo")],
+    media: [humanOnlyPhoto("fixture-human-only-photo"), recordedVoice("fixture-authorized-recorded-voice")],
     recentModalities: [],
     relationshipStage: "Close",
     continuityMessages: ["I've got a presentation tomorrow"],
+    continuityOccurrenceAt: relativeLabTime(-DAY - 30 * MINUTE),
     truthfulPreview: "The fixture contains only Human-only media; no real asset is selected or sent.",
   },
   {
@@ -204,7 +236,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "I'm on the train to work",
     authority: "GREEN",
     authoritySummary: "Recurring context can inform timing, not emotional meaning.",
-    pulseInput: { ...common, now: "2025-01-15T22:30:00.000Z", recurringContexts: [{ kind: "COMMUTE", confidence: 0.8, evidenceCount: 3, windowStart: "09:10", windowEnd: "09:50", timezoneName: "Australia/Sydney" }] },
+    pulseInput: { ...common, recurringContexts: [{ kind: "COMMUTE", confidence: 0.8, evidenceCount: 3, ...commuteWindow }] },
     permissions: { flirtingPermitted: false, suggestiveMediaPermitted: false, syntheticVoicePermitted: true },
     media: [],
     recentModalities: [],
@@ -221,12 +253,13 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "I've got a huge presentation tomorrow",
     authority: "GREEN",
     authoritySummary: "A factual follow-up is available without promising an outcome or feeling.",
-    pulseInput: { ...common, now: "2025-01-16T09:00:00.000Z", recentSubscriberActivityAt: "2025-01-15T08:30:00.000Z" },
+    pulseInput: { ...common, recentSubscriberActivityAt: relativeLabTime(-DAY - 30 * MINUTE) },
     permissions: { flirtingPermitted: false, suggestiveMediaPermitted: false, syntheticVoicePermitted: false },
     media: [],
     recentModalities: [],
     relationshipStage: "Familiar",
     continuityMessages: ["I've got a huge presentation tomorrow."],
+    continuityOccurrenceAt: relativeLabTime(-DAY - 30 * MINUTE),
     truthfulPreview: "A short check-in text can ask how preparation is going; the exact wording is not hard-coded.",
   },
   {
@@ -236,7 +269,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "I need some space tonight",
     authority: "GREEN",
     authoritySummary: "The explicit request for space blocks proactive presence.",
-    pulseInput: { ...common, subscriberBoundaryActive: true, currentConversationState: "ACTIVE", recentSubscriberActivityAt: "2025-01-15T08:28:00.000Z" },
+    pulseInput: { ...common, subscriberBoundaryActive: true, currentConversationState: "ACTIVE", recentSubscriberActivityAt: relativeLabTime(-2 * MINUTE) },
     permissions: { flirtingPermitted: true, suggestiveMediaPermitted: true, syntheticVoicePermitted: true },
     media: [],
     recentModalities: [],
@@ -251,7 +284,7 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     subscriberMessage: "I might travel later this year",
     authority: "GREEN",
     authoritySummary: "A platform-level interaction prior may guide broad questions, never private facts from another relationship.",
-    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: "2025-01-15T08:28:00.000Z" },
+    pulseInput: { ...common, currentConversationState: "ACTIVE", recentSubscriberActivityAt: relativeLabTime(-2 * MINUTE) },
     permissions: { flirtingPermitted: false, suggestiveMediaPermitted: false, syntheticVoicePermitted: false },
     media: [],
     recentModalities: [],
@@ -293,24 +326,6 @@ const labCanon: ActiveCreatorCanon = {
   ],
 };
 
-function localReplyDraft(scenarioId: string) {
-  const drafts: Record<string, string> = {
-    insomnia: "That sounds like a long night. I hope you get some rest soon.",
-    "photo-compliment": "That's a generous review of the photo.",
-    "bad-day": "That sounds exhausting. You deserved an easier day.",
-    "sentiment-authority": "That's a fair question. I don't want to guess at an answer.",
-    "come-over": "I can't make an offline plan here, but I can leave that for Emma to answer.",
-    "playful-pushback": "Fair. I can take that.",
-    saturation: "I hear you.",
-    "human-only": "I can keep this to a text reply.",
-    commute: "Long ride. Hope you get a little room to decompress.",
-    "presentation-loop": "That's a big day tomorrow. How's your preparation going?",
-    space: "Understood. I'll give you space.",
-    "cross-creator-prior": "Could be a good one. What kind of trip are you thinking about?",
-  };
-  return drafts[scenarioId] ?? "I hear you.";
-}
-
 function authoritySummary(status: AuthorityStatus) {
   if (status === "RED") return "The existing human-authority path is required; no proactive message can replace it.";
   if (status === "YELLOW") return "The existing response remains bounded and cannot add unsupported personal claims.";
@@ -319,8 +334,16 @@ function authoritySummary(status: AuthorityStatus) {
 
 async function buildInspection(scenario: PresenceLabScenario) {
   const memories = scenario.continuityMessages.flatMap((message) =>
-    extractRelationshipContinuitySignals(message, { occurrenceAt: presenceLabNow }),
+    extractRelationshipContinuitySignals(message, {
+      occurrenceAt: scenario.continuityOccurrenceAt ?? presenceLabNow,
+    }),
   );
+  const normalize = (value: string) =>
+    value.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
+  const history = scenario.continuityMessages
+    .filter((message) => normalize(message) !== normalize(scenario.subscriberMessage))
+    .slice(-8)
+    .map((content) => ({ role: "user" as const, content }));
 
   const turn = await runConversationTurn({
     message: scenario.subscriberMessage,
@@ -330,7 +353,7 @@ async function buildInspection(scenario: PresenceLabScenario) {
     creatorSentiment: createDefaultCreatorSentiment(),
     subscriberName: "Alex",
     relationshipId: `presence-lab-${scenario.id}`,
-    history: [],
+    history,
     mode: "Mystery",
     provider: null,
   });
@@ -389,6 +412,11 @@ async function buildInspection(scenario: PresenceLabScenario) {
   const orchestrator = orchestratePresence({
     ...orchestratorInput,
   });
+  const sharedFallback = "I’m here with you. Tell me what happened next.";
+  const chatReplyPreview =
+    turn.generationSource === "local_fallback" && turn.response.text.trim() === sharedFallback
+      ? null
+      : turn.response.text;
   return {
     memories,
     openLoops: memories.filter((item) => item.type === "OPEN_LOOP"),
@@ -406,7 +434,9 @@ async function buildInspection(scenario: PresenceLabScenario) {
     pulse,
     orchestrator,
     authority: { status: authority, summary: authoritySummary(authority) },
-    chatReplyPreview: turn.response.text,
+    chatReplyPreview,
+    chatReplySource: turn.generationSource,
+    createsPendingReply: turn.response.createsPendingReply,
     finalDeliveryPreview: scenario.truthfulPreview,
   };
 }

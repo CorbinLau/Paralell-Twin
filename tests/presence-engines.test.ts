@@ -3,7 +3,7 @@ import test from "node:test";
 import { evaluatePresencePulse } from "../lib/presencePulse";
 import { orchestratePresence } from "../lib/presenceOrchestrator";
 
-const now = "2025-01-06T08:30:00";
+const now = "2025-01-06T08:30:00.000Z";
 const send = { creatorAvailable: true, presenceEnabled: true, now };
 
 test("does not send without a meaningful trigger", () => {
@@ -11,6 +11,16 @@ test("does not send without a meaningful trigger", () => {
 });
 test("sends for a due open loop", () => {
   assert.deepEqual(evaluatePresencePulse({ ...send, openLoops: [{ dueAt: "2025-01-05T12:00:00Z" }] }).decision, "SEND");
+});
+test("a due open loop is proactively eligible for at most seven days", () => {
+  const exactlyAtLimit = { dueAt: "2024-12-30T08:30:00.000Z", confidence: 1 };
+  const stale = { dueAt: "2024-12-30T08:29:59.000Z", confidence: 1 };
+  const unchangedStaleMemory = structuredClone(stale);
+  assert.equal(evaluatePresencePulse({ ...send, openLoops: [exactlyAtLimit] }).decision, "SEND");
+  assert.equal(evaluatePresencePulse({ ...send, openLoops: [stale] }).reason, "NO_MEANINGFUL_TRIGGER");
+  assert.deepEqual(stale, unchangedStaleMemory, "eligibility filtering must not mutate or delete relationship memory");
+  assert.equal(evaluatePresencePulse({ ...send, openLoops: [{ dueAt: "2025-01-07T08:30:00.000Z" }] }).decision, "NO_SEND");
+  assert.equal(evaluatePresencePulse({ ...send, openLoops: [{ dueAt: "2025-01-05T08:30:00.000Z", resolved: true }] }).decision, "NO_SEND");
 });
 test("requires recurring evidence, confidence, explicit timezone, and current window", () => {
   const context = { kind: "COMMUTE", confidence: 0.8, evidenceCount: 3, windowStart: "08:10", windowEnd: "08:50", timezoneName: "UTC" };
@@ -84,6 +94,23 @@ test("YELLOW authority permits text only and active conversations cannot produce
   const pulse = { decision: "SEND" as const, reason: "DUE_OPEN_LOOP" as const };
   const photo = { id: "photo", mediaType: "PHOTO" as const, scope: "ALL_ELIGIBLE" as const, active: true, twinDeliveryAllowed: true, reuseAllowed: true };
   assert.equal(orchestratePresence({ pulse, authority: "YELLOW", media: [photo] }).modality, "TEXT");
+  const permittedAssets = orchestratePresence({
+    pulse,
+    authority: "YELLOW",
+    flirtingPermitted: true,
+    suggestiveMediaPermitted: true,
+    syntheticVoicePermitted: true,
+    subscriberInteractionPrior: {
+      textLength: { values: {}, evidenceCount: 0, confidence: "unknown", provenance: [] },
+      activeHour: { values: {}, evidenceCount: 0, confidence: "unknown", provenance: [] },
+      responseTarget: { values: {}, evidenceCount: 0, confidence: "unknown", provenance: [] },
+      modality: { values: { voice: 5 }, evidenceCount: 5, confidence: "high", provenance: ["fixture"] },
+    },
+    media: [photo],
+  });
+  assert.equal(permittedAssets.modality, "TEXT");
+  assert.equal(permittedAssets.mediaId, undefined);
+  assert.equal(permittedAssets.voiceProvenance, undefined);
   assert.equal(orchestratePresence({ pulse, authority: "GREEN", currentConversationState: "ACTIVE", media: [photo] }).modality, "NO_SEND");
 });
 test("RED authority and a blocked pulse produce NO_SEND", () => {

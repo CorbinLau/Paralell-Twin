@@ -65,6 +65,8 @@ export type PresencePulseResult = {
   trigger?: "OPEN_LOOP" | "RECURRING_CONTEXT";
 };
 
+const OPEN_LOOP_STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+
 const toMinutes = (value: string): number | null => {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value);
   if (!match) return null;
@@ -118,7 +120,9 @@ function timestampStatus(value: ActivityTimestamp, now: Date, quietPeriodMinutes
 function isDue(loop: OpenLoopTrigger, now: Date) {
   if (loop.resolved || (loop.confidence ?? 1) < 0.5 || !loop.dueAt) return false;
   const due = new Date(loop.dueAt);
-  return !Number.isNaN(due.getTime()) && due.getTime() <= now.getTime();
+  if (Number.isNaN(due.getTime()) || due.getTime() > now.getTime()) return false;
+  // Staleness only affects proactive eligibility; the relationship memory is retained.
+  return now.getTime() - due.getTime() <= OPEN_LOOP_STALE_AFTER_MS;
 }
 
 function isRecurringNow(context: RecurringContextTrigger, now: Date) {

@@ -38,14 +38,16 @@ export default function PresenceLab({ className }: { className?: string }) {
 }
 
 function Inspection({ item }: { item: PresenceLabInspection }) {
-  const { scenario, memories, openLoops, recurringContexts, subscriberInteractionFingerprint: fingerprint, crossRelationshipPrior, crossCreatorPriorEnabled, permissions, eligibleMedia, recentHistory, pulse, orchestrator, authority, chatReplyPreview, finalDeliveryPreview } = item;
+  const { scenario, memories, openLoops, recurringContexts, subscriberInteractionFingerprint: fingerprint, crossRelationshipPrior, crossCreatorPriorEnabled, permissions, eligibleMedia, recentHistory, pulse, orchestrator, authority, chatReplyPreview, chatReplySource, finalDeliveryPreview } = item;
   return <section className={styles.inspection} aria-labelledby="presence-scenario-title">
     <header><p className={styles.eyebrow}>Selected scenario</p><h2 id="presence-scenario-title">{scenario.title}</h2><p>{scenario.subscriberMessage}</p></header>
     <div className={styles.result}><div><span>Presence Pulse</span><strong className={pulse.decision === "SEND" ? styles.send : styles.noSend}>{pulse.decision}</strong><small>{pulse.reason}</small></div><div><span>Orchestrator</span><strong>{orchestrator.modality}</strong><small>{orchestrator.reason}</small></div><div><span>Authority</span><strong>{authority.status}</strong><small>{authority.summary}</small></div></div>
     <section className={styles.preview}>
       <span className={styles.eyebrow}>Preview only · Nothing is sent</span>
       <p><strong>Proactive result:</strong> {orchestrator.modality}. {finalDeliveryPreview}</p>
-      <p><strong>Normal chat reply after the existing gates:</strong> {chatReplyPreview}</p>
+      {chatReplyPreview
+        ? <p><strong>Normal chat reply from the existing {chatReplySource} path:</strong> {chatReplyPreview}</p>
+        : <p><strong>Normal chat preview:</strong> No scenario-specific reply is available in the existing deterministic path; the shared fallback is omitted. No provider was called.</p>}
       {orchestrator.voiceProvenance && <small>Voice provenance: {orchestrator.voiceProvenance === "SYNTHETIC_TWIN" ? "Synthetic Twin voice" : "Creator-recorded voice"}; no audio was generated.</small>}
     </section>
     <div className={styles.grid}>
@@ -62,4 +64,4 @@ function Inspection({ item }: { item: PresenceLabInspection }) {
 }
 
 function InspectionBlock({ title, children }: { title: string; children: React.ReactNode }) { return <section className={styles.block}><h3>{title}</h3>{children}</section>; }
-function JsonList({ items, empty }: { items: string[]; empty: string }) { return items.length ? <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul> : <p className={styles.muted}>{empty}</p>; }
+function JsonList({ items, empty }: { items: string[]; empty: string }) { return items.length ? <ul>{items.map((item, index) => <li key={`${index}:${item}`}>{item}</li>)}</ul> : <p className={styles.muted}>{empty}</p>; }
