@@ -34,6 +34,13 @@ export function isPublishedCreator(publicationStatus: unknown): boolean {
   return publicationStatus === "PUBLISHED";
 }
 
+export function isConversationReady(
+  publicationStatus: unknown,
+  personas: readonly { active: boolean }[],
+): boolean {
+  return isPublishedCreator(publicationStatus) && personas.some((persona) => persona.active);
+}
+
 export function publicCreatorProfileUrl(
   creatorSlug: string,
   publicationStatus: unknown,

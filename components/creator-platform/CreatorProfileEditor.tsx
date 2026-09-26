@@ -9,6 +9,8 @@ type Profile = {
   presenceLine: string; heroMediaReference: string | null; publicationStatus: "DRAFT" | "PUBLISHED";
 };
 
+type Readiness = { hasActivePersona: boolean; conversationReady: boolean };
+
 const emptyProfile: Profile = {
   creatorId: "", displayName: "", slug: "", bio: "", shortLine: "",
   presenceLine: "Here, when I can be.", heroMediaReference: null, publicationStatus: "DRAFT",
@@ -32,6 +34,7 @@ const presenceIdeas = [
 export default function CreatorProfileEditor() {
   const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [loading, setLoading] = useState(true);
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -40,9 +43,17 @@ export default function CreatorProfileEditor() {
   useEffect(() => {
     void fetch("/api/creator-platform/profile", { cache: "no-store" })
       .then(async (response) => {
-        const data = await response.json();
+        const data = await response.json() as {
+          profile?: Profile; readiness?: Readiness; error?: string;
+        };
         if (!response.ok) throw new Error(data.error || "Creator access is not linked to this account.");
+        if (!data.profile || !data.readiness ||
+            typeof data.readiness.hasActivePersona !== "boolean" ||
+            typeof data.readiness.conversationReady !== "boolean") {
+          throw new Error("Creator profile readiness is unavailable.");
+        }
         setProfile({ ...emptyProfile, ...data.profile });
+        setReadiness(data.readiness);
       })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Profile unavailable."))
       .finally(() => setLoading(false));
@@ -130,8 +141,16 @@ export default function CreatorProfileEditor() {
         </div>
         <label>Show your profile to<select value={profile.publicationStatus} onChange={(e) => update("publicationStatus", e.target.value as Profile["publicationStatus"])}>
           <option value="DRAFT">Only me — keep it as a draft</option>
-          <option value="PUBLISHED">Everyone in Discover</option>
+          <option value="PUBLISHED" disabled={!readiness?.hasActivePersona && profile.publicationStatus !== "PUBLISHED"}>
+            Everyone in Discover
+          </option>
       </select></label>
+      {readiness && !readiness.hasActivePersona && (
+        <p className={styles.notice} role="status">
+          Persona setup is required before conversations can open. Set up or activate at least one Persona in{" "}
+          <Link href="/creator/personas">Persona settings</Link>.
+        </p>
+      )}
       {error && <p className={styles.error} role="alert">{error}</p>}
       <p className={styles.notice} role="status">{notice}</p>
       <div className={styles.actions}>

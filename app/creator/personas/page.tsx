@@ -56,7 +56,7 @@ export default function PersonaStudioPage() {
         ? "Persona editing is available in the development prototype only."
         : "Your sides could not be loaded. Please try again.");
       const data = await response.json() as { personas?: Persona[] };
-      if (!Array.isArray(data.personas) || data.personas.length < 1 || data.personas.length > 3 ||
+      if (!Array.isArray(data.personas) || data.personas.length > 3 ||
           new Set(data.personas.map((item) => item.key)).size !== data.personas.length ||
           !data.personas.every((item) => typeof item.name === "string" && typeof item.tagline === "string" &&
             typeof item.description === "string" && typeof item.active === "boolean" &&
@@ -126,6 +126,18 @@ export default function PersonaStudioPage() {
         {error && <p className="canonFeedback canonError" role="alert">{error} {personas === null && <button type="button" onClick={() => void load()}>Try again</button>}</p>}
         {notice && <p className="canonFeedback" role="status">{notice}</p>}
         {!personas && !error && <p className="canonLoading" role="status">Gathering your sides…</p>}
+        {personas?.length === 0 && (
+          <section className="canonCard" role="status">
+            <div className="canonHeading">
+              <span>Conversation readiness</span>
+              <h2>Persona setup is required.</h2>
+              <p>
+                At least one active Persona is needed before conversations can open. No Personas are configured
+                for this Creator yet, so the first Persona must be provisioned before it can be edited here.
+              </p>
+            </div>
+          </section>
+        )}
         {personas && current && draft && (
           <>
             <div className="personaStudioTabs" role="group" aria-label="Choose a side to edit">

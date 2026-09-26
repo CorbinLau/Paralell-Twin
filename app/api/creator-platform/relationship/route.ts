@@ -7,6 +7,7 @@ import {
   recordCommercialEvent,
   setAttributionCookie,
 } from "@/lib/creatorCommercialEvents";
+import { isConversationReady } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +52,17 @@ export async function POST(request: Request) {
       );
     }
     const creatorId = String((creator.rows[0] as { id: string }).id);
+    const personas = await client.query<{ active: boolean }>(
+      "SELECT active FROM creator_personas WHERE creator_id = $1",
+      [creatorId],
+    );
+    if (!isConversationReady("PUBLISHED", personas.rows)) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({
+        error: "At least one active Persona is required before conversations can be opened.",
+        code: "ACTIVE_PERSONA_REQUIRED",
+      }, { status: 409 });
+    }
     const relationshipResult = await client.query(
       `INSERT INTO relationships (id, creator_id, subscriber_id, stage)
        VALUES ($1,$2,$3,'New') ON CONFLICT (creator_id, subscriber_id) DO NOTHING

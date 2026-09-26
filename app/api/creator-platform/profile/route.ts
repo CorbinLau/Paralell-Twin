@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
-import { assertCreatorOwnsResource, isValidMediaReference, normalizeCreatorSlug } from "@/lib/creatorPlatform";
+import {
+  assertCreatorOwnsResource, isConversationReady, isPublishedCreator,
+  isValidMediaReference, normalizeCreatorSlug,
+} from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +20,11 @@ export async function GET() {
           COALESCE(p.short_line, '') AS short_line,
           COALESCE(p.presence_line, 'Here, when I can be.') AS presence_line,
           p.hero_media_reference,
-          COALESCE(p.publication_status, 'DRAFT') AS publication_status
+          COALESCE(p.publication_status, 'DRAFT') AS publication_status,
+          EXISTS (
+            SELECT 1 FROM creator_personas persona
+            WHERE persona.creator_id = c.id AND persona.active
+          ) AS has_active_persona
        FROM creators c LEFT JOIN creator_profiles p ON p.creator_id = c.id
        WHERE c.id = $1`,
       [creatorId],
@@ -30,6 +37,12 @@ export async function GET() {
         bio: row.bio, shortLine: row.short_line, presenceLine: row.presence_line,
         heroMediaReference: row.hero_media_reference, publicationStatus: row.publication_status,
       },
+       readiness: {
+         hasActivePersona: row.has_active_persona === true,
+         conversationReady: isConversationReady(row.publication_status, [
+           { active: row.has_active_persona === true },
+         ]),
+       },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error); }
 }
@@ -56,12 +69,35 @@ export async function PUT(request: Request) {
   const client = await db.connect();
   try {
     await client.query("BEGIN");
-    const ownership = await client.query<{ id: string }>("SELECT id FROM creators WHERE id = $1", [creatorId]);
-    if (!ownership.rows[0]) {
+    const ownership = await client.query<{
+      id: string; publication_status: string; has_active_persona: boolean;
+    }>(
+      `SELECT c.id, COALESCE(p.publication_status, 'DRAFT') AS publication_status,
+              EXISTS (
+                SELECT 1 FROM creator_personas persona
+                WHERE persona.creator_id = c.id AND persona.active
+              ) AS has_active_persona
+       FROM creators c LEFT JOIN creator_profiles p ON p.creator_id = c.id
+       WHERE c.id = $1`,
+      [creatorId],
+    );
+    const currentProfile = ownership.rows[0];
+    if (!currentProfile) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "Creator profile not found." }, { status: 404 });
     }
-    assertCreatorOwnsResource(creatorId, ownership.rows[0].id);
+    assertCreatorOwnsResource(creatorId, currentProfile.id);
+    if (
+      body.publicationStatus === "PUBLISHED" &&
+      !isPublishedCreator(currentProfile.publication_status) &&
+      !isConversationReady("PUBLISHED", [{ active: currentProfile.has_active_persona }])
+    ) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({
+        error: "Set up at least one active Persona before publishing a profile for conversations.",
+        code: "ACTIVE_PERSONA_REQUIRED",
+      }, { status: 409 });
+    }
     await client.query(
       `UPDATE creators SET display_name = $1, slug = $2 WHERE id = $3`,
       [body.displayName.trim(), body.slug, creatorId],

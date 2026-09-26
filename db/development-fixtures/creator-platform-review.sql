@@ -18,6 +18,16 @@ VALUES
   ('platform-review-creator-draft', 'A development-only draft profile.', 'This draft should not appear in Discover.', 'Here, when I can be.', NULL, 'DRAFT')
 ON CONFLICT (creator_id) DO NOTHING;
 
+INSERT INTO creator_personas
+  (id, creator_id, key, name, tagline, description, warmth, playfulness,
+   flirtation, directness, humour, emoji_level, active)
+VALUES
+  ('platform-review-mira-real-me', 'platform-review-creator-a', 'real_me',
+   'Mira Sample', 'A sample profile for testing the Creator platform.',
+   'Default persona for the clearly labeled development-only Mira Sample Creator.',
+   50, 50, 0, 50, 50, 'low', true)
+ON CONFLICT (creator_id, key) DO UPDATE SET active = true, updated_at = now();
+
 INSERT INTO creator_treats
   (creator_id, monthly_price_cents, currency, invitation_copy, cta_copy, active)
 VALUES

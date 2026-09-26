@@ -7,6 +7,7 @@ import {
   canViewCreatorMediaReference,
   formatMonthlyPrice,
   hasActiveEntitlementFor,
+  isConversationReady,
   isValidMediaReference,
   isPublishedCreator,
   normalizeCreatorSlug,
@@ -38,6 +39,13 @@ test("anonymous Creator profile links follow publication state, not account link
     visibility: "PUBLIC", published: true, entitled: false,
     isSpecificRelationship: false, matchesSpecificRelationship: false,
   }), true);
+});
+
+test("conversation readiness requires a published Creator and at least one active Persona", () => {
+  assert.equal(isConversationReady("PUBLISHED", [{ active: true }]), true);
+  assert.equal(isConversationReady("PUBLISHED", []), false);
+  assert.equal(isConversationReady("PUBLISHED", [{ active: false }]), false);
+  assert.equal(isConversationReady("DRAFT", [{ active: true }]), false);
 });
 
 test("mock Gifts are scoped to Creator and Subscriber and contain no relationship sentiment", () => {
