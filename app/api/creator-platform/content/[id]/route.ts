@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
-import { assertCreatorOwnsResource } from "@/lib/creatorPlatform";
+import { assertCreatorOwnsResource, isValidMediaReference } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     "mediaType", "mediaReference", "caption", "teaser", "visibility",
     "publicationState", "specificRelationshipId", "sortOrder",
   ].includes(key)) ||
-      !mediaTypes.includes(String(body.mediaType)) || typeof body.mediaReference !== "string" || !body.mediaReference.trim() || body.mediaReference.length > 500 ||
+      !mediaTypes.includes(String(body.mediaType)) || typeof body.mediaReference !== "string" || !isValidMediaReference(body.mediaReference) ||
       typeof body.caption !== "string" || body.caption.length > 500 || typeof body.teaser !== "string" || body.teaser.length > 500 ||
       !visibilities.includes(String(body.visibility)) || !["DRAFT", "PUBLISHED"].includes(String(body.publicationState)) ||
       !Number.isInteger(body.sortOrder) || Number(body.sortOrder) < 0 || Number(body.sortOrder) > 10000 ||

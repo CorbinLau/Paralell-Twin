@@ -5,6 +5,7 @@ import {
   assertCreatorOwnsResource,
   canViewCreatorMediaReference,
   formatMonthlyPrice,
+  hasActiveEntitlementFor,
   isValidMediaReference,
   normalizeCreatorSlug,
 } from "../lib/creatorPlatform";
@@ -35,6 +36,16 @@ test("subscriber media references are withheld until the current Creator entitle
   };
   assert.equal(canViewCreatorMediaReference({ ...content, entitled: false }), false);
   assert.equal(canViewCreatorMediaReference({ ...content, entitled: true }), true);
+});
+
+test("entitlements stay scoped to a Subscriber × Creator pair", () => {
+  const rows = [
+    { subscriberId: "subscriber-a", creatorId: "creator-a", status: "ACTIVE" },
+    { subscriberId: "subscriber-b", creatorId: "creator-b", status: "ACTIVE" },
+  ];
+  assert.equal(hasActiveEntitlementFor(rows, "subscriber-a", "creator-a"), true);
+  assert.equal(hasActiveEntitlementFor(rows, "subscriber-a", "creator-b"), false);
+  assert.equal(hasActiveEntitlementFor(rows, "subscriber-b", "creator-a"), false);
 });
 
 test("specific relationship content requires the matching relationship and HUMAN_ONLY never delivers", () => {

@@ -15,6 +15,24 @@ export type CreatorContentAccess = {
   matchesSpecificRelationship: boolean;
 };
 
+export type SubscriptionProjection = {
+  creatorId: string;
+  subscriberId: string;
+  status: string;
+};
+
+export function hasActiveEntitlementFor(
+  subscriptions: SubscriptionProjection[],
+  subscriberId: string,
+  creatorId: string,
+): boolean {
+  return subscriptions.some((subscription) =>
+    subscription.subscriberId === subscriberId &&
+    subscription.creatorId === creatorId &&
+    subscription.status === "ACTIVE",
+  );
+}
+
 export function canViewCreatorMediaReference(access: CreatorContentAccess): boolean {
   if (!access.published || access.visibility === "HUMAN_ONLY") return false;
   if (access.visibility === "PUBLIC") return true;
@@ -48,10 +66,14 @@ export function normalizeCreatorSlug(value: string): string {
 
 export function isValidMediaReference(value: string): boolean {
   if (!value || value.length > 500 || value.trim() !== value) return false;
-  if (value.startsWith("/")) return !value.startsWith("//") && !value.includes("\\");
+  if (/[\s"'()<>\\]/.test(value)) return false;
+  if (value.startsWith("/")) {
+    return !value.startsWith("//") && !value.split("/").includes("..") &&
+      /^\/[A-Za-z0-9._/?=&%-]+$/.test(value);
+  }
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && Boolean(url.hostname);
+    return url.protocol === "https:" && Boolean(url.hostname) && !url.username && !url.password;
   } catch {
     return false;
   }

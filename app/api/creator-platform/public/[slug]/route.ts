@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { subscriberForUser } from "@/lib/actor";
-import { canViewCreatorMediaReference } from "@/lib/creatorPlatform";
+import { canViewCreatorMediaReference, hasActiveEntitlementFor } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
     if (subscriber) {
       const [entitlementResult, relationshipResult] = await Promise.all([
         getDb().query(
-          `SELECT id FROM relationship_subscriptions
+          `SELECT creator_id, subscriber_id, status FROM relationship_subscriptions
            WHERE creator_id = $1 AND subscriber_id = $2 AND status = 'ACTIVE'`,
           [profile.id, subscriber.subscriberId],
         ),
@@ -38,7 +38,14 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
           [profile.id, subscriber.subscriberId],
         ),
       ]);
-      entitled = entitlementResult.rows.length > 0;
+      entitled = hasActiveEntitlementFor(
+        entitlementResult.rows.map((row) => {
+          const item = row as { creator_id: string; subscriber_id: string; status: string };
+          return { creatorId: item.creator_id, subscriberId: item.subscriber_id, status: item.status };
+        }),
+        subscriber.subscriberId,
+        String(profile.id),
+      );
       relationshipId = (relationshipResult.rows[0] as { id: string } | undefined)?.id ?? null;
     }
     const contentResult = await getDb().query(

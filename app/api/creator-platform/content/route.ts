@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { isValidMediaReference } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ function validate(body: Record<string, unknown>): body is ContentBody {
     "publicationState", "specificRelationshipId", "sortOrder",
   ].includes(key)) &&
     mediaTypes.includes(String(body.mediaType)) &&
-    typeof body.mediaReference === "string" && body.mediaReference.trim().length > 0 && body.mediaReference.length <= 500 &&
+    typeof body.mediaReference === "string" && isValidMediaReference(body.mediaReference) &&
     typeof body.caption === "string" && body.caption.length <= 500 &&
     typeof body.teaser === "string" && body.teaser.length <= 500 &&
     visibilities.includes(String(body.visibility)) &&
