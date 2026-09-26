@@ -1,7 +1,6 @@
-import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { subscriberForUser } from "@/lib/actor";
+import { optionalCurrentUserId, subscriberForUser } from "@/lib/actor";
 import {
   canViewCreatorMediaReference,
   hasActiveEntitlementFor,
@@ -49,7 +48,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     }
 
     stage = "visitor identity resolution";
-    const { userId } = await auth();
+    const userId = await optionalCurrentUserId();
     const subscriber = userId ? await subscriberForUser(userId) : null;
     const eventSubscriberId = persistedSubscriberIdForCommercialEvent(subscriber);
     let entitled = false;

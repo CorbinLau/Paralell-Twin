@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { getDb } from "./db";
+import { InvalidDevSubscriberReviewSessionError, resolveDevSubscriberReviewUserId } from "./devSubscriberReviewSession";
 import type { RelationshipStage } from "./relationshipBrain";
 
 type ActorDatabase = {
@@ -23,7 +24,27 @@ export function accessErrorResponse(error: unknown): NextResponse | null {
 export async function currentUserId(): Promise<string> {
   const { userId } = await auth();
   if (!userId) throw new AccessError(401, "Sign in to continue.");
-  return userId;
+  try {
+    return await resolveDevSubscriberReviewUserId(userId) ?? userId;
+  } catch (error) {
+    if (error instanceof InvalidDevSubscriberReviewSessionError) {
+      throw new AccessError(403, "The development Subscriber review session is no longer valid. Exit it from Account access and start again.");
+    }
+    throw error;
+  }
+}
+
+export async function optionalCurrentUserId(): Promise<string | null> {
+  const { userId } = await auth();
+  if (!userId) return null;
+  try {
+    return await resolveDevSubscriberReviewUserId(userId) ?? userId;
+  } catch (error) {
+    if (error instanceof InvalidDevSubscriberReviewSessionError) {
+      throw new AccessError(403, "The development Subscriber review session is no longer valid. Exit it from Account access and start again.");
+    }
+    throw error;
+  }
 }
 
 /**
