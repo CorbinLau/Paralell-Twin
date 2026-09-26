@@ -21,6 +21,35 @@ export type SubscriptionProjection = {
   status: string;
 };
 
+export type MockGiftRecord = {
+  creatorId: string;
+  subscriberId: string;
+  relationshipId: string | null;
+  giftType: "COFFEE" | "FLOWERS";
+  amountCents: 500 | 1000;
+  currency: "USD";
+};
+
+export function isPublishedCreator(publicationStatus: unknown): boolean {
+  return publicationStatus === "PUBLISHED";
+}
+
+export function buildMockGiftRecord(
+  creatorId: string,
+  subscriberId: string,
+  relationshipId: string | null,
+  giftType: "COFFEE" | "FLOWERS",
+): MockGiftRecord {
+  return {
+    creatorId,
+    subscriberId,
+    relationshipId,
+    giftType,
+    amountCents: giftType === "COFFEE" ? 500 : 1000,
+    currency: "USD",
+  };
+}
+
 export function hasActiveEntitlementFor(
   subscriptions: SubscriptionProjection[],
   subscriberId: string,

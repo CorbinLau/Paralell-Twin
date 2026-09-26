@@ -49,6 +49,11 @@ the prototype has no protected object storage or upload pipeline. A static or
 third-party image URL may remain directly accessible if it is already known;
 do not use sensitive media references until protected delivery is implemented.
 
+Development review samples are kept separate under
+`development-fixtures/creator-platform-review.sql`. They use new synthetic
+Creator IDs, contain abstract sample artwork rather than real Creator media,
+and do not modify Emma, Alex, beta-a, beta-b, or any verified account link.
+
 The seeded Alex shared-memory examples remain demo-only and are isolated to
 the seeded relationship. New relationships do not inherit them. Human-sent
 messages retain their exact content and source, and human-confirmed memories

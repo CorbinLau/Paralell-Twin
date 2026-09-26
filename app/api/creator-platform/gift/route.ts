@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
+import { buildMockGiftRecord } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,6 @@ export async function POST(request: Request) {
   }
   const subscriber = await subscriberForUser(userId);
   if (!subscriber) return NextResponse.json({ error: "Subscriber access is not linked to this account." }, { status: 403 });
-  const amountCents = body.giftType === "COFFEE" ? 500 : 1000;
   const db = getDb();
   const client = await db.connect();
   try {
@@ -44,13 +44,20 @@ export async function POST(request: Request) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "Mock Gifts are available after joining this Creator relationship." }, { status: 403 });
     }
+    const gift = buildMockGiftRecord(
+      String(row.creator_id),
+      subscriber.subscriberId,
+      typeof row.relationship_id === "string" ? row.relationship_id : null,
+      body.giftType as "COFFEE" | "FLOWERS",
+    );
     await client.query(
       `INSERT INTO gift_events (id, creator_id, subscriber_id, relationship_id, gift_type, amount_cents, currency)
-       VALUES ($1,$2,$3,$4,$5,$6,'USD')`,
-      [randomUUID(), row.creator_id, subscriber.subscriberId, row.relationship_id, body.giftType, amountCents],
+       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      [randomUUID(), gift.creatorId, gift.subscriberId, gift.relationshipId,
+        gift.giftType, gift.amountCents, gift.currency],
     );
     await client.query("COMMIT");
-    return NextResponse.json({ sent: true, amountCents, noRealPayment: true }, { status: 201 });
+    return NextResponse.json({ sent: true, amountCents: gift.amountCents, noRealPayment: true }, { status: 201 });
   } catch {
     await client.query("ROLLBACK").catch(() => undefined);
     return NextResponse.json({ error: "Mock Gift could not be saved." }, { status: 503 });

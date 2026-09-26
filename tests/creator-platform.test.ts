@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import { AccessError } from "../lib/actor";
 import {
   assertCreatorOwnsResource,
+  buildMockGiftRecord,
   canViewCreatorMediaReference,
   formatMonthlyPrice,
   hasActiveEntitlementFor,
   isValidMediaReference,
+  isPublishedCreator,
   normalizeCreatorSlug,
 } from "../lib/creatorPlatform";
 
@@ -19,6 +21,8 @@ test("Creator authorization rejects attempts to mutate another Creator's record"
 });
 
 test("profile draft and published content visibility are independent", () => {
+  assert.equal(isPublishedCreator("DRAFT"), false);
+  assert.equal(isPublishedCreator("PUBLISHED"), true);
   assert.equal(canViewCreatorMediaReference({
     visibility: "PUBLIC", published: false, entitled: true,
     isSpecificRelationship: false, matchesSpecificRelationship: false,
@@ -27,6 +31,17 @@ test("profile draft and published content visibility are independent", () => {
     visibility: "PUBLIC", published: true, entitled: false,
     isSpecificRelationship: false, matchesSpecificRelationship: false,
   }), true);
+});
+
+test("mock Gifts are scoped to Creator and Subscriber and contain no relationship sentiment", () => {
+  const gift = buildMockGiftRecord("creator-a", "subscriber-a", "relationship-a", "COFFEE");
+  assert.deepEqual(gift, {
+    creatorId: "creator-a", subscriberId: "subscriber-a", relationshipId: "relationship-a",
+    giftType: "COFFEE", amountCents: 500, currency: "USD",
+  });
+  assert.equal("sentiment" in gift, false);
+  assert.equal("relationshipDepth" in gift, false);
+  assert.equal(buildMockGiftRecord("creator-b", "subscriber-a", null, "FLOWERS").creatorId, "creator-b");
 });
 
 test("subscriber media references are withheld until the current Creator entitlement is active", () => {
