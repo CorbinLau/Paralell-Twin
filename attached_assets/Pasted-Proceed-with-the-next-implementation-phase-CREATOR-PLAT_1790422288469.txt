@@ -1,0 +1,724 @@
+Proceed with the next implementation phase:
+
+CREATOR PLATFORM UX REFINEMENT v0.1
++
+CANONICAL RELATIONSHIP PROFILE v0.1
+
+You have completed the read-only architecture assessment and may now implement.
+
+The goal is NOT to add more features.
+
+The goal is to turn the existing Creator Platform Foundation into one coherent, polished JUME product experience while consolidating the subscriber-facing profile architecture.
+
+==================================================
+A. NON-NEGOTIABLE ARCHITECTURE DECISION
+==================================================
+
+There must be ONE canonical subscriber-facing Relationship Profile renderer.
+
+Do NOT maintain:
+
+1. a high-quality special Mia profile, and
+2. a separate generic Creator Platform public profile.
+
+Instead:
+
+Creator data
+→ adapter
+→ normalized Relationship Profile view model
+→ canonical Relationship Profile renderer
+→ viewer / relationship / entitlement state
+
+Mia becomes the REFERENCE FIXTURE for this renderer.
+
+Mira, Owen, and future approved Creators use the SAME renderer through Creator data adapters.
+
+Keep:
+
+/creator/mia
+
+as a development/reference route if useful, but it must ultimately render through the same canonical renderer.
+
+Do NOT merge Mia's local demo persistence into production Creator/Subscriber records.
+
+Do NOT move chat, Conversation, Brain, Presence, or Memory into the profile renderer.
+
+==================================================
+B. PRESERVE STATE SEPARATION
+==================================================
+
+These states are distinct:
+
+1. public/free viewer
+2. relationship started but not subscribed
+3. subscribed / entitled relationship
+4. inactive or unavailable entitlement where applicable
+
+Do NOT conflate:
+
+relationshipStarted
+with
+entitled
+
+Starting a relationship does NOT unlock subscriber content.
+
+Subscription entitlement may unlock subscriber content.
+
+Gift activity does NOT alter:
+- relationship sentiment
+- relationship depth
+- Creator intent
+- affection
+- attraction
+- exclusivity
+- Open Loops
+- Presence
+- Twin behavior
+
+Commercial Value ≠ Relationship Depth.
+
+==================================================
+C. CANONICAL RELATIONSHIP PROFILE
+==================================================
+
+Extract Mia's accepted visual quality and interaction patterns into a reusable canonical renderer.
+
+The renderer should support:
+
+- Creator hero
+- Creator identity
+- personality
+- presence line
+- Talk to me / Continue conversation
+- public lifestyle media
+- subscriber-only media
+- real-content-based blurred previews
+- Creator Treat
+- relationship-start state
+- subscribed Relationship Home state
+- Gifts where appropriate
+- price and renewal disclosure
+- loading/error/notice states
+
+Do not hard-code Mia identity into the renderer.
+
+Mia-specific:
+- copy
+- assets
+- price
+- currency
+- Gifts
+- demo controls
+- localStorage
+
+must come from the Mia adapter.
+
+Creator Platform data must come from the Creator adapter/API.
+
+Keep entitlement decisions server-authoritative.
+
+Never expose a locked real media reference merely so the browser can blur it.
+
+==================================================
+D. MIA PARITY
+==================================================
+
+Mia is the visual/product quality reference.
+
+When extracting the canonical renderer:
+
+Do NOT degrade Mia.
+
+Preserve the strongest parts of the current Mia experience:
+
+- large human Creator hero
+- personality-forward presentation
+- "Here, when I can be."
+- primary Talk to me action
+- "A little bit of me"
+- "A little more of me"
+- blurred subscriber previews
+- Creator Treat conversion
+- subscribed-state transformation
+
+The new generic Creator route should rise to Mia quality.
+
+Mia should NOT fall to the old generic Creator Platform quality.
+
+==================================================
+E. CREATOR APPLICATION UX
+==================================================
+
+Refine `/creator/apply`.
+
+Current problem:
+it feels like an identity/KYC form before explaining why a Creator should join.
+
+Make the first section sell the Creator opportunity.
+
+Use product language in this direction:
+
+Turn your audience into relationships.
+
+Your Twin keeps the connection going when you can't.
+You decide what stays human.
+
+Then communicate simply:
+
+Subscriptions · Gifts · Private content · Your Twin included
+
+Then:
+
+Apply as a Founding Creator
+
+Do NOT lead with operator verification.
+
+Verification/account-linking information may remain clearly available near the form/submission state, but it should not dominate acquisition.
+
+Reduce the initial application burden.
+
+Core application fields should be approximately:
+
+- Creator name
+- Email
+- Main social profile
+- Audience size
+- Content category
+
+"Do followers already DM you?" may remain as optional acquisition research.
+
+Move detailed Twin questions OUT of the initial application flow.
+
+Do not ask a Creator who has not experienced JUME to meaningfully configure:
+- Twin authorization
+- Voice Twin
+- detailed Twin behavior
+
+Those belong later in onboarding/calibration.
+
+Do not weaken the existing operator-verification ownership boundary.
+
+Application submission must still NOT automatically claim a Creator account.
+
+==================================================
+F. CREATOR PROFILE MANAGEMENT UX
+==================================================
+
+Refine `/creator/profile`.
+
+Current problem:
+it feels like editing database fields.
+
+The Creator should feel:
+
+"I am shaping how people experience me."
+
+Do not expose implementation-oriented language such as:
+
+Photo or hero image reference
+https://... or /demo-media/...
+
+when a more human prototype control can represent it.
+
+IMPORTANT:
+Do NOT build production protected media storage in this phase.
+
+If real upload infrastructure is not available, create a clear prototype-level:
+
+Choose photo / Add photo
+
+interaction using safe development fixtures or existing supported references behind the UI.
+
+Do not falsely imply production-secure upload exists.
+
+Make fields like personality/presence feel Creator-facing rather than schema-facing.
+
+Where practical, present candidate-style interaction:
+
+This sounds like me
+Edit
+Try another
+
+Do NOT build a new AI generation subsystem merely for this refinement.
+
+Use existing safe capabilities/fixtures where available.
+
+==================================================
+G. CONTENT LIBRARY UX
+==================================================
+
+Refine `/creator/content`.
+
+Current UI exposes implementation concepts:
+
+Media reference
+Publication
+Display order
+Teaser
+
+The Creator-facing mental model should instead be:
+
+Add a moment.
+
+Primary interaction:
+
+Add photo / video
+
+Then:
+
+Say something about this…
+
+Then:
+
+Who gets to see this?
+
+Possible presentation:
+
+Everyone
+My subscribers
+Just one relationship
+Keep for me / Human only
+
+Only expose choices actually supported safely by the current domain model.
+Do not fake unsupported behavior.
+
+Internal concepts such as:
+- media reference
+- display order
+- raw publication mechanics
+
+should not dominate the Creator UI.
+
+Teaser should feel like subscriber-facing presentation, not database metadata.
+
+Preserve the rule:
+
+Tease the real content, not an imagined more-explicit version of it.
+
+Do NOT start protected-media infrastructure in this phase.
+
+Protected media remains a PRE-PRODUCTION BLOCKER.
+
+==================================================
+H. CREATOR TREAT UX
+==================================================
+
+Refine `/creator/treat`.
+
+The Creator should not need to become a copywriter.
+
+Preserve:
+- one recurring Creator Relationship price
+- no Basic/Pro/VIP tiers
+
+Improve the invitation configuration.
+
+The desired experience is closer to:
+
+How should people treat you?
+
+Show Creator-style candidate examples such as:
+
+☕ Keep my iced latte problem alive and I'll let you stay.
+
+🍸 Fund my terrible Friday decisions?
+
+🍣 I have a dangerous relationship with sushi. Wanna enable it?
+
+Then actions such as:
+
+This one
+Try another
+Write my own
+
+CTA wording can be paired with the invitation and remain editable.
+
+Examples:
+
+Coffee's on me
+I'm enabling it
+Stay close
+
+Do NOT pretend these candidates are learned from Creator identity unless they actually come from approved Creator data or existing Creator Learning.
+
+Fixture/example suggestions are acceptable if clearly treated as suggestions.
+
+Replace awkward controls such as:
+
+Offer available: Yes dropdown
+
+with a more natural toggle-style interaction if practical.
+
+The final subscriber conversion must still clearly show:
+
+$X/month
+Renews monthly
+Cancel anytime
+
+Frozen monetization principle:
+
+Make the invitation intimate and playful.
+Make the transaction feel lightweight.
+Keep the price and recurring nature unmistakably clear.
+
+==================================================
+I. CREATOR PREVIEW UX
+==================================================
+
+Refine `/creator/preview`.
+
+The current embedded-admin preview is insufficient.
+
+The Creator should feel:
+
+"This is what people see when they look at me."
+
+Use the canonical Relationship Profile renderer.
+
+Preview should closely resemble the real subscriber-facing page.
+
+Add a light Creator-only preview control such as:
+
+Viewing as a subscriber
+
+Free viewer
+Relationship started
+Subscriber
+
+Back to editing
+
+These preview modes must be simulation/view states only.
+
+They must NOT create real relationships, entitlements, Gifts, or production records.
+
+==================================================
+J. DISCOVER UX
+==================================================
+
+Refine `/discover`.
+
+Current problem:
+it feels like a Creator database/catalog.
+
+The page should create:
+
+"I want to know this person."
+
+not:
+
+"I am browsing products."
+
+Keep the important existing principle:
+
+Do NOT lead with:
+- price
+- subscription
+- Gifts
+- AI/Twin technical information
+
+Discovery sells people and curiosity.
+
+Creator cards should prioritize:
+
+- strong human imagery
+- Creator name
+- one personality cue
+- optional light location/context
+- subtle presence
+
+The entire card may be clickable if appropriate.
+
+Avoid a visually dominant "Open profile" product-button feeling.
+
+Do not turn the experience into an infinite Tinder clone.
+
+Do not turn it into an OnlyFans-style content catalog.
+
+The direction is:
+
+curated relationship discovery.
+
+Reduce the visual prominence of:
+
+Become a Creator
+
+on the subscriber discovery surface.
+
+Keep Creator acquisition accessible, but secondary.
+
+Use development fixtures with imagery sufficient to demonstrate the intended design.
+
+==================================================
+K. GENERIC CREATOR PROFILE
+==================================================
+
+Replace the old generic `/c/[slug]` presentation with the canonical Relationship Profile renderer.
+
+Mira and Owen must demonstrate that Creator Platform data can drive the Mia-quality presentation.
+
+Do NOT hard-code their names into the renderer.
+
+Use their existing development data/fixtures and safe visual fixture assets as needed.
+
+The page should naturally adapt to:
+
+PUBLIC/FREE VIEWER
+
+- Creator identity
+- public media
+- Talk to me
+- subscriber-only blurred previews where available
+- Creator Treat conversion
+
+RELATIONSHIP STARTED, NOT SUBSCRIBED
+
+- Continue conversation
+- relationship state acknowledged
+- subscriber-only media remains locked
+- Treat remains available
+
+SUBSCRIBED / ENTITLED
+
+- eligible subscriber media visible
+- sales treatment reduced
+- page becomes more like a Relationship Home
+- Continue conversation is primary
+- Gift may be available
+- no repeated aggressive subscription CTA
+
+==================================================
+L. CONVERSION LANGUAGE
+==================================================
+
+Avoid generic platform language where Creator-native language is possible.
+
+Avoid prominent:
+
+Premium
+Upgrade
+Unlock Premium
+Subscribe Now
+
+The Creator Treat should provide the invitation voice.
+
+However, never obscure:
+- actual price
+- monthly recurrence
+- cancellation
+
+Do not use deceptive countdowns, fake scarcity, or fabricated human attention.
+
+==================================================
+M. GIFT UX
+==================================================
+
+Preserve Gifts as support/expression.
+
+Do not place a large aggressive Gift sales block immediately after a user subscribes.
+
+Gift should feel lightweight and relational.
+
+Avoid repeatedly explaining in large consumer-facing copy:
+
+"this does not buy affection"
+
+The rule must remain true in the system, but the consumer experience does not need to read like legal documentation.
+
+Use concise clarification where needed.
+
+Only render Gift options actually supported by the current Creator action path.
+
+Do not send Mia's four fixture Gift types through a Creator API that only supports Coffee/Flowers.
+
+==================================================
+N. CREATOR LEARNING / CALIBRATION
+==================================================
+
+Do NOT redesign the accepted Calibration system.
+
+Its current language is stronger than the surrounding Creator CMS.
+
+Preserve concepts such as:
+
+Your Twin is starting to get you.
+A little more like you, each time.
+
+Integrate Calibration more naturally into Creator onboarding/navigation.
+
+Do not reset existing calibration state.
+
+Do not let Twin-generated text become Creator identity without Creator approval.
+
+==================================================
+O. PROTECTED MEDIA
+==================================================
+
+Do NOT implement protected media storage in this phase.
+
+But document clearly that this remains a:
+
+PRE-PRODUCTION BLOCKER
+
+Future intended architecture:
+
+private object storage
+→ entitlement authorization
+→ short-lived signed delivery
+→ subscriber
+
+NOT:
+
+public URL
+→ CSS blur
+→ unblur after subscription
+
+Do not make the current implementation less safe.
+
+==================================================
+P. FROZEN SYSTEM BOUNDARIES
+==================================================
+
+Do NOT behaviorally modify:
+
+- Conversation Surface v0.3.1
+- Security
+- Creator Learning foundations
+- Private Presence & Relationship Memory v0.1
+- Creator Presence persistence
+- Presence deduplication
+- Open Loop lifecycle
+- Creator Dashboard continuity
+- Human Takeover
+- Subscriber Experience v0.1
+- Relationship Presence v0.2
+
+Do NOT reset or mutate beta-b.
+
+Do NOT change existing relationship truth semantics.
+
+Do NOT add After Dark.
+
+Do NOT add explicit content.
+
+Do NOT add real payments.
+
+Do NOT add payouts.
+
+Do NOT perform a production migration.
+
+==================================================
+Q. DATA / ADAPTER IMPLEMENTATION
+==================================================
+
+Use the architecture assessment as the implementation plan.
+
+Prefer:
+
+Mia fixture/demo adapter
+              \
+               → normalized RelationshipProfileViewModel
+              /
+Creator API adapter
+
+→ CanonicalRelationshipProfile renderer
+
+Keep action callbacks explicit:
+
+startRelationship
+subscribe
+continueConversation
+sendGift
+
+Keep:
+
+relationshipStarted
+entitled
+
+separate.
+
+Add relationshipStarted to the public Creator response using the relationship data already queried, if this remains the smallest safe implementation.
+
+Do not let the renderer infer authorization.
+
+==================================================
+R. TESTING
+==================================================
+
+Add focused tests for the new canonical architecture and state distinctions.
+
+At minimum verify:
+
+1. Mia reference route uses the canonical renderer.
+2. Mira and Owen normalize without Mia-specific assumptions.
+3. Free viewer does not see protected subscriber references.
+4. Relationship-started but unsubscribed does not unlock subscriber content.
+5. Entitled viewer sees eligible subscriber content.
+6. Inactive entitlement behaves correctly.
+7. Development preview states do not write real relationship/commercial records.
+8. Creator Treat price/currency formatting is data-driven.
+9. Gift options respect the actual action path.
+10. Gifts do not alter relationship sentiment.
+11. Profile actions do not mutate Brain or Presence.
+12. Correct chat destination is preserved.
+13. Existing frozen suites remain passing.
+14. beta-b remains unchanged.
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+S. MANUAL REVIEW
+==================================================
+
+After implementation, provide a concise manual review route sequence.
+
+I want to review only the highest-value checkpoints, not every field again.
+
+Include:
+
+1. Creator application
+2. Creator profile management
+3. Content
+4. Creator Treat
+5. Creator Preview
+6. Discover
+7. Mira or Owen canonical public profile
+8. Mia reference profile
+
+Do not require CLI.
+
+==================================================
+T. STATUS
+==================================================
+
+Do NOT freeze:
+
+Creator Platform Foundation
+Creator Platform UX Refinement
+Canonical Relationship Profile
+
+yet.
+
+Report:
+
+- architecture implemented
+- components introduced/extracted
+- routes changed
+- UX changes by surface
+- tests added
+- total test result
+- TypeScript
+- build
+- diff check
+- confirmation of frozen boundaries
+- confirmation of no schema/production migration
+- confirmation beta-b unchanged
+- confirmation protected media remains a pre-production blocker
+
+End exactly:
+
+READY_FOR_CREATOR_PLATFORM_UX_REFINEMENT_V0_1_MANUAL_REVIEW
