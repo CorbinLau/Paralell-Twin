@@ -1,0 +1,71 @@
+We accept the architecture diagnosis.
+
+Product decision:
+
+A persisted Relationship may begin with the first free conversation.
+
+It does NOT mean the Subscriber is entitled or subscribed.
+
+Preserve this distinction:
+
+Relationship started != entitled
+
+The intended funnel is:
+
+Campaign / Discover
+→ Creator Profile
+→ Talk to me
+→ Sign in if needed
+→ free persisted Relationship
+→ /chat/[slug]
+→ chemistry
+→ subscription
+→ continuity/private access
+
+Do NOT weaken or modify the frozen Conversation Surface authorization to support synthetic preview identities.
+
+Instead, create the smallest legitimate development Subscriber review identity using the existing identity/account-link architecture so we can manually test the real subscriber journey.
+
+Requirements:
+
+- Use the existing subscriber/account/account_links model.
+- Do not create another Creator identity.
+- Do not alter the existing beta-b Creator ownership link.
+- Do not grant synthetic preview IDs access to chat.
+- Do not bypass authorization.
+- Do not require entitlement to use free chat.
+- Do not automatically subscribe the review Subscriber.
+- Do not change Relationship Brain, Conversation Surface behavior, Presence, Memory, Creator Learning, or Relationship Presence.
+- No schema migration.
+- No real payment.
+
+The review Subscriber must be able to:
+
+Talk to me on sample-mira
+→ create/find an unentitled Relationship
+→ redirect to /chat/sample-mira
+→ load the existing Conversation Surface
+→ send and persist free messages using the existing authorization path.
+
+IMPORTANT:
+
+We are testing on iPad and do not want to create another external/login account.
+
+Prefer an isolated development-review mechanism that lets us enter the existing legitimate linked Subscriber fixture/session without creating another Clerk account, while still exercising the same server-side Subscriber authorization semantics after the review identity is established.
+
+It must be clearly development-only and impossible in production.
+
+Also ensure the review Subscriber starts:
+
+- unentitled
+- unsubscribed
+- with no Mira conversation messages
+- with no inherited mock subscription from the synthetic Creator-preview identity
+
+Do not delete or mutate the existing synthetic preview relationship merely to accomplish this.
+
+Before asking for manual testing, verify:
+
+1. resolved subscriber ID exists in subscribers
+2. account_links.subscriber_id resolves to it in the development review session
+3. Mira relationship can be created
