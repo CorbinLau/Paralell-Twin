@@ -1,0 +1,73 @@
+Implement the smallest Creator Platform integration for existing Creator Presence settings.
+
+Do NOT change frozen Presence behavior.
+
+Current facts:
+- Existing Creator Presence UI already exists at /creator/presence.
+- Existing API:
+  GET /api/creator/presence
+  PUT /api/creator/presence
+- It is correctly scoped through requireCreator().
+- Missing settings currently mean proactive Presence OFF.
+- Mira is intentionally not linked to a Creator account, so do NOT special-case Mira or bypass ownership.
+
+TASK
+
+Integrate Presence into the Creator Platform experience for properly linked Creators.
+
+Requirements:
+
+1. Add a clear Creator Platform navigation/link/entry to the existing Presence settings page.
+   Suggested label:
+   "Presence"
+   or
+   "Private presence"
+
+2. Keep using the existing /creator/presence route and existing Creator-scoped API.
+   Do not duplicate Presence settings logic.
+
+3. On Creator Platform home/profile/settings surfaces, make it understandable that Presence means:
+   "Allow your Twin to proactively maintain relationship continuity when appropriate."
+
+4. Preserve explicit opt-in:
+   - default OFF
+   - no auto-enable
+   - no implicit settings row creation unless the Creator explicitly saves
+   - missing settings = OFF
+
+5. Do NOT:
+   - change requireCreator()
+   - change Creator account links
+   - link Mira
+   - modify beta-b
+   - modify Presence lifecycle logic
+   - trigger Presence
+   - advance time
+   - change relationship data
+
+6. Add only focused tests for:
+   - Creator Platform exposes Presence entry for authorized Creator
+   - unauthorized/unlinked Creator cannot manage another Creator's Presence
+   - missing settings still resolve proactive Presence to OFF
+   - existing Presence save behavior remains intact
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Report:
+- files changed
+- where the new Creator Platform Presence entry appears
+- whether existing /creator/presence was reused unchanged or minimally wrapped
+- test results
+- confirmation that Mira remains unlinked
+- confirmation frozen Presence behavior was not changed
+
+Do not freeze Creator Platform Foundation yet.
+
+End exactly with:
+
+READY_FOR_CREATOR_PLATFORM_PRESENCE_INTEGRATION_REVIEW

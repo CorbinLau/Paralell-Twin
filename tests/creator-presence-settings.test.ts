@@ -33,12 +33,22 @@ test("authenticated Creator presence gate round-trips in both directions without
       "INSERT INTO account_links (auth_user_id, creator_id) VALUES ($1, $2)",
       [authUserId, creatorId],
     );
+    const settingsBeforeLoad = await client.query(
+      "SELECT creator_id FROM creator_presence_settings WHERE creator_id = $1",
+      [creatorId],
+    );
+    assert.equal(settingsBeforeLoad.rows.length, 0);
 
     const authenticatedCreator = await requireCreatorForUser(authUserId, client);
     assert.equal(authenticatedCreator.creatorId, creatorId);
 
     const defaults = await getCreatorPresenceSettings(authenticatedCreator.creatorId, client);
     assert.equal(defaults.proactivePresenceEnabled, false);
+    const settingsAfterLoad = await client.query(
+      "SELECT creator_id FROM creator_presence_settings WHERE creator_id = $1",
+      [creatorId],
+    );
+    assert.equal(settingsAfterLoad.rows.length, 0);
 
     const initial = {
       ...defaults,
