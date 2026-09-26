@@ -1,0 +1,84 @@
+The navigation warm-up is no longer the blocker.
+
+I manually retested on iPad after the warm-up implementation.
+
+Starting state on /account:
+
+Development Subscriber review: PASS
+
+Mira state before review:
+1 relationship
+0 messages
+0 subscriptions
+
+I clicked exactly once:
+
+Enter as Subscriber B and open Mira
+
+The browser successfully navigated to:
+
+/c/sample-mira
+
+However, the resulting Mira page STILL shows:
+
+"Development Subscriber preview. Actions are separate from a linked Subscriber account."
+
+It also renders:
+
+"YOUR RELATIONSHIP HOME"
+
+and:
+
+"Continue conversation"
+
+This means the destination page is still resolving the existing authenticated beta-b Creator account through the synthetic development-preview Subscriber path instead of resolving the ACTIVE Development Subscriber review session as Subscriber B.
+
+I did NOT click Continue conversation.
+I did NOT send a message.
+Do NOT change code yet.
+
+This is now an identity-resolution diagnostic, not a Fast Refresh diagnostic.
+
+Inspect the live request/logs from this exact attempt.
+
+Determine:
+
+1. Did POST /api/dev/subscriber-review succeed?
+2. Did it issue the signed review cookie?
+3. On the immediately following GET /c/sample-mira and its profile-data API request, was that review cookie present?
+4. Did the server validate the review cookie successfully?
+5. What identity did currentUserId() resolve for the profile-data request?
+6. Did it resolve:
+   - Subscriber B through the review session,
+   - the beta-b Creator operator,
+   - or a synthetic development-preview Subscriber?
+7. Trace the exact precedence/order of identity resolution when BOTH exist:
+   - authenticated beta-b Creator Clerk session
+   - Development Subscriber review cookie
+8. Does the review cookie override/augment currentUserId(), or is currentUserId() still returning the underlying Creator operator before review resolution can occur?
+9. Which exact function creates the "Development Subscriber preview" state?
+10. Why is that branch winning even though the user just successfully entered Development Subscriber review?
+11. Is the review session actually ACTIVE server-side after the POST?
+12. Does /account report ACTIVE if requested immediately after this failed profile render?
+13. Confirm that no new relationship, message, subscription, entitlement, or account-link mutation occurred during this attempt.
+
+Important architectural requirement:
+
+Development Subscriber review must NOT permanently alter account_links.
+
+While the signed development review session is ACTIVE, Subscriber-facing authorization should resolve the existing linked Subscriber B fixture through its real account_links relationship.
+
+The underlying beta-b Creator ownership link must remain unchanged.
+
+Do not weaken authorization.
+Do not grant the synthetic preview identity chat access.
+Do not modify the frozen Conversation Surface.
+Do not reset fixtures.
+Do not run migrations.
+Do not implement a fix yet.
+
+Report the exact identity-resolution root cause and the smallest safe fix.
+
+End exactly:
+
+READY_FOR_REVIEW_IDENTITY_RESOLUTION_ROOT_CAUSE
