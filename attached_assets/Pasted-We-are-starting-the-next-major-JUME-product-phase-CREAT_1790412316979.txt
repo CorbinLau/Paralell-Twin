@@ -1,0 +1,950 @@
+We are starting the next major JUME product phase:
+
+CREATOR PLATFORM FOUNDATION v0.1
+
+The previous phase is formally frozen:
+
+RELATIONSHIP_ECONOMY_V0_1_ACCEPTED_FROZEN
+
+Do not reopen or cosmetically modify the accepted Mia Relationship Economy experience.
+
+==================================================
+MISSION
+==================================================
+
+Turn JUME from:
+
+“a hand-built Mia demo”
+
+into:
+
+“a platform where a Creator can create and manage their own Mia-like Creator Relationship experience.”
+
+This phase is NOT primarily about new visual polish.
+
+It is about making the accepted product model data-driven, Creator-configurable, persistent, and reusable across many Creators.
+
+Target vertical slice:
+
+Creator account
+→ Creator onboarding
+→ Creator Profile setup
+→ Content Library
+→ Creator Treat / monthly price setup
+→ Twin configuration connection
+→ Preview
+→ Publish
+→ Subscriber discovers published Creator
+→ Subscriber enters Creator Profile
+→ relationship/subscription state belongs to Account × Creator
+→ Creator sees their own relationship/commercial data
+
+This should become the foundation for many Creators.
+
+==================================================
+1. NON-NEGOTIABLE FROZEN SYSTEMS
+==================================================
+
+Do not behaviorally modify:
+
+- Conversation Surface v0.3.1
+- Security
+- Creator Learning / Calibration accepted foundations
+- Relationship Brain
+- Relationship Memory
+- Presence
+- Presence deduplication
+- Open Loop lifecycle
+- Creator Dashboard continuity
+- Human Takeover
+- Subscriber Experience v0.1
+- Relationship Presence v0.2
+- Relationship Economy v0.1
+- beta-b accepted fixture behavior
+
+Mia remains an accepted reference implementation.
+
+Do not rewrite Mia simply to make this phase easier.
+
+Generalize around accepted behavior rather than changing it.
+
+==================================================
+2. ARCHITECTURAL PRINCIPLE
+==================================================
+
+JUME has different domains that must remain separated.
+
+IDENTITY / CREATOR DOMAIN
+
+Who is the Creator?
+
+CONTENT DOMAIN
+
+What real Creator media exists and who may see it?
+
+RELATIONSHIP DOMAIN
+
+What is true between this Creator and this Subscriber?
+
+COMMERCIAL DOMAIN
+
+What has the Subscriber purchased or financially supported?
+
+TWIN DOMAIN
+
+How does the authorized Twin communicate?
+
+Do not collapse these into one giant user/profile object.
+
+Especially:
+
+Commercial Value ≠ Relationship Depth.
+
+Spend must never directly authorize sentiment.
+
+==================================================
+3. CORE DATA MODEL
+==================================================
+
+Inspect the existing schema and architecture first.
+
+Do NOT blindly create duplicate tables if equivalent entities already exist.
+
+Extend minimally.
+
+The conceptual model should support equivalents of:
+
+Creator
+CreatorProfile
+CreatorContent
+CreatorTreat
+CreatorRelationship
+RelationshipSubscription
+GiftEvent
+
+Use naming consistent with the existing codebase.
+
+Conceptually:
+
+Creator
+
+- id
+- owning account/user
+- creator status
+- createdAt
+- updatedAt
+
+CreatorProfile
+
+- creatorId
+- displayName
+- slug
+- bio
+- short personality/location line
+- presence line
+- avatar/hero media reference
+- publication status
+- createdAt
+- updatedAt
+
+CreatorContent
+
+- id
+- creatorId
+- media type
+- media reference
+- caption
+- teaser
+- visibility / permission
+- publication state
+- sort order
+- createdAt
+- updatedAt
+
+CreatorTreat
+
+- creatorId
+- monthly price
+- currency
+- invitation copy
+- CTA copy
+- optional treat metaphor/type
+- active state
+
+CreatorRelationship
+
+- creatorId
+- subscriberId
+- relationship state
+- subscription/access state reference
+- startedAt
+- updatedAt
+
+RelationshipSubscription
+
+For this phase this is NOT a real payment subscription.
+
+It is a persisted entitlement/domain record.
+
+Support:
+
+- creatorId
+- subscriberId
+- status
+- monthly price snapshot
+- currency
+- startedAt
+- endedAt if applicable
+
+GiftEvent
+
+Still MOCK / non-financial in this phase.
+
+Support:
+
+- creatorId
+- subscriberId
+- relationshipId if appropriate
+- gift type
+- amount
+- currency
+- createdAt
+
+IMPORTANT:
+
+Do not place affection, sentiment, attraction, love, exclusivity, or Creator intent in commercial entities.
+
+==================================================
+4. ACCOUNT × CREATOR RELATIONSHIP
+==================================================
+
+Replace the architectural assumption:
+
+“subscription state lives in Mia localStorage”
+
+with:
+
+“relationship entitlement belongs to Subscriber Account × Creator.”
+
+This is the most important infrastructure transition in this phase.
+
+However:
+
+Do not delete the accepted Mia local demo simply to achieve this.
+
+Preserve `/creator/mia` as a frozen demo/reference if necessary.
+
+Build the new generalized DB-backed path alongside it.
+
+The platform implementation should support:
+
+Subscriber A subscribed to Creator X
+Subscriber A free with Creator Y
+Subscriber B subscribed to Creator Y
+
+independently.
+
+Do not create a global subscriber subscription flag.
+
+==================================================
+5. CREATOR ONBOARDING
+==================================================
+
+Build a minimum real Creator onboarding flow using existing authentication.
+
+Use existing `/creator/apply` if appropriate rather than creating redundant routes.
+
+The Creator should be able to establish:
+
+1. Display name
+2. Creator slug
+3. Profile photo / hero image
+4. Short personality line
+5. Bio
+6. Presence line
+
+Default presence line may suggest:
+
+“Here, when I can be.”
+
+but Creator should be able to edit it.
+
+The experience should feel like creating a human Creator identity, not configuring a SaaS bot.
+
+Avoid technical terms such as:
+
+AI persona config
+LLM settings
+bot configuration
+
+in primary Creator-facing UI.
+
+==================================================
+6. CREATOR PROFILE EDITOR
+==================================================
+
+Create a Creator-facing Profile editor.
+
+Creator should be able to edit:
+
+- display name
+- slug
+- bio
+- short line
+- presence line
+- hero/avatar
+- publication state
+
+Provide:
+
+Preview profile
+
+and eventually:
+
+Publish
+
+Do not allow one Creator account to edit another Creator’s profile.
+
+Enforce authorization server-side.
+
+Do not rely only on hidden UI.
+
+==================================================
+7. CONTENT LIBRARY v0.1
+==================================================
+
+Build the first reusable Creator Content Library.
+
+Creator should be able to add/manage media entries.
+
+For this phase, support at minimum:
+
+PHOTO
+VIDEO metadata/placeholder
+
+Do not build production video transcoding.
+
+If the current environment supports simple image upload safely, use it.
+
+If upload infrastructure would create excessive unrelated scope, support a clean dev/demo media reference path while preserving the correct domain model.
+
+Each content item should support:
+
+- caption
+- teaser
+- visibility
+- publication status
+
+Visibility should be compatible with:
+
+PUBLIC
+SUBSCRIBER
+APP_ELIGIBLE
+SPECIFIC_RELATIONSHIP
+HUMAN_ONLY
+
+For the Creator UI, do not overwhelm the Creator with internal enum language.
+
+Use friendly concepts such as:
+
+Public
+Subscribers
+Specific relationship
+Only me / human-controlled
+
+while mapping internally to the permission model.
+
+HUMAN_ONLY content must never become autonomous Twin content merely because it exists in the library.
+
+==================================================
+8. CONTENT TRUTH
+==================================================
+
+The Content Library contains REAL Creator-authorized media.
+
+The Twin must never invent that a Creator has a photo/video that does not exist.
+
+Preserve the accepted principle:
+
+Tease the real content,
+not an imagined more-explicit version of it.
+
+Teaser copy should describe the actual content.
+
+Do not build adult content in this phase.
+
+==================================================
+9. CREATOR TREAT SETUP
+==================================================
+
+Build Creator-facing configuration for the accepted Creator Treat concept.
+
+Creator chooses/configures:
+
+Monthly relationship price
+Treat invitation
+CTA
+
+For prototype purposes allow a reasonable price input.
+
+Do not introduce Basic / Pro / VIP subscription tiers.
+
+One Creator Relationship subscription price per Creator for v0.1.
+
+Example:
+
+Monthly relationship
+$14.99
+
+Creator invitation:
+“Keep my iced latte problem alive and I'll let you stay.”
+
+CTA:
+“Fine… coffee's on me”
+
+Clearly distinguish:
+
+CREATOR-FACING CONFIGURATION
+
+from:
+
+SUBSCRIBER-FACING PLAYFUL COPY.
+
+Creator should understand the actual monthly price they are setting.
+
+==================================================
+10. CREATOR LEARNING CONNECTION
+==================================================
+
+Do not rebuild Creator Learning.
+
+Existing Creator Calibration / Expression DNA remains authoritative for style-learning foundations.
+
+In onboarding/dashboard, provide a clean connection to existing:
+
+Calibrate my Twin
+
+or equivalent existing route.
+
+The platform should conceptually support:
+
+Creator identity
++
+Creator-approved Expression DNA
++
+Creator Content Library
++
+Relationship Brain
+
+without merging these systems.
+
+Creator-generated/approved material may inform Creator identity.
+
+Twin-generated text must not silently become Creator identity training data.
+
+==================================================
+11. CREATOR PREVIEW
+==================================================
+
+Creator must be able to preview the subscriber-facing profile before publication.
+
+Preview should use the generalized Creator data.
+
+It should preserve the accepted Relationship Economy design language:
+
+Hero
+Talk to me
+A little bit of me
+A little more of me
+Creator Treat conversion
+Relationship Home when entitled
+
+Do NOT redesign the frozen Mia experience.
+
+Use Mia as the reference behavior/design.
+
+The generalized renderer may reuse/refactor presentation components only if this can be done without changing accepted Mia behavior.
+
+If risky, build generalized components alongside the frozen demo first.
+
+==================================================
+12. PUBLISH
+==================================================
+
+Creator can explicitly Publish their profile.
+
+Draft profiles must not appear in normal subscriber discovery.
+
+Published profiles should be reachable through a stable Creator slug route.
+
+Prefer a subscriber-facing route concept such as:
+
+/c/[slug]
+
+or the closest convention compatible with the current router.
+
+Do not use `/creator/...` as the long-term subscriber-facing namespace if avoidable.
+
+Creator editing remains under `/creator/...`.
+
+==================================================
+13. MINIMUM DISCOVERY
+==================================================
+
+Build the smallest useful subscriber discovery surface.
+
+This is NOT a recommendation algorithm.
+
+A simple page/list/grid of PUBLISHED Creators is enough.
+
+Possible route:
+
+/discover
+
+Show:
+
+- Creator hero/avatar
+- display name
+- short personality line
+- presence cue if appropriate
+- simple CTA to open Creator profile
+
+Do not expose Draft Creators.
+
+Do not build infinite swipe.
+
+Do not build ranking optimization.
+
+Do not build paid placement.
+
+Do not build adult discovery.
+
+==================================================
+14. SUBSCRIBER PROFILE EXPERIENCE
+==================================================
+
+Opening a published Creator should render the generalized version of the accepted Creator Profile experience.
+
+FREE subscriber:
+
+- public Creator identity
+- public media
+- subscriber media blurred
+- Talk to me
+- Creator Treat conversion
+
+ENTITLED / MOCK-SUBSCRIBED subscriber:
+
+- subscriber media visible
+- Relationship Home treatment
+- Continue our conversation
+- optional secondary Gift action
+
+Entitlement must be resolved from:
+
+current Subscriber Account × current Creator
+
+not global browser state.
+
+==================================================
+15. MOCK SUBSCRIPTION — NOW DATABASE-BACKED
+==================================================
+
+Still DO NOT process real money.
+
+For this phase:
+
+“Subscribe”
+
+creates/updates a persisted mock RelationshipSubscription entitlement.
+
+It must be scoped to:
+
+subscriberId + creatorId
+
+Price snapshot should come from the Creator Treat configuration.
+
+This is deliberately preparing the domain for later real billing.
+
+Make it obvious in dev/prototype UI that no real payment is processed.
+
+Do not make fake billing look real.
+
+==================================================
+16. MOCK GIFT — NOW DATABASE-BACKED
+==================================================
+
+Gift remains mock.
+
+Gift should create a persisted GiftEvent associated with:
+
+Creator
+Subscriber
+and Relationship if appropriate.
+
+Gift must NOT mutate:
+
+- sentiment
+- affection
+- attraction
+- relationship depth
+- Creator intent
+- Human Appearance
+- Presence priority merely because money was spent
+
+Creator Dashboard can use GiftEvent as commercial intelligence.
+
+==================================================
+17. CREATOR DASHBOARD
+==================================================
+
+Generalize commercial intelligence so it is not Mia-specific.
+
+Creator should see only their own data.
+
+At minimum:
+
+Active subscribers
+Subscription value
+Gift value
+Total subscriber spend
+Top Supporters — PRIVATE
+Recent subscriber/commercial activity
+
+Where useful, separate:
+
+Subscription
+Gifts
+Total Spend
+
+Do not invent payout economics.
+
+Do not assume all future revenue categories use the same platform split.
+
+Do not create public subscriber ranking.
+
+==================================================
+18. MULTI-CREATOR TESTABILITY
+==================================================
+
+This phase must prove JUME is no longer a single-Creator demo.
+
+Create isolated DEV fixtures or safe test data for at least TWO Creators.
+
+Example:
+
+Creator A
+Creator B
+
+Prove:
+
+Subscriber A can be subscribed to Creator A
+while remaining free with Creator B.
+
+Prove:
+
+Creator A cannot edit Creator B.
+
+Prove:
+
+Creator A cannot see Creator B commercial data.
+
+Prove:
+
+Creator B Draft content/profile is not discoverable until published.
+
+Do not modify accepted beta-b behavior to do this.
+
+==================================================
+19. AUTHORIZATION / SECURITY
+==================================================
+
+Use the existing authentication/security model.
+
+All Creator mutations must verify ownership server-side.
+
+All Creator-private commercial queries must verify Creator access server-side.
+
+Subscriber-only content eligibility must be enforced by entitlement logic, not merely CSS blur.
+
+IMPORTANT:
+
+A blurred image must not mean:
+
+“full private image URL is publicly delivered and CSS blur hides it”
+
+if avoidable.
+
+Design subscriber-only content access so unauthorized users are not simply given the protected original asset through obvious client markup.
+
+If current prototype media infrastructure cannot fully provide protected delivery, document the limitation explicitly and build the access boundary cleanly enough for later protected media storage.
+
+Do not reopen the already CLOSED security phase unless a genuine discrepancy is found.
+
+==================================================
+20. PUBLICATION AND CONTENT PERMISSION BOUNDARY
+==================================================
+
+A Creator profile being published does NOT mean every CreatorContent item is public.
+
+Publication and visibility are separate.
+
+For example:
+
+Published Creator Profile
+
+may contain:
+
+PUBLIC photo
+SUBSCRIBER photo
+HUMAN_ONLY media
+
+Each retains its own eligibility.
+
+Do not flatten content permissions during Publish.
+
+==================================================
+21. AFTER DARK FUTURE COMPATIBILITY
+==================================================
+
+Do NOT build After Dark.
+
+However avoid architecture that assumes:
+
+Web = adult
+
+or:
+
+Creator has only one possible content surface forever.
+
+Future architecture may include:
+
+☀️ JUME
+🌙 JUME After Dark
+
+with the same Creator / Relationship / Memory but different eligibility and content permissions.
+
+Do not expose an iOS-facing After Dark badge.
+
+Do not add adult links.
+
+Do not add explicit content.
+
+Do not add age verification in this phase.
+
+==================================================
+22. ROUTE / UX TARGET
+==================================================
+
+Use judgment based on the current router.
+
+A coherent structure may resemble:
+
+/discover
+
+/c/[slug]
+
+/creator/dashboard
+
+/creator/profile
+
+/creator/content
+
+/creator/treat
+
+/creator/twin/calibrate
+
+Do not mechanically create these if equivalent routes already exist.
+
+Reuse clean existing routes where appropriate.
+
+Avoid route duplication.
+
+==================================================
+23. MIGRATION STRATEGY
+==================================================
+
+Inspect the current database/schema before changing it.
+
+Use the smallest coherent migration.
+
+Do not destroy existing dev data.
+
+Do not reset beta-b.
+
+Do not convert every frozen fixture into production data just for architectural purity.
+
+The goal is a safe generalized platform path alongside accepted fixtures.
+
+==================================================
+24. DO NOT BUILD YET
+==================================================
+
+OUT OF SCOPE:
+
+- Stripe
+- real credit-card payments
+- Apple IAP
+- Google Play Billing
+- real subscription renewals
+- real refunds
+- real Creator payouts
+- tax handling
+- KYC
+- age verification
+- After Dark
+- explicit sexual content
+- public Top Tipper leaderboard
+- King / Queen
+- coins/tokens
+- pay-per-message
+- AI message packs
+- Basic/Pro/VIP relationship tiers
+- personalized paid photo/video
+- private live video
+- recommendation ML
+- infinite swipe
+- production media transcoding
+- production financial accounting
+
+==================================================
+25. MANUAL REVIEW
+==================================================
+
+This must be testable from iPad without CLI.
+
+Provide a clean manual-review path.
+
+I should eventually be able to test:
+
+CREATOR SIDE
+
+1. Enter Creator onboarding/editor
+2. Create/edit a Creator
+3. Set display name / bio / presence line
+4. Add PUBLIC media
+5. Add SUBSCRIBER media
+6. Configure monthly Creator Treat
+7. Preview profile
+8. Publish Creator
+
+SUBSCRIBER SIDE
+
+9. Open Discover
+10. See published Creator
+11. Open Creator profile
+12. See public media
+13. See subscriber media blurred/protected
+14. Mock subscribe
+15. See subscriber media unlock
+16. Confirm another Creator remains free
+17. Send mock Gift
+
+CREATOR SIDE
+
+18. Return to Creator Dashboard
+19. See subscription/Gift commercial data
+20. Confirm no relationship sentiment change
+
+Provide dev-only controls/fixtures where needed so this can be reviewed without creating multiple real accounts.
+
+Do not require terminal commands from the reviewer.
+
+==================================================
+26. TESTS
+==================================================
+
+Add focused tests for the generalized platform foundation.
+
+At minimum test:
+
+- Creator can only edit own profile
+- Creator cannot edit another Creator
+- Draft Creator not discoverable
+- Published Creator discoverable
+- PUBLIC media visible to free subscriber
+- SUBSCRIBER media not fully accessible to free subscriber
+- entitled subscriber can access subscriber media
+- subscription entitlement scoped to subscriber × creator
+- subscription to Creator A does not unlock Creator B
+- Gift scoped to correct creator/subscriber
+- Gift does not mutate relationship sentiment
+- Creator A cannot see Creator B commercial data
+- Creator Treat price persists
+- Creator profile changes persist
+- existing frozen test suites remain passing
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+27. IMPLEMENTATION APPROACH
+==================================================
+
+Before implementing:
+
+Inspect:
+- current auth model
+- current DB schema
+- existing Creator entities
+- existing Relationship entities
+- existing Creator routes
+- existing content/media handling
+- existing dashboard access control
+
+Then implement the smallest coherent generalized vertical slice.
+
+Do not create parallel duplicate architecture merely because this prompt uses conceptual names.
+
+Fit the design into the existing project.
+
+If a requirement conflicts with an existing frozen architectural boundary, preserve the frozen boundary and document the adaptation.
+
+==================================================
+28. REPORT BACK
+==================================================
+
+When complete, report:
+
+1. Architecture/data model used
+2. Existing entities reused
+3. New entities/schema changes
+4. Migration performed
+5. Creator onboarding/editor routes
+6. Content management route
+7. Creator Treat route
+8. Subscriber discovery route
+9. Subscriber Creator-profile route
+10. How Account × Creator entitlement works
+11. How protected subscriber media is handled
+12. How Creator authorization is enforced
+13. How multi-Creator isolation was tested
+14. Manual-review route(s)
+15. Exact manual-review steps
+16. Files changed
+17. Tests added/changed
+18. Final test count
+19. TypeScript result
+20. Build result
+21. git diff --check result
+22. Known prototype limitations
+
+Explicitly confirm:
+
+- Relationship Economy v0.1 remains frozen
+- Relationship Presence v0.2 remains frozen
+- beta-b was not reset
+- no real payment was added
+- no After Dark functionality was added
+- no explicit content was added
+- no production payout logic was added
+
+Do NOT freeze Creator Platform Foundation v0.1.
+
+End exactly with:
+
+READY_FOR_CREATOR_PLATFORM_FOUNDATION_V0_1_ARCHITECTURE_REVIEW
