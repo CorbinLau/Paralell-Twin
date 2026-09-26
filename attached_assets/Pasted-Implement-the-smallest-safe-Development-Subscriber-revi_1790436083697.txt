@@ -1,0 +1,119 @@
+Implement the smallest safe Development Subscriber review activation fix.
+
+Manual iPad evidence has now confirmed:
+
+1. /account review preflight = PASS.
+2. I click "Enter as Subscriber B and open Mira".
+3. The browser navigates to /c/sample-mira.
+4. Mira incorrectly renders the synthetic "Development Subscriber preview" identity.
+5. I immediately return to /account in the SAME Replit Preview / browser context.
+6. Development Subscriber review again shows:
+
+Review status: PASS
+
+NOT ACTIVE.
+
+Therefore the review session is not surviving/validating after the entry action.
+
+Do not touch the Conversation Surface. This is now strictly a development review-session activation problem.
+
+Implement a post-entry verification handshake.
+
+Required behavior:
+
+A. POST /api/dev/subscriber-review enters review mode and attempts to set the signed HttpOnly review cookie.
+
+B. After the POST succeeds, the client MUST NOT immediately navigate to Mira.
+
+C. The client must make a same-origin, no-store verification GET to /api/dev/subscriber-review.
+
+D. Navigate to /c/sample-mira ONLY if that GET confirms:
+
+reviewSessionActive: true
+
+and confirms the resolved review target is Subscriber B.
+
+E. If verification fails:
+- remain on /account
+- do not navigate
+- show a concise development-only diagnostic state
+- do not expose the cookie/token/signature value
+
+The diagnostic should safely distinguish, where technically possible:
+
+- COOKIE_NOT_PRESENT
+- COOKIE_INVALID_OR_UNVERIFIABLE
+- OPERATOR_MISMATCH
+- SUBSCRIBER_LINK_MISSING
+- REVIEW_ACTIVE
+
+Do not expose secrets or full Clerk IDs.
+
+Also inspect and correct the cookie issuance/verification path if the handshake reveals a deterministic implementation bug.
+
+Cookie requirements remain:
+
+- HttpOnly
+- SameSite=Lax
+- Path=/
+- four-hour lifetime
+- Secure on HTTPS
+
+Important:
+Use same-origin requests and explicit credentials inclusion where appropriate so the browser is permitted to accept/send the cookie.
+
+Do NOT:
+- create or modify account_links
+- convert the beta-b Creator account
+- grant synthetic preview identities chat access
+- weaken Subscriber authorization
+- create/delete/reset relationships
+- create subscriptions or entitlement
+- create messages
+- modify frozen Conversation Surface behavior
+- run a schema migration
+- reset fixtures
+
+Preserve current Subscriber B state:
+
+1 Mira relationship
+stage New
+0 messages
+0 subscriptions
+unentitled
+
+Preserve the separate existing fallback/synthetic Mira relationship unchanged.
+
+After implementation, verify in development as far as the available environment allows:
+
+1. preflight remains PASS before entry
+2. entry POST succeeds
+3. verification GET runs before navigation
+4. failed verification cannot navigate to Mira
+5. successful verification is the only path that can navigate
+6. review resolution still uses Subscriber B's existing real account_links identity
+7. beta-b Creator ownership remains unchanged
+8. no persistent commercial/relationship/message data changes
+9. production cannot use this development review mechanism
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Do not restart until you have inspected any relevant current-process issue, including the previously reported EADDRINUSE condition. Ensure there is one clear development server process for the next iPad test.
+
+Report:
+- root cause if now determinable
+- files changed
+- handshake behavior
+- safe diagnostic states
+- cookie/request changes
+- verification results
+- exact next single iPad action
+
+End exactly:
+
+READY_FOR_REVIEW_SESSION_HANDSHAKE_RETEST
