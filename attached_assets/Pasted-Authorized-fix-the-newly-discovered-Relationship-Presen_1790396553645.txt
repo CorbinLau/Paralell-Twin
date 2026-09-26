@@ -1,0 +1,217 @@
+Authorized: fix the newly discovered Relationship Presence v0.2 opportunity-selection bug.
+
+This is a genuine domain behavior defect exposed by the lifecycle review.
+
+Do NOT weaken or change the lifecycle scenario to accommodate the current behavior.
+
+==================================================
+EXPECTED SEMANTICS
+==================================================
+
+Deduplication is opportunity-scoped.
+
+A previously delivered opportunity must not prevent a different eligible opportunity from being evaluated or delivered.
+
+Example:
+
+Open Loop A:
+Presentation
+→ becomes due
+→ Presence delivered
+→ delivery recorded
+
+Later:
+
+Open Loop B:
+Job Interview Friday
+→ independently created
+→ becomes due
+
+After applicable subscriber-activity / quiet-window / saturation gates allow proactive presence again:
+
+Pulse must NOT select A merely to return:
+
+ALREADY_DELIVERED
+
+and stop.
+
+A should no longer compete as an actionable candidate once its proactive opportunity has already been successfully delivered.
+
+Pulse should continue candidate selection/evaluation and consider B.
+
+Conceptually:
+
+candidate opportunities
+→ exclude/non-actionable delivered opportunities
+→ rank/select remaining eligible opportunities
+→ evaluate selected opportunity
+→ deduplicate that selected opportunity as a final safety guard
+→ SEND or NO_SEND
+
+Do not remove the existing deduplication safety guard.
+
+==================================================
+IMPORTANT DISTINCTION
+==================================================
+
+These are different cases:
+
+CASE 1
+
+Only Opportunity A exists and A was already delivered.
+
+Expected:
+NO_SEND / ALREADY_DELIVERED
+(or the project's equivalent deterministic outcome)
+
+This behavior must remain protected.
+
+CASE 2
+
+A was already delivered, but independent Opportunity B is now eligible.
+
+Expected:
+A must not mask B.
+
+Evaluate B normally.
+
+CASE 3
+
+A and B exist, but a higher-level gate currently blocks proactive presence, such as:
+
+RECENT_SUBSCRIBER_ACTIVITY
+QUIET_WINDOW
+SATURATION / LEAVE_SPACE
+
+Expected:
+that higher-level gate still wins.
+
+Do NOT bypass rhythm/safety gates merely because B exists.
+
+==================================================
+IMPLEMENTATION CONSTRAINTS
+==================================================
+
+Make the smallest domain correction necessary.
+
+Do not redesign Presence Pulse.
+
+Do not alter authority rules.
+
+Do not alter Relationship Memory semantics.
+
+Do not alter the stable opportunity-ID design.
+
+Do not weaken deduplication.
+
+Do not create special-case logic specifically for Presentation or Job Interview.
+
+The correction must work generically for multiple independent opportunities.
+
+Preserve relationship isolation and provenance.
+
+==================================================
+TEST COVERAGE
+==================================================
+
+Add focused regression coverage proving:
+
+1. a delivered opportunity cannot be delivered twice
+
+2. a delivered opportunity does not mask a newer independent eligible opportunity
+
+3. the newer opportunity retains its own stable opportunity identity
+
+4. RECENT_SUBSCRIBER_ACTIVITY still blocks when applicable
+
+5. QUIET_WINDOW still blocks when applicable
+
+6. saturation / leave-space behavior still blocks when applicable
+
+7. independent relationships remain isolated
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+THEN RESUME THE PREVIOUS TASK
+==================================================
+
+If the correction passes, resume the previously authorized:
+
+RELATIONSHIP PRESENCE v0.2 MANUAL LIFECYCLE REVIEW UI
+
+Do not substitute synthetic UI results for actual domain decisions.
+
+The lifecycle runner must expose actual:
+
+- Relationship Memory
+- Open Loops
+- source message identity
+- status
+- due timing
+- resolution
+- proactive eligibility
+- Relationship Rhythm
+- current opportunity
+- stable opportunity ID
+- Presence Pulse decision
+- deterministic decision reason
+- Presence History
+- HUMAN_APPEARANCE events
+
+Continue validating the five requested lifecycle scenarios:
+
+1. Presentation lifecycle
+2. Nothing worth saying
+3. Independent Job Interview opportunity
+4. Quiet Window
+5. Saturation / leave space
+
+Scenario 3 must demonstrate the bug just fixed:
+
+Presentation opportunity was previously delivered,
+then:
+
+“job interview Friday 😭”
+
+creates a new independent Open Loop,
+and after higher-level gates permit,
+the Job Interview opportunity can be selected and evaluated normally.
+
+==================================================
+STOP CONDITION
+==================================================
+
+If another genuine backend/domain discrepancy appears:
+
+STOP.
+
+Report it.
+
+Do not hide it in the UI and do not broaden the implementation without authorization.
+
+Do not modify beta-b.
+Do not modify production data.
+Do not publish.
+Do not refactor unrelated code.
+
+Relationship Presence v0.2 remains MANUAL REVIEW ONLY.
+
+Do not mark it accepted or frozen.
+
+Final report should separately identify:
+
+A. Event-fragment extractor correction
+B. Opportunity-selection correction
+C. Manual lifecycle review UI
+D. Test/build verification
+E. Any remaining limitations
+
+End with:
+
+READY_FOR_RELATIONSHIP_PRESENCE_V0_2_MANUAL_LIFECYCLE_REVIEW
