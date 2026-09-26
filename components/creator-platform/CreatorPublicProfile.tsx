@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import CanonicalRelationshipProfile, {
   type RelationshipProfileActions,
 } from "@/components/relationship-profile/CanonicalRelationshipProfile";
@@ -14,8 +15,27 @@ import {
 import styles from "./platform.module.css";
 
 export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: string; campaignSlug?: string }) {
+  const router = useRouter();
   const [model, setModel] = useState<RelationshipProfileViewModel | null>(null);
   const [error, setError] = useState("");
+
+  async function warmConversationNavigation() {
+    if (process.env.NODE_ENV !== "development") return;
+
+    const chatPath = `/chat/${encodeURIComponent(slug)}`;
+    router.prefetch(chatPath);
+    const [relationshipRoute, chatPage] = await Promise.all([
+      fetch("/api/creator-platform/relationship", { cache: "no-store" }),
+      fetch(chatPath, { cache: "no-store" }),
+    ]);
+
+    if (relationshipRoute.status !== 204) {
+      throw new Error("Conversation actions could not be prepared.");
+    }
+    if (!chatPage.ok) {
+      throw new Error("The conversation page could not be prepared.");
+    }
+  }
 
   async function load() {
     const campaignQuery = campaignSlug ? `?campaign=${encodeURIComponent(campaignSlug)}` : "";
@@ -26,12 +46,29 @@ export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: str
   }
 
   useEffect(() => {
+    let cancelled = false;
     setModel(null);
     setError("");
-    void load().catch((reason) => setError(reason instanceof Error ? reason.message : "Profile unavailable."));
+    void (async () => {
+      try {
+        await warmConversationNavigation();
+        const campaignQuery = campaignSlug ? `?campaign=${encodeURIComponent(campaignSlug)}` : "";
+        const response = await fetch(
+          `/api/creator-platform/public/${encodeURIComponent(slug)}${campaignQuery}`,
+          { cache: "no-store" },
+        );
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Creator profile not found.");
+        if (!cancelled) setModel(mapCreatorPublicProfile(payload as CreatorPublicProfilePayload));
+      } catch (reason) {
+        if (!cancelled) {
+          setError(reason instanceof Error ? reason.message : "Profile unavailable.");
+        }
+      }
+    })();
+    return () => { cancelled = true; };
     // The route component is keyed by slug navigation and reloads its profile here.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slug]);
+  }, [slug, campaignSlug, router]);
 
   async function action(path: string, payload: object, next = false): Promise<string> {
     setError("");

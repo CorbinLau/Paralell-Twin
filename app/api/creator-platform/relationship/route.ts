@@ -11,6 +11,14 @@ import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+export async function GET() {
+  const isDevelopment = process.env.NODE_ENV === "development";
+  return new NextResponse(null, {
+    status: isDevelopment ? 204 : 405,
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 export async function POST(request: Request) {
   let userId: string;
   try { userId = await currentUserId(); } catch (error) {
