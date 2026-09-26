@@ -13,12 +13,13 @@ import {
 } from "@/lib/relationshipProfile";
 import styles from "./platform.module.css";
 
-export default function CreatorPublicProfile({ slug }: { slug: string }) {
+export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: string; campaignSlug?: string }) {
   const [model, setModel] = useState<RelationshipProfileViewModel | null>(null);
   const [error, setError] = useState("");
 
   async function load() {
-    const response = await fetch(`/api/creator-platform/public/${encodeURIComponent(slug)}`, { cache: "no-store" });
+    const campaignQuery = campaignSlug ? `?campaign=${encodeURIComponent(campaignSlug)}` : "";
+    const response = await fetch(`/api/creator-platform/public/${encodeURIComponent(slug)}${campaignQuery}`, { cache: "no-store" });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "Creator profile not found.");
     setModel(mapCreatorPublicProfile(payload as CreatorPublicProfilePayload));
@@ -42,7 +43,8 @@ export default function CreatorPublicProfile({ slug }: { slug: string }) {
     const result = await response.json();
     if (!response.ok) {
       if (response.status === 401) {
-        window.location.href = `/sign-in?redirect_url=${encodeURIComponent(`/c/${slug}`)}`;
+        const campaignQuery = campaignSlug ? `?campaign=${encodeURIComponent(campaignSlug)}` : "";
+        window.location.href = `/sign-in?redirect_url=${encodeURIComponent(`/c/${slug}${campaignQuery}`)}`;
         return "Taking you to sign in…";
       }
       throw new Error(result.error || "Action could not be completed.");
@@ -50,14 +52,14 @@ export default function CreatorPublicProfile({ slug }: { slug: string }) {
     if (result.developmentPreview) {
       return "Development preview only. No payment was processed; existing conversation tools require a verified account link.";
     }
-    await load();
     if (next) {
       window.location.href = `/chat/${slug}`;
       return "Opening your conversation…";
     }
-    return result.noRealPayment
-      ? "Mock Gift recorded. No payment was processed."
-      : "Your Creator relationship is ready.";
+    if (path !== "/api/creator-platform/gift") await load();
+    if (result.sent && result.noRealPayment) return "Mock Gift recorded. No payment was processed.";
+    if (result.noRealPayment) return "Mock subscription started. No payment was processed.";
+    return "Your Creator relationship is ready.";
   }
 
   if (error && !model) {
@@ -72,7 +74,11 @@ export default function CreatorPublicProfile({ slug }: { slug: string }) {
 
   const actions: RelationshipProfileActions = {
     startRelationship: () => action("/api/creator-platform/relationship", { slug }, true),
-    subscribe: () => action("/api/creator-platform/subscribe", { slug }),
+    subscribe: (promotionId) => action("/api/creator-platform/subscribe", {
+      slug,
+      promotionId: promotionId ?? null,
+      campaignSlug: model?.campaignSlug ?? campaignSlug ?? null,
+    }),
     continueConversation: () => action("/api/creator-platform/relationship", { slug }, true),
     sendGift: (giftId) => {
       if (!isCreatorGiftType(giftId)) throw new Error("That Gift is not available.");

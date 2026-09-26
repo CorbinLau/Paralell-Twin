@@ -5,11 +5,13 @@ schema source of truth; apply it only to the development database. Do not run DD
 from HTTP handlers, at startup, or during a build. Publishing handles the managed
 production schema diff.
 
-Creator Platform Foundation v0.1 is an additive extension. Its Development DDL
-is recorded in `migrations/001_creator_platform_foundation.sql`. Do not replay
-the legacy full schema against an existing database. Production schema changes
-are applied through the normal Publish diff, not by running this Development
-migration against Production.
+Creator Platform Foundation v0.1 and Creator Promotions v0.1 are additive
+extensions. Their Development DDL is recorded in
+`migrations/001_creator_platform_foundation.sql` and
+`migrations/002_creator_promotions_attribution.sql`. Do not replay the legacy
+full schema against an existing database. Production schema changes are applied
+through the normal Publish diff, not by running these Development migrations
+against Production.
 
 `creators`, `subscribers`, and `relationships` remain separate business records.
 `account_links` connects a verified Clerk user ID to **one** existing Creator or

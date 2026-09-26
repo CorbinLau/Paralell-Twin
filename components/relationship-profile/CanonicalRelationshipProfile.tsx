@@ -14,7 +14,7 @@ type Action = () => void | string | Promise<void | string>;
 
 export type RelationshipProfileActions = {
   startRelationship: Action;
-  subscribe: Action;
+  subscribe: (promotionId?: string) => void | string | Promise<void | string>;
   continueConversation: Action;
   sendGift: (giftId: string) => void | string | Promise<void | string>;
 };
@@ -45,6 +45,7 @@ export default function CanonicalRelationshipProfile({
   const [notice, setNotice] = useState("");
   const state = getRelationshipProfileState(model.relationship);
   const treat = model.treat;
+  const promotion = model.promotion;
   const canOfferTreat = Boolean(treat?.active && !model.relationship.entitled);
 
   useEffect(() => {
@@ -238,14 +239,32 @@ export default function CanonicalRelationshipProfile({
       {canOfferTreat && (
         <section className={styles.treatOffer} aria-labelledby="creator-treat-heading">
           <div>
-            <span className={styles.eyebrow}>{model.copy.treatEyebrow}</span>
-            <h2 id="creator-treat-heading">{model.copy.treatHeading}</h2>
-            {treat?.invitationCopy && <p className={styles.treatQuote}>{treat.invitationCopy}</p>}
-            <p className={styles.treatPrice}>{formatRelationshipProfilePrice(treat!.monthlyPriceCents, treat!.currency)} <span>/ month</span></p>
-            <p className={styles.renewalDisclosure}>{model.copy.renewalDisclosure}</p>
+            <span className={styles.eyebrow}>
+              {promotion
+                ? `${model.copy.treatEyebrow} · ${promotion.type === "COME_BACK" ? "Come-back offer" : "First-month offer"}`
+                : model.copy.treatEyebrow}
+            </span>
+            <h2 id="creator-treat-heading">{promotion?.invitationCopy || model.copy.treatHeading}</h2>
+            {!promotion && treat?.invitationCopy && <p className={styles.treatQuote}>{treat.invitationCopy}</p>}
+            {promotion ? (
+              <>
+                <p className={styles.treatPrice}>
+                  {formatRelationshipProfilePrice(promotion.promotionalPriceCents, promotion.currency)}
+                  <span>{promotion.type === "COME_BACK" ? " for your first month back" : " for your first month"}</span>
+                </p>
+                <p className={styles.renewalDisclosure}>
+                  Then {formatRelationshipProfilePrice(promotion.normalMonthlyPriceCents, promotion.currency)}/month · Renews monthly · Cancel anytime
+                </p>
+              </>
+            ) : (
+              <>
+                <p className={styles.treatPrice}>{formatRelationshipProfilePrice(treat!.monthlyPriceCents, treat!.currency)} <span>/ month</span></p>
+                <p className={styles.renewalDisclosure}>{model.copy.renewalDisclosure}</p>
+              </>
+            )}
           </div>
           <button className={styles.primaryButton} type="button" onClick={openTreat}>
-            {treat?.ctaCopy || "Stay a little closer"} <span aria-hidden="true">↗</span>
+            {promotion?.ctaCopy || treat?.ctaCopy || "Stay a little closer"} <span aria-hidden="true">↗</span>
           </button>
         </section>
       )}
@@ -334,19 +353,35 @@ export default function CanonicalRelationshipProfile({
           <section className={styles.subscriptionSheet} role="dialog" aria-modal="true" aria-labelledby="relationship-treat-title">
             <button type="button" className={styles.closeButton} aria-label="Close Creator Treat details" onClick={() => setSubscriptionSheetOpen(false)}>×</button>
             <span className={styles.eyebrow}>A closer circle with {model.creator.displayName}</span>
-            <h2 id="relationship-treat-title">{model.copy.treatIntro || treat.invitationCopy || "Stay a little closer."}</h2>
-            {treat.invitationCopy && model.copy.treatIntro && <p className={styles.sheetIntro}>{treat.invitationCopy}</p>}
+            <h2 id="relationship-treat-title">{promotion?.invitationCopy || model.copy.treatIntro || treat.invitationCopy || "Stay a little closer."}</h2>
+            {!promotion && treat.invitationCopy && model.copy.treatIntro && <p className={styles.sheetIntro}>{treat.invitationCopy}</p>}
             <p className={styles.relationshipPassage}>{model.copy.relationshipHomeCopy}</p>
             <div className={styles.priceBlock}>
-              <strong>{formatRelationshipProfilePrice(treat.monthlyPriceCents, treat.currency)}<span>/month</span></strong>
+              {promotion ? (
+                <strong>
+                  {formatRelationshipProfilePrice(promotion.promotionalPriceCents, promotion.currency)}
+                  <span>{promotion.type === "COME_BACK" ? " for your first month back" : " for your first month"}</span>
+                </strong>
+              ) : (
+                <strong>{formatRelationshipProfilePrice(treat.monthlyPriceCents, treat.currency)}<span>/month</span></strong>
+              )}
             </div>
+            {promotion && (
+              <p className={styles.renewalDisclosure}>
+                Then {formatRelationshipProfilePrice(promotion.normalMonthlyPriceCents, promotion.currency)}/month · Renews monthly · Cancel anytime
+              </p>
+            )}
             <button
               type="button"
               className={styles.primaryButton}
               disabled={Boolean(busy) || !treat.active}
-              onClick={() => void runAction("subscribe", actions.subscribe, "Your mock subscription is active. No payment was processed.")}
+              onClick={() => void runAction(
+                "subscribe",
+                () => actions.subscribe(promotion?.id),
+                "Your mock subscription is active. No payment was processed.",
+              )}
             >
-              {busy === "subscribe" ? "Saving…" : treat.ctaCopy || "Stay a little closer"}
+              {busy === "subscribe" ? "Saving…" : promotion?.ctaCopy || treat.ctaCopy || "Stay a little closer"}
               <span aria-hidden="true">↗</span>
             </button>
             <p className={styles.renewalDisclosure}>{model.copy.renewalDisclosure}</p>

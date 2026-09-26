@@ -52,6 +52,8 @@ export function mapMiaRelationshipProfile(state: MiaRelationshipDemoState): Rela
       ctaCopy: MIA_PROFILE_COPY.subscriptionCta,
       active: true,
     },
+    promotion: null,
+    campaignSlug: null,
     relationship: {
       relationshipStarted: entitled,
       entitled,

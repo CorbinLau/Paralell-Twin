@@ -3,6 +3,12 @@ import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
 import { buildMockGiftRecord } from "@/lib/creatorPlatform";
 import { isCreatorGiftType } from "@/lib/creatorGifts";
+import {
+  attributionKeyForRequest,
+  latestCampaignTouch,
+  recordCommercialEvent,
+  setAttributionCookie,
+} from "@/lib/creatorCommercialEvents";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +27,7 @@ export async function POST(request: Request) {
   }
   const subscriber = await subscriberForUser(userId);
   if (!subscriber) return NextResponse.json({ error: "Subscriber access is not linked to this account." }, { status: 403 });
+  const attribution = attributionKeyForRequest(request);
   const db = getDb();
   const client = await db.connect();
   try {
@@ -57,8 +64,22 @@ export async function POST(request: Request) {
       [randomUUID(), gift.creatorId, gift.subscriberId, gift.relationshipId,
         gift.giftType, gift.amountCents, gift.currency],
     );
+    const touch = await latestCampaignTouch(client, gift.creatorId, attribution.key);
+    await recordCommercialEvent(client, {
+      id: randomUUID(),
+      eventType: "GIFT_SENT",
+      creatorId: gift.creatorId,
+      attributionKey: attribution.key,
+      subscriberId: gift.subscriberId,
+      relationshipId: gift.relationshipId,
+      touch,
+      surface: "PUBLIC_PROFILE",
+      details: { giftType: gift.giftType, amountCents: gift.amountCents, currency: gift.currency },
+    });
     await client.query("COMMIT");
-    return NextResponse.json({ sent: true, amountCents: gift.amountCents, noRealPayment: true }, { status: 201 });
+    const response = NextResponse.json({ sent: true, amountCents: gift.amountCents, noRealPayment: true }, { status: 201 });
+    setAttributionCookie(response, attribution.key, attribution.shouldSetCookie);
+    return response;
   } catch {
     await client.query("ROLLBACK").catch(() => undefined);
     return NextResponse.json({ error: "Mock Gift could not be saved." }, { status: 503 });

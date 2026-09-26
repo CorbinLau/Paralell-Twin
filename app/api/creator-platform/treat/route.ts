@@ -40,7 +40,10 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Use a price from $1.00 to $1,000.00 and check the Treat copy." }, { status: 400 });
   }
   try {
-    await getDb().query(
+    const client = await getDb().connect();
+    try {
+      await client.query("BEGIN");
+      await client.query(
       `INSERT INTO creator_treats
          (creator_id, monthly_price_cents, currency, invitation_copy, cta_copy, active, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,now())
@@ -49,7 +52,28 @@ export async function PUT(request: Request) {
          invitation_copy = EXCLUDED.invitation_copy, cta_copy = EXCLUDED.cta_copy,
          active = EXCLUDED.active, updated_at = now()`,
       [creatorId, body.monthlyPriceCents, body.currency, body.invitationCopy.trim(), body.ctaCopy.trim(), body.active],
-    );
-    return NextResponse.json({ saved: true });
+      );
+      await client.query(
+        `UPDATE creator_promotions
+         SET normal_monthly_price_cents = CASE
+               WHEN promotional_price_cents < $2 THEN $2
+               ELSE normal_monthly_price_cents
+             END,
+             status = CASE
+               WHEN $3::boolean = false OR promotional_price_cents >= $2 THEN 'DISABLED'
+               ELSE status
+             END,
+             updated_at = now()
+         WHERE creator_id = $1 AND status = 'ACTIVE'`,
+        [creatorId, body.monthlyPriceCents, body.active],
+      );
+      await client.query("COMMIT");
+      return NextResponse.json({ saved: true });
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   } catch { return NextResponse.json({ error: "Creator Treat could not be saved." }, { status: 503 }); }
 }

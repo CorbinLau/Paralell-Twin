@@ -2,13 +2,21 @@ import CreatorPublicProfile from "@/components/creator-platform/CreatorPublicPro
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 
-export default async function PublicCreatorPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PublicCreatorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ campaign?: string | string[] }>;
+}) {
   const { slug } = await params;
+  const query = searchParams ? await searchParams : {};
+  const campaignValue = Array.isArray(query.campaign) ? query.campaign[0] : query.campaign;
   return (
     <>
       <Nav />
       <main className="section">
-        <CreatorPublicProfile slug={slug} />
+          <CreatorPublicProfile slug={slug} campaignSlug={campaignValue} />
       </main>
       <Footer />
     </>

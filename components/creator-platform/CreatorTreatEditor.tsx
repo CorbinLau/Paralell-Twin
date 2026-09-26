@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { formatRelationshipProfilePrice } from "@/lib/relationshipProfile";
+import CreatorPromotionsWorkspace from "./CreatorPromotionsWorkspace";
 import styles from "./platform.module.css";
 
 type Treat = {
@@ -161,6 +162,7 @@ export default function CreatorTreatEditor() {
         <p className={styles.muted}>Renews monthly · Cancel anytime</p>
         {!treat.active && <p className={styles.muted}>This offer is paused for new subscribers.</p>}
       </aside>
+      <CreatorPromotionsWorkspace />
     </div>
   );
 }

@@ -25,6 +25,16 @@ export type RelationshipProfileGift = {
   currency: string;
 };
 
+export type RelationshipProfilePromotion = {
+  id: string;
+  type: "FIRST_MONTH" | "COME_BACK";
+  invitationCopy: string;
+  ctaCopy: string;
+  promotionalPriceCents: number;
+  normalMonthlyPriceCents: number;
+  currency: string;
+};
+
 export type RelationshipProfileViewModel = {
   creator: {
     displayName: string;
@@ -46,6 +56,8 @@ export type RelationshipProfileViewModel = {
     ctaCopy: string;
     active: boolean;
   };
+  promotion: RelationshipProfilePromotion | null;
+  campaignSlug: string | null;
   relationship: {
     relationshipStarted: boolean;
     entitled: boolean;
@@ -94,6 +106,8 @@ export type CreatorPublicProfilePayload = {
     invitationCopy: string;
     ctaCopy: string;
   };
+  promotion?: RelationshipProfilePromotion | null;
+  campaignSlug?: string | null;
   content: Array<{
     id: string;
     mediaType: "PHOTO" | "VIDEO";
@@ -179,6 +193,8 @@ export function mapCreatorPublicProfile(payload: CreatorPublicProfilePayload): R
     publicMedia: media.filter((item) => item.visibility === "PUBLIC"),
     subscriberMedia: media.filter((item) => item.visibility !== "PUBLIC"),
     treat: payload.treat ? { ...payload.treat, active: true } : null,
+    promotion: payload.promotion ? { ...payload.promotion } : null,
+    campaignSlug: payload.campaignSlug ?? null,
     relationship: {
       relationshipStarted: payload.relationshipStarted,
       entitled: payload.entitled,
@@ -230,6 +246,8 @@ export function mapCreatorPreview(
     publicMedia: media.filter((item) => item.visibility === "PUBLIC"),
     subscriberMedia: media.filter((item) => item.visibility !== "PUBLIC"),
     treat: payload.treat ? { ...payload.treat } : null,
+    promotion: null,
+    campaignSlug: null,
     relationship: {
       relationshipStarted,
       entitled,

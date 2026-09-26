@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
+import {
+  attributionKeyForRequest,
+  latestCampaignTouch,
+  recordCommercialEvent,
+  setAttributionCookie,
+} from "@/lib/creatorCommercialEvents";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +22,7 @@ export async function POST(request: Request) {
       !/^[a-z0-9][a-z0-9-]{0,79}$/.test(body.slug)) return NextResponse.json({ error: "Creator not found." }, { status: 400 });
   const subscriber = await subscriberForUser(userId);
   if (!subscriber) return NextResponse.json({ error: "Subscriber access is not linked to this account." }, { status: 403 });
+  const attribution = attributionKeyForRequest(request);
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");
@@ -35,13 +42,32 @@ export async function POST(request: Request) {
         [subscriber.subscriberId],
       );
     }
-    await client.query(
+    const creatorId = String((creator.rows[0] as { id: string }).id);
+    const relationshipResult = await client.query(
       `INSERT INTO relationships (id, creator_id, subscriber_id, stage)
-       VALUES ($1,$2,$3,'New') ON CONFLICT (creator_id, subscriber_id) DO NOTHING`,
-      [randomUUID(), (creator.rows[0] as { id: string }).id, subscriber.subscriberId],
+       VALUES ($1,$2,$3,'New') ON CONFLICT (creator_id, subscriber_id) DO NOTHING
+       RETURNING id`,
+      [randomUUID(), creatorId, subscriber.subscriberId],
     );
+    const relationship = relationshipResult.rows[0] as { id: string } | undefined;
+    if (relationship) {
+      const touch = await latestCampaignTouch(client, creatorId, attribution.key);
+      await recordCommercialEvent(client, {
+        id: randomUUID(),
+        eventType: "RELATIONSHIP_START",
+        creatorId,
+        attributionKey: attribution.key,
+        subscriberId: subscriber.subscriberId,
+        relationshipId: relationship.id,
+        touch,
+        surface: "PUBLIC_PROFILE",
+        details: { developmentPreview: subscriber.developmentPreview },
+      });
+    }
     await client.query("COMMIT");
-    return NextResponse.json({ ready: true, developmentPreview: subscriber.developmentPreview });
+    const response = NextResponse.json({ ready: true, developmentPreview: subscriber.developmentPreview });
+    setAttributionCookie(response, attribution.key, attribution.shouldSetCookie);
+    return response;
   } catch {
     await client.query("ROLLBACK").catch(() => undefined);
     return NextResponse.json({ error: "Conversation could not be opened." }, { status: 503 });
