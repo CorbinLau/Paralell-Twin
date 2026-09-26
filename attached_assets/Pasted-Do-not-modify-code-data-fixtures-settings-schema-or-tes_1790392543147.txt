@@ -1,0 +1,83 @@
+Do not modify code, data, fixtures, settings, schema, or tests.
+
+This is a READ-ONLY diagnostic.
+
+I opened:
+
+/dev/presence-lab
+
+The page currently appears primarily to show the older Presence Orchestrator scenarios:
+
+A Insomnia
+B Photo compliment
+C Bad day
+D Do you miss me?
+E Come over
+F Playful pushback
+G Saturation
+H Human-only media
+I Commute
+etc.
+
+The selected scenario mainly exposes:
+
+Presence Pulse
+Orchestrator
+Authority
+
+But Relationship Presence v0.2 was supposed to give us a development/manual-review surface for the new lifecycle:
+
+Relationship Memory
+→ Relationship Rhythm
+→ Presence opportunity
+→ Presence Pulse decision
+→ Presence History
+→ Human Appearance
+
+and deterministic scenarios including:
+
+1. Presentation lifecycle
+2. No meaningful opportunity
+3. Independent new Job Interview opportunity
+4. Quiet Window
+5. Saturation / spacing
+6. Human Appearance after Creator return
+
+READ ONLY:
+
+Please inspect the current implementation and tell me:
+
+1. Where exactly in the current UI can I manually inspect:
+   - structured Relationship Memory
+   - Open Loop source/context/status/resolution
+   - Relationship Rhythm
+   - stable opportunity identity
+   - Presence decision history
+   - HUMAN_APPEARANCE events
+
+2. Are the new v0.2 deterministic lifecycle scenarios actually exposed in a UI route?
+   If yes:
+   - give me the exact route
+   - tell me exactly what control to use for the Presentation lifecycle first.
+
+3. If they are inside /dev/presence-lab:
+   - identify exactly where they are on the page
+   - explain whether I need to scroll further or select a specific scenario.
+
+4. If the v0.2 backend/domain implementation exists but the requested manual-review UI was NOT actually added, say that explicitly.
+
+5. Explain the relationship between the old A/B/C/D/etc Presence scenarios and the new Relationship Presence v0.2 lifecycle scenarios.
+
+6. Do not fix anything yet.
+7. Do not create new fixtures.
+8. Do not reset beta-b.
+9. Do not run or mutate any scenario.
+10. Do not publish.
+
+End with exactly one of:
+
+RELATIONSHIP_PRESENCE_V0_2_MANUAL_UI_EXISTS
+
+or
+
+RELATIONSHIP_PRESENCE_V0_2_MANUAL_UI_MISSING
