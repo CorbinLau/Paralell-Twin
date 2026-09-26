@@ -1,0 +1,116 @@
+BUG FIX ONLY — Campaign invite link returns "Creator not found" for a fresh anonymous visitor
+
+Manual review found a blocking acquisition-path bug.
+
+Observed sequence:
+
+1. Creator beta-b has an active regular Creator Treat:
+   $14.99/month
+
+2. Creator has an active FIRST_MONTH offer:
+   $7.49 first month
+   then $14.99/month
+
+3. Created campaign:
+   Campaign name: Saturday Coffee
+   Source: Instagram
+   Attached offer: First Month · $7.49
+
+4. Campaign creation succeeded and produced an active link in the form:
+
+   /c/beta-b?campaign=<campaign-slug>
+
+5. Copied that link.
+
+6. Opened it in a fresh Safari/private anonymous visitor context.
+
+Actual result:
+
+   Creator not found.
+
+Expected result:
+
+A valid active campaign link for a published Creator must be anonymously visitable.
+
+The anonymous visitor should land on the canonical Relationship Profile for beta-b.
+
+Campaign attribution may identify the visit/session anonymously.
+
+Authentication must NOT be required merely to:
+- view a published Creator profile
+- arrive through a valid campaign link
+- see public content
+- see an eligible First Month offer
+
+Authentication may still be required later for relationship/account actions where appropriate.
+
+Please investigate the root cause rather than special-casing beta-b.
+
+Check at minimum:
+
+- whether beta-b is actually published/discoverable through the public Creator API
+- whether campaign generation is using a Creator slug that the anonymous public-profile route can resolve
+- whether /c/[slug] and its public API behave differently when signed out
+- whether account-link / Creator ownership authorization is incorrectly leaking into anonymous public reads
+- whether development-preview logic is being confused with public Creator visibility
+- whether the campaign query parameter changes profile lookup behavior
+- whether the generated campaign references the correct Creator record
+
+Important:
+
+Do NOT solve this by making private/draft Creators public.
+
+Preserve:
+
+draft Creator → not anonymously discoverable
+published Creator → anonymously viewable
+valid campaign → does not bypass Creator publication state
+campaign → does not bypass offer eligibility
+relationshipStarted ≠ entitled
+commercial attribution ≠ relationship truth
+
+Do not modify frozen Conversation / Brain / Presence / Memory systems.
+Do not reset beta-b.
+Do not redesign Campaigns.
+Do not add features.
+Do not perform a schema migration unless absolutely necessary; if one appears necessary, stop and report first.
+
+Also verify attribution behavior:
+
+A failed/unresolvable campaign landing must not be counted as a successful Creator-profile conversion.
+
+For a valid published Creator, a fresh anonymous campaign landing should:
+1. resolve the correct Creator
+2. render the canonical Relationship Profile
+3. retain campaign attribution context
+4. expose only public-safe data
+5. show the attached FIRST_MONTH offer only if that visitor is eligible
+
+Add regression coverage for:
+- anonymous direct published Creator profile access
+- anonymous published Creator profile with campaign parameter
+- draft Creator remains unavailable anonymously
+- invalid campaign does not unlock anything
+- campaign cannot bypass offer eligibility
+- locked subscriber media references remain absent
+- no mutation of relationship truth from a profile visit
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Report:
+- exact root cause
+- whether the problem was Creator publication, slug resolution, authorization, campaign resolution, or another mismatch
+- exact fix
+- tests added
+- confirmation no frozen systems changed
+- confirmation beta-b was not reset
+- confirmation no schema migration occurred
+
+End exactly:
+
+READY_FOR_ANONYMOUS_CAMPAIGN_LANDING_RETEST
