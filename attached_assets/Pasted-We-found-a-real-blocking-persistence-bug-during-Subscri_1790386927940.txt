@@ -1,0 +1,77 @@
+We found a real blocking persistence bug during Subscriber Experience v0.1 manual acceptance.
+
+DO NOT expand scope and DO NOT redesign anything.
+
+Observed authenticated Creator B behavior on /creator/presence:
+
+1. "Allow proactive presence preparation" was unchecked.
+2. I checked it.
+3. I clicked "Save presence settings".
+4. The page displayed "Presence settings saved."
+5. The checkbox remained checked immediately after save.
+6. After reloading /creator/presence, the checkbox became unchecked again.
+
+Important:
+- The timezone setting Australia/Sydney DOES persist across reload.
+- Therefore authenticated settings persistence is at least partially working.
+- The bug appears specific to the proactive Presence gate, its field mapping, serialization/deserialization, GET hydration, or save/update path.
+
+TASK
+
+Investigate the complete authenticated Creator B round trip for this exact field:
+
+UI checkbox
+→ request payload
+→ authenticated API
+→ persistence/store
+→ subsequent GET/read
+→ UI hydration after reload
+
+Identify the exact root cause.
+
+Fix ONLY the persistence bug and any directly related mapping issue.
+
+Do NOT:
+- change Presence eligibility policy
+- change Presence Pulse logic
+- change Conversation Surface v0.3.1
+- change Sentiment Authority
+- change Creator Linguistic Fingerprint
+- enable permissions automatically
+- change Creator B's settings merely to make the test pass
+- modify unrelated production data
+- publish
+
+Add a regression/integration test proving:
+
+Creator B authenticated settings:
+proactive presence false
+→ update to true
+→ persisted read returns true
+→ a fresh settings load returns true
+
+Also verify the reverse:
+true
+→ false
+→ reload returns false
+
+Make sure timezone persistence still works.
+
+Then run:
+npm test
+npx tsc --noEmit
+npm run build
+
+Return:
+1. exact root cause
+2. exact files changed
+3. tests added/updated
+4. final test count
+5. tsc/build result
+6. whether any other Presence setting has the same mapping/persistence bug
+7. any unresolved issue
+
+Do not claim Subscriber Experience v0.1 accepted or frozen yet.
+
+End with:
+READY_FOR_CREATOR_PRESENCE_PERSISTENCE_MANUAL_RETEST
