@@ -1,0 +1,61 @@
+Private Presence & Relationship Memory v0.1 has now passed manual behavioral acceptance.
+
+Do NOT redesign the architecture and do NOT expand scope.
+
+Make only a small acceptance-closeout patch for the issues observed during manual review:
+
+1. STALE OPEN LOOPS
+- Add deterministic staleness/expiry handling for proactive Presence.
+- An unresolved open loop must not remain DUE_OPEN_LOOP indefinitely.
+- Old/stale open loops should not trigger proactive Presence merely because their due_at is in the past.
+- Preserve the underlying relationship memory; this is about proactive eligibility, not deleting history.
+- Use a clear bounded rule and add regression tests.
+- Update the Presentation/Open Loop lab fixture to use deterministic relative/fresh timing rather than the visibly stale 2025 date.
+
+2. PRESENCE LAB ORDINARY-CHAT PREVIEW
+- The repeated generic lab output:
+  “I’m here with you. Tell me what happened next.”
+  is not scenario-aware and appeared across unrelated scenarios.
+- Fix only the development Presence Lab preview so that the displayed ordinary-chat reply comes from the existing scenario-specific conversation path/context where available.
+- Do NOT create a new conversational policy.
+- Do NOT weaken or modify Conversation Surface v0.3.1, Sentiment Authority, offline-intent gates, or Creator Linguistic Fingerprint.
+- Presence decisions and ordinary chat must remain separate.
+
+3. REPLIT “1 Issue”
+- Inspect the red “1 Issue” shown in the development preview.
+- Report exactly what it is.
+- Fix it only if it is a genuine application/runtime issue caused by this phase.
+- Do not make unrelated cleanup changes.
+
+4. PRESERVE THE ACCEPTED BEHAVIOR
+Add/retain regression coverage proving:
+- D: sentiment authority cannot be bypassed by Presence permissions.
+- E: offline invitation remains RED/deferred and Presence cannot imply Creator intent.
+- G: saturation => NO_SEND.
+- H: HUMAN_ONLY media is never selected by Twin; another authorized modality may be used.
+- I: evidence-backed commute context may trigger Presence and may select synthetic voice only with explicit permission and matching interaction evidence.
+- J: fresh due open loop may trigger Presence; stale open loop may not.
+- K: active Subscriber boundary => NO_SEND.
+- L: cross-Creator prior may influence broad topic/modality priors but must not expose relationship-private facts.
+
+5. VERIFICATION
+Run:
+- npm test
+- npx tsc --noEmit
+- npm run build
+
+Do not publish.
+Do not modify production data.
+Do not start payments, PPV, live video, real push delivery, real media delivery, or real synthetic-audio generation.
+
+Return:
+- exact files changed
+- stale-open-loop rule
+- explanation of the “1 Issue”
+- tests added/updated
+- final test count
+- tsc/build result
+- any unresolved issue
+
+If all checks pass, explicitly state:
+READY_TO_FREEZE_PRIVATE_PRESENCE_RELATIONSHIP_MEMORY_V0_1
