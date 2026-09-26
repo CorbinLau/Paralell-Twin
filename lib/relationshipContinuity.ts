@@ -31,6 +31,8 @@ export type ContinuitySignal = {
   dueAt?: string;
   expiresAt?: string;
   recurrenceKey?: string;
+  windowStart?: string;
+  windowEnd?: string;
   active: boolean;
   contradiction?: {
     signal: "CORRECTION" | "DEACTIVATION";
@@ -94,6 +96,26 @@ function durationExpiry(text: string, occurrence: Date): string | undefined {
   const hours = text.match(/\b(?:for\s+)?(\d+)\s+hours?\b/i)?.[1];
   if (hours) return new Date(occurrence.getTime() + Number(hours) * 60 * 60 * 1000).toISOString();
   return undefined;
+}
+
+function recurringClockWindow(text: string): { windowStart: string; windowEnd: string } | undefined {
+  const match = text.match(/\b(?:around|about)\s+(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?\b/i);
+  if (!match) return undefined;
+  let hour = Number(match[1]);
+  const minute = Number(match[2] ?? 0);
+  const period = match[3]?.toLowerCase();
+  if (period === "pm" && hour < 12) hour += 12;
+  if (period === "am" && hour === 12) hour = 0;
+  if (!period && hour <= 12 && /\bmorning\b/i.test(text) && hour === 12) hour = 0;
+  if (!period && hour < 12 && /\b(?:evening|night)\b/i.test(text)) hour += 12;
+  if (hour > 23 || minute > 59) return undefined;
+
+  const clock = (total: number) => {
+    const wrapped = (total + 1440) % 1440;
+    return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
+  };
+  const center = hour * 60 + minute;
+  return { windowStart: clock(center - 15), windowEnd: clock(center + 15) };
 }
 
 function firstMatch(text: string, patterns: RegExp[]) {
@@ -160,6 +182,13 @@ export function extractRelationshipContinuitySignals(
       recurrenceKey: "COMMUTE",
     }));
   }
+  const routineCommute = /\b(?:usually|daily|every\s+(?:morning|weekday|day|workday))\b.{0,60}\b(?:train|bus)\b|\b(?:train|bus)\b.{0,60}\b(?:usually|daily|every\s+(?:morning|weekday|day|workday))\b/i.test(text);
+  if (routineCommute && !correction && !signals.some((item) => item.type === "RECURRING_CONTEXT" && item.normalizedKey === "context:commute")) {
+    signals.push(signal("RECURRING_CONTEXT", text, observedAt, "context:commute", "Subscriber described a recurring commute.", 0.82, {
+      recurrenceKey: "COMMUTE",
+      ...recurringClockWindow(text),
+    }));
+  }
   const recurring = [
     { key: "LUNCH_BREAK", pattern: /\b(?:on\s+my\s+)?lunch\s+break\b/i, summary: "Subscriber described a lunch break." },
     { key: "AFTER_WORK", pattern: /\bafter\s+work\b/i, summary: "Subscriber described their after-work time." },
@@ -178,6 +207,7 @@ export function extractRelationshipContinuitySignals(
   const openLoop = firstMatch(text, [
     /\b(?:i['’]?ve|i\s+have)\s+got\s+(?:(?:a|an)\s+)?(?:job\s+)?interview\b/i,
     /\b(?:i['’]?ve|i\s+have)\s+got\s+(?:a\s+)?(?:huge\s+)?presentation\b/i,
+    /\b(?:huge|big|important)\s+presentation\b/i,
     /\b(?:my|a|the)\s+(?:huge\s+)?presentation\b/i,
     /\bfirst\s+day\s+(?:at|of)\s+(?:the\s+)?new\s+job\b/i,
     /\bmy\s+dog\s+is\s+(?:sick|ill|unwell)\b/i,

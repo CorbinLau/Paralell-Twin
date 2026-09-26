@@ -23,7 +23,9 @@ import {
   getRelevantHumanMemories,
   getRelationshipCreatorSentiment,
   persistChatExchange,
+  persistCreatorRelationshipMessage,
 } from "../lib/conversation";
+import { persistPresenceEvaluation, stablePresenceRequestId } from "../lib/presenceHistory";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "../lib/chatBudget";
 import { evaluateMessage } from "../lib/relationshipBrain";
 import {
@@ -249,6 +251,115 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
       { role: "user", content: "What happened in my interview?" },
       { role: "assistant", content: exactReply },
     ]);
+
+    const presentationExchange = await persistChatExchange(
+      relationshipA2,
+      "I've got a huge presentation tomorrow",
+      "I'll check in with you after.",
+      false,
+      randomUUID(),
+    );
+    const openLoopResult = await db.query<{ id: string }>(
+      `SELECT id FROM relationship_continuity_memories
+       WHERE relationship_id = $1 AND memory_type = 'OPEN_LOOP' AND status = 'active'`,
+      [relationshipA2],
+    );
+    assert.equal(openLoopResult.rows.length, 1);
+    const openLoopId = openLoopResult.rows[0].id;
+    const presenceEvent = {
+      relationshipId: relationshipA2,
+      evaluatedAt: new Date().toISOString(),
+      decision: "SEND" as const,
+      reason: "DUE_OPEN_LOOP",
+      modality: "TEXT" as const,
+      delivered: false,
+      relatedMemoryId: openLoopId,
+    };
+    const firstPresence = await persistPresenceEvaluation({
+      event: presenceEvent,
+      message: "How did the presentation go?",
+      delivery: { modality: "TEXT" },
+      opportunityId: openLoopId,
+    }, db);
+    const repeatedPresence = await persistPresenceEvaluation({
+      event: { ...presenceEvent, evaluatedAt: new Date(Date.now() + 1_000).toISOString() },
+      message: "How did the presentation go?",
+      delivery: { modality: "TEXT" },
+      opportunityId: openLoopId,
+    }, db);
+    assert.deepEqual(
+      [firstPresence.delivered, firstPresence.deduplicated, repeatedPresence.delivered, repeatedPresence.deduplicated],
+      [true, false, true, true],
+    );
+    const presenceRequestId = stablePresenceRequestId(relationshipA2, openLoopId);
+    const proactiveRows = await db.query<{ id: string; source: string; role: string }>(
+      `SELECT id, source, role FROM conversation_messages
+       WHERE relationship_id = $1 AND request_id = $2::uuid`,
+      [relationshipA2, presenceRequestId],
+    );
+    assert.equal(proactiveRows.rows.length, 1);
+    assert.equal(proactiveRows.rows[0].source, "twin");
+    assert.equal(proactiveRows.rows[0].role, "creator");
+    const presenceAudit = await db.query<{ metadata: Record<string, unknown> }>(
+      `SELECT metadata FROM relationship_continuity_memories
+       WHERE relationship_id = $1 AND memory_type = 'PRESENCE_HISTORY'
+         AND metadata->>'kind' = 'EVALUATION'
+         AND metadata->>'relatedMemoryId' = $2`,
+      [relationshipA2, openLoopId],
+    );
+    assert.equal(presenceAudit.rows.length, 2);
+    assert.deepEqual(
+      presenceAudit.rows.map((row) => row.metadata.deduplicated).sort(),
+      [false, true],
+    );
+
+    const outcomeExchange = await persistChatExchange(
+      relationshipA2,
+      "It went really well.",
+      "That's great to hear.",
+      false,
+      randomUUID(),
+    );
+    const resolvedLoop = await db.query<{ status: string; metadata: Record<string, unknown> }>(
+      `SELECT status, metadata FROM relationship_continuity_memories
+       WHERE id = $1 AND relationship_id = $2`,
+      [openLoopId, relationshipA2],
+    );
+    assert.equal(resolvedLoop.rows[0]?.status, "resolved");
+    const resolution = resolvedLoop.rows[0]?.metadata.resolution as
+      | { sourceMessageId?: string; summary?: string }
+      | undefined;
+    assert.equal(resolution?.sourceMessageId, outcomeExchange.messages[0].id);
+    assert.equal(resolution?.summary, "Subscriber shared the presentation outcome.");
+    assert.notEqual(presentationExchange.messages[0].id, outcomeExchange.messages[0].id);
+
+    const creatorRequestId = randomUUID();
+    const creatorReply = "I read your update — well done.";
+    const firstCreatorReply = await persistCreatorRelationshipMessage(
+      relationshipA2, creatorReply, creatorRequestId, "clear",
+    );
+    const retriedCreatorReply = await persistCreatorRelationshipMessage(
+      relationshipA2, creatorReply, creatorRequestId, "clear",
+    );
+    assert.equal(retriedCreatorReply.id, firstCreatorReply.id);
+    assert.equal(firstCreatorReply.source, "human");
+    const creatorReplyRows = await db.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM conversation_messages
+       WHERE relationship_id = $1 AND request_id = $2::uuid
+         AND role = 'creator' AND source = 'human'`,
+      [relationshipA2, creatorRequestId],
+    );
+    const creatorMemoryRows = await db.query<{ authority: string; review_status: string }>(
+      `SELECT authority, review_status FROM relationship_memories
+       WHERE relationship_id = $1 AND source_message_id = $2::uuid`,
+      [relationshipA2, firstCreatorReply.id],
+    );
+    assert.equal(creatorReplyRows.rows[0].count, 1);
+    assert.deepEqual(creatorMemoryRows.rows, [{ authority: "human_confirmed", review_status: "clear" }]);
+    await assert.rejects(
+      persistCreatorRelationshipMessage(relationshipA2, "Different content", creatorRequestId, "clear"),
+      /could not be recovered/,
+    );
 
     const confirmed = await sendPendingHumanReply(creatorA, pendingA, exactReply);
     assert.equal(confirmed?.status, "resolved");

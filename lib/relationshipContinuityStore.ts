@@ -53,6 +53,8 @@ function safeMetadata(signal: ContinuitySignal) {
   return {
     recurrenceKey: signal.recurrenceKey ?? null,
     contradiction: signal.contradiction?.signal ?? null,
+    windowStart: signal.windowStart ?? null,
+    windowEnd: signal.windowEnd ?? null,
   };
 }
 
@@ -154,6 +156,7 @@ export type ContinuityMemoryRow = {
   id: string; memory_type: ContinuitySignalType; normalized_key: string;
   content: string; confidence: number; due_at: string | null;
   expires_at: string | null; evidence_count: number; last_referenced_at: string;
+  metadata: Record<string, unknown>;
 };
 
 export async function getActiveRelationshipContinuity(
@@ -163,11 +166,11 @@ export async function getActiveRelationshipContinuity(
 ): Promise<ContinuityMemoryRow[]> {
   const result = await db.query<ContinuityMemoryRow>(
     `SELECT id, memory_type, normalized_key, content, confidence, due_at,
-            expires_at, evidence_count, last_referenced_at
+            expires_at, evidence_count, last_referenced_at, metadata
      FROM relationship_continuity_memories
      WHERE relationship_id = $1 AND status = 'active'
        AND share_class = 'RELATIONSHIP_PRIVATE'
-       AND memory_type <> 'BOUNDARY'
+        AND memory_type IN ('FACT', 'OPEN_LOOP', 'SHARED_MOMENT', 'INSIDE_JOKE', 'RECURRING_CONTEXT')
        AND (expires_at IS NULL OR expires_at > now())
      ORDER BY last_referenced_at DESC LIMIT $2`,
     [relationshipId, maxLimit(limit)],
@@ -192,6 +195,18 @@ export type CreatorActivitySummary = {
   recentMessages: Array<{ role: "creator"; source: "human" | "twin"; content: string; created_at: string }>;
   openLoops: Array<{ content: string; due_at: string | null }>;
   pendingHumanReplies: Array<{ original_question: string; created_at: string }>;
+  whileAway: Array<{
+    relationshipId: string;
+    slug: string;
+    subscriberName: string;
+    whatHappened: string[];
+    whatChanged: string[];
+    needsCreator: string[];
+    lastPresenceText: string;
+    latestSubscriberReply: string | null;
+    messagesSincePresence: number;
+    openLoopsResolved: number;
+  }>;
 };
 
 export async function getCreatorActivitySummary(
@@ -200,12 +215,12 @@ export async function getCreatorActivitySummary(
   limit?: number,
 ): Promise<CreatorActivitySummary> {
   const bounded = maxLimit(limit);
-  const [messages, loops, pending] = await Promise.all([
+  const [messages, loops, pending, away] = await Promise.all([
     db.query<CreatorActivitySummary["recentMessages"][number]>(
       `SELECT m.role, m.source, m.content, m.created_at
        FROM conversation_messages m JOIN relationships r ON r.id = m.relationship_id
        WHERE r.creator_id = $1 AND m.role = 'creator'
-       ORDER BY m.created_at DESC LIMIT $2`, [creatorId, bounded]),
+       ORDER BY m.message_order DESC LIMIT $2`, [creatorId, bounded]),
     db.query<CreatorActivitySummary["openLoops"][number]>(
       `SELECT content, due_at FROM relationship_continuity_memories m
        JOIN relationships r ON r.id = m.relationship_id
@@ -217,6 +232,101 @@ export async function getCreatorActivitySummary(
        FROM pending_human_replies p JOIN relationships r ON r.id = p.relationship_id
        WHERE r.creator_id = $1 AND p.status IN ('pending', 'drafted')
        ORDER BY p.created_at DESC LIMIT $2`, [creatorId, bounded]),
+    db.query<{
+      relationship_id: string;
+      slug: string;
+      subscriber_name: string;
+      presence_text: string;
+      related_memory_id: string | null;
+      latest_subscriber_reply: string | null;
+      messages_since_presence: number;
+    }>(
+      `WITH delivered_presence AS (
+         SELECT DISTINCT ON (r.id)
+           r.id AS relationship_id, c.slug, s.display_name AS subscriber_name,
+           presence.content AS presence_text,
+           h.metadata->>'relatedMemoryId' AS related_memory_id,
+           presence.message_order
+         FROM relationships r
+         JOIN creators c ON c.id = r.creator_id
+         JOIN subscribers s ON s.id = r.subscriber_id
+         JOIN relationship_continuity_memories h
+           ON h.relationship_id = r.id AND h.memory_type = 'PRESENCE_HISTORY'
+          AND h.metadata->>'kind' = 'EVALUATION'
+          AND h.metadata->>'decision' = 'SEND'
+          AND h.metadata->>'delivered' = 'true'
+         JOIN conversation_messages presence ON presence.id = h.source_message_id
+         WHERE r.creator_id = $1
+         ORDER BY r.id, presence.message_order DESC
+       )
+       SELECT d.relationship_id, d.slug, d.subscriber_name, d.presence_text,
+              d.related_memory_id,
+              (SELECT m.content FROM conversation_messages m
+               WHERE m.relationship_id = d.relationship_id
+                 AND m.role = 'subscriber' AND m.message_order > d.message_order
+               ORDER BY m.message_order DESC LIMIT 1) AS latest_subscriber_reply,
+              (SELECT count(*)::int FROM conversation_messages m
+               WHERE m.relationship_id = d.relationship_id
+                 AND m.message_order > d.message_order) AS messages_since_presence
+       FROM delivered_presence d
+       ORDER BY d.relationship_id
+       LIMIT $2`, [creatorId, bounded]),
   ]);
-  return { recentMessages: messages.rows, openLoops: loops.rows, pendingHumanReplies: pending.rows };
+  const [continuity, pendingByRelationship] = await Promise.all([
+    db.query<{
+      id: string; relationship_id: string; status: string; source_content: string;
+    }>(
+      `SELECT m.id, m.relationship_id, m.status, source.content AS source_content
+       FROM relationship_continuity_memories m
+       JOIN relationships r ON r.id = m.relationship_id
+       JOIN conversation_messages source ON source.id = m.source_message_id
+       WHERE r.creator_id = $1 AND m.memory_type = 'OPEN_LOOP'
+         AND m.status IN ('active', 'resolved')
+       ORDER BY m.updated_at DESC LIMIT $2`,
+      [creatorId, bounded * 20],
+    ),
+    db.query<{ relationship_id: string; original_question: string }>(
+      `SELECT p.relationship_id, p.original_question
+       FROM pending_human_replies p JOIN relationships r ON r.id = p.relationship_id
+       WHERE r.creator_id = $1 AND p.status IN ('pending', 'drafted')
+       ORDER BY p.created_at DESC LIMIT $2`,
+      [creatorId, bounded * 20],
+    ),
+  ]);
+  const whileAway = away.rows.map((row) => {
+    const relatedLoop = continuity.rows.find((item) => item.id === row.related_memory_id);
+    const resolvedCount = relatedLoop?.status === "resolved" ? 1 : 0;
+    const pendingReply = pendingByRelationship.rows.find((item) => item.relationship_id === row.relationship_id);
+    const eventText = relatedLoop?.source_content ?? "";
+    const subject = /\bpresentation\b/i.test(eventText) ? "the presentation"
+      : /\binterview\b/i.test(eventText) ? "the interview"
+      : /\b(?:dog|puppy)\b/i.test(eventText) ? "their dog"
+      : /\b(?:train|bus|commute)\b/i.test(eventText) ? "the commute"
+      : "a recent follow-up";
+    const latestReply = row.latest_subscriber_reply?.slice(0, 240) ?? null;
+    const changes = [
+      ...(latestReply ? [`${row.subscriber_name} replied: ${latestReply}`] : []),
+      ...(resolvedCount > 0 ? [`${resolvedCount} open loop${resolvedCount === 1 ? "" : "s"} resolved.`] : []),
+      `${row.messages_since_presence} message${row.messages_since_presence === 1 ? "" : "s"} exchanged since the check-in.`,
+    ];
+    return {
+      relationshipId: row.relationship_id,
+      slug: row.slug,
+      subscriberName: row.subscriber_name,
+      whatHappened: [`Twin checked in about ${subject}.`],
+      whatChanged: changes,
+      needsCreator: pendingReply ? [`Awaiting your reply: ${pendingReply.original_question.slice(0, 240)}`]
+        : ["No human reply currently required."],
+      lastPresenceText: row.presence_text,
+      latestSubscriberReply: latestReply,
+      messagesSincePresence: row.messages_since_presence,
+      openLoopsResolved: resolvedCount,
+    };
+  });
+  return {
+    recentMessages: messages.rows,
+    openLoops: loops.rows,
+    pendingHumanReplies: pending.rows,
+    whileAway,
+  };
 }

@@ -8,6 +8,7 @@ import { deriveCreatorSentiment } from "./relationshipSentiment";
 import type { CreatorSentiment } from "./relationshipSentiment";
 import { splitExpressionMessageUnits } from "./creatorExpression";
 import { persistRelationshipContinuity, type ContinuityQueryClient } from "./relationshipContinuityStore";
+import { openLoopResolutionSummary } from "./presenceEvaluation";
 
 export type DeliveryPayload = {
   modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
@@ -26,7 +27,10 @@ export type LiveMessage = {
   delivery?: DeliveryPayload;
 };
 
-type MessageRow = { id: string; role: "subscriber" | "creator"; source: "human" | "twin"; content: string; created_at: Date; delivery_payload?: unknown };
+type MessageRow = {
+  id: string; role: "subscriber" | "creator"; source: "human" | "twin";
+  content: string; created_at: Date; delivery_payload?: unknown; message_order?: string;
+};
 
 function parseDelivery(value: unknown): DeliveryPayload | undefined {
   if (!value || typeof value !== "object") return undefined;
@@ -55,7 +59,7 @@ function toLiveMessage(row: MessageRow): LiveMessage {
 
 export async function getLiveMessages(relationshipId: string): Promise<LiveMessage[]> {
   const result = await getDb().query<MessageRow>(
-    `SELECT id, role, source, content, created_at FROM conversation_messages
+    `SELECT id, role, source, content, created_at, delivery_payload FROM conversation_messages
      WHERE relationship_id = $1 ORDER BY message_order`,
     [relationshipId],
   );
@@ -169,7 +173,7 @@ export async function persistChatExchange(relationshipId: string, question: stri
       `INSERT INTO conversation_messages (id, relationship_id, role, source, content, request_id)
        VALUES ($1, $2, 'subscriber', 'human', $3, $4::uuid)
         ON CONFLICT (relationship_id, request_id) DO NOTHING
-         RETURNING id, role, source, content, created_at`,
+       RETURNING id, role, source, content, created_at, message_order`,
       [randomUUID(), relationshipId, question, requestId],
     );
     if (!subscriber.rows[0]) {
@@ -204,12 +208,103 @@ export async function persistChatExchange(relationshipId: string, question: stri
        occurrenceAt: subscriber.rows[0].created_at,
        previousTwinReply: prior.rows[0]?.content,
      });
+      const latestPresence = await client.query<{ related_memory_id: string | null }>(
+        `SELECT h.metadata->>'relatedMemoryId' AS related_memory_id
+         FROM relationship_continuity_memories h
+         JOIN conversation_messages p ON p.id = h.source_message_id
+         WHERE h.relationship_id = $1 AND h.memory_type = 'PRESENCE_HISTORY'
+           AND h.metadata->>'kind' = 'EVALUATION'
+           AND h.metadata->>'decision' = 'SEND'
+           AND h.metadata->>'delivered' = 'true'
+           AND p.message_order < $2
+         ORDER BY p.message_order DESC LIMIT 1`,
+        [relationshipId, subscriber.rows[0].message_order],
+      );
+      const relatedMemoryId = latestPresence.rows[0]?.related_memory_id;
+      if (relatedMemoryId) {
+        const loop = await client.query<{ normalized_key: string }>(
+          `SELECT normalized_key FROM relationship_continuity_memories
+           WHERE id = $1::uuid AND relationship_id = $2
+             AND memory_type = 'OPEN_LOOP' AND status = 'active'`,
+          [relatedMemoryId, relationshipId],
+        );
+        const resolutionSummary = loop.rows[0]
+          ? openLoopResolutionSummary(loop.rows[0].normalized_key, question)
+          : null;
+        if (resolutionSummary) {
+          await client.query(
+            `UPDATE relationship_continuity_memories
+             SET status = 'resolved',
+                 metadata = jsonb_set(metadata, '{resolution}', $1::jsonb, true),
+                 last_referenced_at = $2, updated_at = now()
+             WHERE id = $3::uuid AND relationship_id = $4
+               AND memory_type = 'OPEN_LOOP' AND status = 'active'`,
+            [
+              JSON.stringify({
+                sourceMessageId: subscriber.rows[0].id,
+                sourceType: "SUBSCRIBER_MESSAGE",
+                resolvedAt: subscriber.rows[0].created_at.toISOString(),
+                summary: resolutionSummary,
+              }),
+              subscriber.rows[0].created_at,
+              relatedMemoryId,
+              relationshipId,
+            ],
+          );
+        }
+      }
     await client.query("COMMIT");
      return {
        reply,
        replyParts: splitExpressionMessageUnits(reply),
        messages: [toLiveMessage(subscriber.rows[0]), toLiveMessage(twin.rows[0])],
      };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function persistCreatorRelationshipMessage(
+  relationshipId: string,
+  content: string,
+  requestId: string,
+  reviewStatus: "clear" | "canon_conflict",
+): Promise<LiveMessage> {
+  const client = await getDb().connect();
+  try {
+    await client.query("BEGIN");
+    const inserted = await client.query<MessageRow>(
+      `INSERT INTO conversation_messages
+        (id, relationship_id, role, source, content, request_id)
+       VALUES ($1, $2, 'creator', 'human', $3, $4::uuid)
+       ON CONFLICT (relationship_id, request_id) DO NOTHING
+       RETURNING id, role, source, content, created_at`,
+      [randomUUID(), relationshipId, content, requestId],
+    );
+    let row = inserted.rows[0];
+    if (!row) {
+      const existing = await client.query<MessageRow>(
+        `SELECT id, role, source, content, created_at FROM conversation_messages
+         WHERE relationship_id = $1 AND request_id = $2::uuid`,
+        [relationshipId, requestId],
+      );
+      row = existing.rows[0];
+      if (!row || row.role !== "creator" || row.source !== "human" || row.content !== content) {
+        throw new Error("Creator message request could not be recovered.");
+      }
+    } else {
+      await client.query(
+        `INSERT INTO relationship_memories
+          (id, relationship_id, source_message_id, content, authority, review_status)
+         VALUES ($1, $2, $3::uuid, $4, 'human_confirmed', $5)`,
+        [randomUUID(), relationshipId, row.id, content, reviewStatus],
+      );
+    }
+    await client.query("COMMIT");
+    return toLiveMessage(row);
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

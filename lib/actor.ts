@@ -91,3 +91,44 @@ export async function requireSubscriberRelationshipForUser(
 export async function requireSubscriberRelationship(slug: string): Promise<AuthorizedRelationship> {
   return requireSubscriberRelationshipForUser(await currentUserId(), slug);
 }
+
+/**
+ * Development-only Creator-owned Subscriber preview for the isolated beta-b
+ * fixture. This never treats the Creator as the Subscriber and never mutates
+ * account_links; the linked Creator may only preview their own fixture row.
+ */
+export async function requireCreatorPreviewRelationshipForUser(
+  userId: string,
+  slug: string,
+  db: ActorDatabase = getDb(),
+): Promise<AuthorizedRelationship> {
+  if (process.env.NODE_ENV !== "development" || slug !== "beta-b") {
+    throw new AccessError(404, "Conversation not found.");
+  }
+
+  const { creatorId } = await requireCreatorForUser(userId, db);
+  const result = await db.query<{
+    id: string; creator_id: string; subscriber_id: string; creator_name: string;
+    subscriber_name: string; stage: RelationshipStage; slug: string;
+  }>(
+    `SELECT r.id, r.creator_id, r.subscriber_id, c.display_name AS creator_name,
+            s.display_name AS subscriber_name, r.stage, c.slug
+     FROM relationships r
+     JOIN creators c ON c.id = r.creator_id
+     JOIN subscribers s ON s.id = r.subscriber_id
+     WHERE r.creator_id = $1 AND c.slug = $2
+       AND (SELECT count(*) FROM relationships owned WHERE owned.creator_id = c.id) = 1`,
+    [creatorId, slug],
+  );
+  const row = result.rows[0];
+  if (!row) throw new AccessError(404, "Conversation not found.");
+  return {
+    id: row.id, creatorId: row.creator_id, subscriberId: row.subscriber_id,
+    creatorName: row.creator_name, subscriberName: row.subscriber_name,
+    stage: row.stage, slug: row.slug,
+  };
+}
+
+export async function requireCreatorPreviewRelationship(slug: string): Promise<AuthorizedRelationship> {
+  return requireCreatorPreviewRelationshipForUser(await currentUserId(), slug);
+}

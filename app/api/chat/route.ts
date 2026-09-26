@@ -12,7 +12,12 @@ import {
 } from "@/lib/conversation";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { classifierPersonaNames, getActivePersona, personaKeys, type PersonaKey } from "@/lib/creatorPersonas";
-import { requireSubscriberRelationship, currentUserId, accessErrorResponse } from "@/lib/actor";
+import {
+  requireSubscriberRelationship,
+  requireCreatorPreviewRelationship,
+  currentUserId,
+  accessErrorResponse,
+} from "@/lib/actor";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "@/lib/chatBudget";
 import { randomUUID } from "node:crypto";
 import {
@@ -24,7 +29,10 @@ import { getDb } from "@/lib/db";
 import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior } from "@/lib/relationshipContinuityStore";
 
 export async function POST(request: Request) {
-  let body: { message?: unknown; relationship?: unknown; personaKey?: unknown; persona?: unknown; requestId?: unknown };
+  let body: {
+    message?: unknown; relationship?: unknown; personaKey?: unknown; persona?: unknown;
+    requestId?: unknown; creatorPreview?: unknown;
+  };
   // Authenticate and resolve tenant before parsing content or touching chat storage.
   let relationship: Awaited<ReturnType<typeof requireSubscriberRelationship>>;
 
@@ -38,8 +46,13 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
+  if (body.creatorPreview !== undefined && typeof body.creatorPreview !== "boolean") {
+    return NextResponse.json({ error: "Invalid preview mode." }, { status: 400 });
+  }
   try {
-    relationship = await requireSubscriberRelationship(typeof body.relationship === "string" ? body.relationship : "");
+    relationship = body.creatorPreview === true
+      ? await requireCreatorPreviewRelationship(typeof body.relationship === "string" ? body.relationship : "")
+      : await requireSubscriberRelationship(typeof body.relationship === "string" ? body.relationship : "");
   } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Conversation unavailable." }, { status: 503 });
   }

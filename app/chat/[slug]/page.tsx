@@ -1,6 +1,7 @@
 "use client";
 
 import Nav from "@/components/Nav";
+import CreatorBPresencePreview from "@/components/CreatorBPresencePreview";
 import { useParams } from "next/navigation";
 import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
@@ -31,13 +32,20 @@ export default function ChatPage() {
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [chatError, setChatError] = useState<string | null>(null);
   const [creatorName, setCreatorName] = useState("Creator");
+  const [creatorPreview, setCreatorPreview] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
+  const [previewRefreshKey, setPreviewRefreshKey] = useState(0);
   const messagesRef = useRef<HTMLDivElement>(null);
   const retryRequest = useRef<{ text: string; id: string; personaKey: PersonaKey } | null>(null);
 
   async function refreshMessages() {
     setChatError(null);
     try {
-      const response = await fetch(`/api/chat/messages?relationship=${encodeURIComponent(relationshipSlug)}`, { cache: "no-store" });
+      const previewParameter = creatorPreview ? "&creatorPreview=1" : "";
+      const response = await fetch(
+        `/api/chat/messages?relationship=${encodeURIComponent(relationshipSlug)}${previewParameter}`,
+        { cache: "no-store" },
+      );
       if (!response.ok) throw new Error("Conversation could not be loaded. Please try again.");
       const data = await response.json() as { messages?: Message[]; creatorDisplayName?: string; personas?: PublicPersona[] };
       if (typeof data.creatorDisplayName !== "string" || !data.creatorDisplayName ||
@@ -64,7 +72,15 @@ export default function ChatPage() {
     }
   }
 
-  useEffect(() => { void refreshMessages(); }, [relationshipSlug]);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    setCreatorPreview(url.searchParams.get("creatorPreview") === "1");
+    setPreviewReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (previewReady) void refreshMessages();
+  }, [relationshipSlug, previewReady, creatorPreview]);
 
   useEffect(() => {
     const container = messagesRef.current;
@@ -97,6 +113,7 @@ export default function ChatPage() {
           relationship: relationshipSlug,
           personaKey: selectedPersona,
           requestId,
+          creatorPreview,
         }),
       });
 
@@ -125,6 +142,7 @@ export default function ChatPage() {
         ...current.filter((item) => item.id !== userMessage.id && !receivedIds.has(item.id)),
         ...data.messages!,
       ]);
+      if (creatorPreview) setPreviewRefreshKey((key) => key + 1);
       retryRequest.current = null;
     } catch (error) {
       setMessages((current) => current.filter((item) => item.id !== userMessage.id));
@@ -163,11 +181,26 @@ export default function ChatPage() {
               <div className="profilePhoto" aria-label={`${creatorName} profile photo placeholder`}>{creatorName.charAt(0).toUpperCase()}</div>
               <div className="profileDetails">
                 <strong className="profileName">{creatorName}</strong>
-                <div className="profileMeta"><span className="statusDot" aria-hidden="true" /> Here, when I can be.</div>
+                <div className="profileMeta">
+                  {creatorPreview
+                    ? "Development preview · isolated Subscriber relationship"
+                    : <><span className="statusDot" aria-hidden="true" /> Here, when I can be.</>}
+                </div>
               </div>
             </div>
               <span className="chatHeaderMark" aria-hidden="true">✦</span>
             </header>
+            {creatorPreview && (
+              <>
+                <p className="devPreviewBanner">
+                  Creator-owned development preview. Messages you send here simulate the isolated Subscriber fixture; they do not sign in as or link a Subscriber account.
+                </p>
+                <CreatorBPresencePreview
+                  refreshKey={previewRefreshKey}
+                  onDelivered={() => void refreshMessages()}
+                />
+              </>
+            )}
             <div className="personaSpace">
               <div className="personaSpaceIntro">
                 <span>Different sides. Same {creatorName}.</span>
@@ -201,8 +234,19 @@ export default function ChatPage() {
                    {message.text}
                    {message.delivery && message.delivery.modality !== "TEXT" && (
                      <div className="deliveryCard" aria-label={`Attached ${message.delivery.modality.toLowerCase().replace("_", " ")}`}>
-                       <strong>{message.delivery.modality === "SYNTHETIC_VOICE" ? "Synthetic Twin voice" : message.delivery.modality === "RECORDED_VOICE" ? "Creator-recorded voice" : "Shared media"}</strong>
-                       {message.delivery.fixture && <small>Preview fixture only — no media asset attached.</small>}
+                      <strong>
+                        {message.delivery.modality === "SYNTHETIC_VOICE" ? "Synthetic Twin voice preview" :
+                          message.delivery.modality === "RECORDED_VOICE" ? "Creator-recorded voice preview" :
+                            message.delivery.modality === "PHOTO" ? "Photo preview" :
+                              message.delivery.modality === "SHORT_VIDEO" ? "Short-video preview" :
+                                message.delivery.modality === "TEXT_MEDIA" ? "Photo with text" :
+                                  message.delivery.modality === "VOICE_MEDIA" ? "Voice preview" : "Media preview"}
+                      </strong>
+                      {message.delivery.modality === "SYNTHETIC_VOICE" &&
+                        <small>Synthetic Twin voice; not a Creator recording.</small>}
+                      {message.delivery.modality === "RECORDED_VOICE" &&
+                        <small>Creator-recorded voice; not recorded for this moment.</small>}
+                      {message.delivery.fixture && <small>Development preview only — no audio or media file attached.</small>}
                      </div>
                    )}
                  </div>
@@ -220,8 +264,8 @@ export default function ChatPage() {
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={`Write to ${creatorName}…`}
-                  aria-label={`Message ${creatorName}`}
+                  placeholder={creatorPreview ? "Write a development Subscriber message…" : `Write to ${creatorName}…`}
+                  aria-label={creatorPreview ? "Write a simulated Subscriber message" : `Message ${creatorName}`}
                   disabled={isTyping || loadingHistory || !selectedPersona || Boolean(chatError)}
                 />
                 <button type="submit" disabled={isTyping || loadingHistory || !selectedPersona || Boolean(chatError) || !draft.trim()}>Send <span aria-hidden="true">↗</span></button>

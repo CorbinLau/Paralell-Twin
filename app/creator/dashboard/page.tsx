@@ -21,6 +21,18 @@ type ActivitySummary = {
   recentMessages: Array<{ role: "creator"; source: "human" | "twin"; content: string; created_at: string }>;
   openLoops: Array<{ content: string; due_at: string | null }>;
   pendingHumanReplies: Array<{ original_question: string; created_at: string }>;
+  whileAway: Array<{
+    relationshipId: string;
+    slug: string;
+    subscriberName: string;
+    whatHappened: string[];
+    whatChanged: string[];
+    needsCreator: string[];
+    lastPresenceText: string;
+    latestSubscriberReply: string | null;
+    messagesSincePresence: number;
+    openLoopsResolved: number;
+  }>;
 };
 
 export default function CreatorDashboardPage() {
@@ -36,6 +48,8 @@ export default function CreatorDashboardPage() {
   const [draftError, setDraftError] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(false);
   const [awayActivity, setAwayActivity] = useState<string[]>([]);
+  const [continuitySummaries, setContinuitySummaries] = useState<ActivitySummary["whileAway"]>([]);
+  const [creatorBPreviewAvailable, setCreatorBPreviewAvailable] = useState(false);
 
   const refreshPending = useCallback(async () => {
     setPendingError(null);
@@ -50,7 +64,15 @@ export default function CreatorDashboardPage() {
       const data = await response.json() as { replies?: PendingReply[]; resolved?: ResolvedReply[]; creatorDisplayName?: string; activity?: ActivitySummary };
       if (!Array.isArray(data.replies) || !Array.isArray(data.resolved) || !data.activity ||
           !Array.isArray(data.activity.recentMessages) || !Array.isArray(data.activity.openLoops) ||
-          !Array.isArray(data.activity.pendingHumanReplies) || !data.replies.every(
+          !Array.isArray(data.activity.pendingHumanReplies) || !Array.isArray(data.activity.whileAway) ||
+          !data.activity.whileAway.every((item) =>
+            typeof item.relationshipId === "string" && typeof item.slug === "string" &&
+            typeof item.subscriberName === "string" && Array.isArray(item.whatHappened) &&
+            Array.isArray(item.whatChanged) && Array.isArray(item.needsCreator) &&
+            typeof item.lastPresenceText === "string" &&
+            (item.latestSubscriberReply === null || typeof item.latestSubscriberReply === "string") &&
+            typeof item.messagesSincePresence === "number" && typeof item.openLoopsResolved === "number") ||
+          !data.replies.every(
         (item) => typeof item.id === "string" && typeof item.subscriberName === "string" &&
           typeof item.message === "string" && typeof item.createdAt === "string" &&
           (item.status === "pending" || item.status === "drafted") &&
@@ -62,6 +84,7 @@ export default function CreatorDashboardPage() {
       setCreatorName(data.creatorDisplayName);
       setPending(data.replies);
       setResolved(data.resolved);
+      setContinuitySummaries(data.activity.whileAway);
       setAwayActivity([
         ...data.activity.pendingHumanReplies.slice(0, 3).map(() => "A subscriber is waiting for your reply."),
         ...data.activity.openLoops.slice(0, 3).map((item) => item.content),
@@ -73,6 +96,17 @@ export default function CreatorDashboardPage() {
   }, []);
 
   useEffect(() => { void refreshPending(); }, [refreshPending]);
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/dev/subscriber-experience", { cache: "no-store" })
+      .then((response) => {
+        if (active) setCreatorBPreviewAvailable(response.ok);
+      })
+      .catch(() => {
+        if (active) setCreatorBPreviewAvailable(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   function toggleReply(item: PendingReply) {
     setDraft(item.draftReply ?? "");
@@ -263,6 +297,49 @@ export default function CreatorDashboardPage() {
                   <small>Sent as {creatorName} · <time dateTime={item.resolvedAt}>{new Date(item.resolvedAt).toLocaleString()}</time>{item.needsReview ? " · Needs Canon review" : ""}</small>
                   <p><strong>Subscriber asked:</strong> {item.message}</p>
                   <p><strong>Your answer:</strong> {item.humanReply}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="creatorNeeds" aria-labelledby="while-away-title">
+          <div className="creatorNeedsHeader">
+            <div>
+              <span className="kicker">Relationship continuity</span>
+              <h2 id="while-away-title">While you were away</h2>
+            </div>
+            {creatorBPreviewAvailable && (
+              <Link className="creatorReplyButton" href="/chat/beta-b?creatorPreview=1">
+                Open Creator B development scenario
+              </Link>
+            )}
+          </div>
+          {continuitySummaries.length === 0 ? (
+            <p className="creatorActivityNote">No proactive check-ins have been delivered yet.</p>
+          ) : (
+            <div className="creatorPendingList">
+              {continuitySummaries.map((summary) => (
+                <article className="creatorPendingItem" key={summary.relationshipId}>
+                  <div className="creatorPendingTop">
+                    <h3>{summary.subscriberName}</h3>
+                    <span>{summary.messagesSincePresence} messages since check-in</span>
+                  </div>
+                  <div className="creatorAwaySummary">
+                    <strong>What happened</strong>
+                    <ul>{summary.whatHappened.map((item, index) => <li key={`h-${index}`}>{item}</li>)}</ul>
+                    <strong>What changed</strong>
+                    <ul>{summary.whatChanged.map((item, index) => <li key={`c-${index}`}>{item}</li>)}</ul>
+                    <strong>What needs you</strong>
+                    <ul>{summary.needsCreator.map((item, index) => <li key={`n-${index}`}>{item}</li>)}</ul>
+                  </div>
+                  <Link
+                    className="creatorReplyButton"
+                    href={`/creator/relationships/${encodeURIComponent(summary.relationshipId)}`}
+                    aria-label={`Open ${summary.subscriberName}'s relationship and reply as yourself`}
+                  >
+                    Open relationship
+                  </Link>
                 </article>
               ))}
             </div>

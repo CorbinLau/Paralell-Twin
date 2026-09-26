@@ -100,6 +100,39 @@ textarea { min-height:120px; resize:vertical; }
 .chatInput button:focus-visible { outline:2px solid #6e527a; outline-offset:3px; }
 .chatInput button:disabled { cursor:not-allowed; opacity:.5; }
 .chatInput button span { padding-left:5px; font-size:17px; }
+.devPreviewBanner { margin:0; padding:9px 22px; border-bottom:1px solid #eadfe8; color:#705a72; background:#fbf7fb; font-size:12px; line-height:1.45; }
+.creatorBPreview { flex:none; max-height:35vh; overflow:auto; padding:14px 20px; border-bottom:1px solid #eadfe8; background:rgba(250,246,250,.92); color:#403743; }
+.creatorBPreviewTop { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.creatorBPreviewTop h2 { margin:3px 0 2px; font-family:Georgia,serif; font-size:20px; font-weight:500; }
+.creatorBPreviewTop p,.creatorBPreviewClock,.creatorBPreviewNotice { margin:4px 0 0; color:#726976; font-size:12px; line-height:1.45; }
+.presenceStatePill,.memoryStatus { flex:none; padding:4px 9px; border:1px solid #ded4df; border-radius:999px; color:#685a6d; background:#fff; font-size:10px; font-weight:650; }
+.presenceStatePill.away { border-color:#d2b9bd; color:#855260; background:#fbf2f3; }
+.creatorBPreviewActions { display:flex; flex-wrap:wrap; gap:7px; margin:11px 0 4px; }
+.creatorBPreviewActions button { min-height:33px; padding:6px 10px; border:1px solid #dfd4e0; border-radius:10px; color:#55465b; background:#fff; font:inherit; font-size:11px; font-weight:650; cursor:pointer; }
+.creatorBPreviewActions button:hover:not(:disabled) { border-color:#bda9c1; background:#fbf7fc; }
+.creatorBPreviewActions button:disabled { cursor:not-allowed; opacity:.5; }
+.creatorBPreviewMemory { display:grid; gap:7px; margin-top:10px; padding-top:9px; border-top:1px solid #e8dfe8; }
+.creatorBPreviewMemory > strong { font-size:12px; }
+.creatorBPreviewMemory > span { color:#766c79; font-size:12px; }
+.creatorBMemoryRow { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:start; gap:3px 8px; font-size:12px; }
+.creatorBMemoryRow small { grid-column:2; color:#827984; font-size:10px; }
+.memoryStatus.resolved { color:#54715c; background:#f1f8f2; border-color:#d4e5d6; }
+.creatorBPreviewHistory { margin-top:9px; padding-top:8px; border-top:1px solid #e8dfe8; color:#726976; font-size:11px; }
+.creatorBPreviewHistory summary { color:#594e5c; cursor:pointer; font-weight:650; }
+.creatorBPreviewHistory ol { margin:8px 0 0; padding-left:19px; }
+.creatorBPreviewHistory li { margin:4px 0; overflow-wrap:anywhere; }
+.bubbleProvenance { display:block; margin-top:5px; color:#8a7b89; font-size:10px; }
+.creatorAwaySummary { margin:10px 0 14px; }
+.creatorAwaySummary strong { display:block; margin-top:9px; color:#6b586e; font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.creatorAwaySummary ul { margin:4px 0; padding-left:20px; }
+.creatorAwaySummary li { margin:4px 0; }
+@media (max-width:640px) {
+  .creatorBPreview { max-height:40vh; padding:11px 13px; }
+  .creatorBPreviewTop h2 { font-size:17px; }
+  .creatorBPreviewActions { gap:5px; }
+  .creatorBPreviewActions button { flex:1 1 42%; }
+  .devPreviewBanner { padding:8px 13px; }
+}
 .chatDisclosure { margin:10px 0 0; text-align:center; color:#958795; font-size:11px; line-height:1.4; }
 @keyframes chatAppear { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
 @keyframes typingPulse { 0%, 65%, 100% { opacity:.35; transform:translateY(0); } 32% { opacity:1; transform:translateY(-3px); } }

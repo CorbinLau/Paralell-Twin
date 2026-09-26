@@ -39,7 +39,8 @@ test("relationship continuity getter excludes boundaries and expired memories in
   const db = new FakeDb();
   await getActiveRelationshipContinuity(db, "rel-1", 500);
   const call = db.calls[0];
-  assert.match(call.text, /memory_type <> 'BOUNDARY'/);
+  assert.match(call.text, /memory_type IN \('FACT', 'OPEN_LOOP', 'SHARED_MOMENT', 'INSIDE_JOKE', 'RECURRING_CONTEXT'\)/);
+  assert.doesNotMatch(call.text, /PRESENCE_HISTORY/);
   assert.match(call.text, /expires_at IS NULL OR expires_at > now/);
   assert.equal(call.values?.[1], 100);
 });
@@ -53,10 +54,16 @@ test("cross-Creator prior is opt-in only", async () => {
 test("Creator activity summary is scoped and bounded", async () => {
   const db = new FakeDb();
   const summary = await getCreatorActivitySummary(db, "creator-1", 2);
-  assert.deepEqual(summary, { recentMessages: [], openLoops: [], pendingHumanReplies: [] });
+  assert.deepEqual(summary, {
+    recentMessages: [], openLoops: [], pendingHumanReplies: [], whileAway: [],
+  });
   for (const call of db.calls) {
     assert.equal(call.values?.[0], "creator-1");
-    assert.equal(call.values?.[1], 2);
+    assert.ok(call.values?.[1] === 2 || call.values?.[1] === 40);
     assert.match(call.text, /creator_id = \$1/);
   }
+  const continuityQuery = db.calls.find((call) => call.text.includes("WITH delivered_presence"));
+  assert.ok(continuityQuery);
+  assert.match(continuityQuery!.text, /h\.relationship_id = r\.id/);
+  assert.match(continuityQuery!.text, /WHERE r\.creator_id = \$1/);
 });
