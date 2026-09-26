@@ -16,6 +16,7 @@ import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior
 import { getRecurringContextTriggers, selectDueOpenLoop, fallbackPresenceText } from "./presenceEvaluation";
 import { generatePresenceMessage } from "./presenceMessage";
 import {
+  hasDeliveredPresenceOpportunity,
   getPresenceSimulationState,
   getRecentPresenceEvents,
   persistPresenceEvaluation,
@@ -53,6 +54,9 @@ type AssetRow = {
   reuse_allowed: boolean;
   intensity: string | null;
 };
+type PresenceMessageGenerator = (
+  input: Parameters<typeof generatePresenceMessage>[0],
+) => Promise<Pick<Awaited<ReturnType<typeof generatePresenceMessage>>, "text" | "createsPendingReply">>;
 
 const QUIET_MINUTES = 30;
 const ADVANCE_HOURS = 25;
@@ -121,7 +125,10 @@ function modalityDelivery(result: ReturnType<typeof orchestratePresence>): Deliv
   } as const;
 }
 
-export async function evaluateCreatorBPresence(relationship: AuthorizedRelationship) {
+export async function evaluateCreatorBPresence(
+  relationship: AuthorizedRelationship,
+  options: { generateMessage?: PresenceMessageGenerator } = {},
+) {
   const db = getDb();
   const lock = await acquireChatTurn(relationship.id);
   if (!lock) {
@@ -326,6 +333,19 @@ export async function evaluateCreatorBPresence(relationship: AuthorizedRelations
         orchestratorReason: orchestrator.reason,
       },
     );
+    const alreadyDelivered = event.decision === "SEND" && relatedMemoryId
+      ? await hasDeliveredPresenceOpportunity(relationship.id, relatedMemoryId, db)
+      : false;
+    if (alreadyDelivered) {
+      event = {
+        ...event,
+        decision: "NO_SEND",
+        reason: "ALREADY_DELIVERED",
+        modality: "NO_SEND",
+        delivered: false,
+        orchestratorReason: "This relationship-scoped opportunity was already delivered.",
+      };
+    }
     let message: string | undefined;
     if (event.decision === "SEND") {
       if (!relatedMemoryId || !persona || !sourceText || !evaluation) {
@@ -337,7 +357,7 @@ export async function evaluateCreatorBPresence(relationship: AuthorizedRelations
           getPermittedSubscriberInteractionPrior(db, relationship.subscriberId),
           getCreatorLinguisticProfile(relationship.creatorId),
         ]);
-        const result = await generatePresenceMessage({
+        const result = await (options.generateMessage ?? generatePresenceMessage)({
           message: sourceText,
           evaluation,
           stage: relationship.stage,
@@ -382,7 +402,7 @@ export async function evaluateCreatorBPresence(relationship: AuthorizedRelations
       event,
       pulse,
       orchestrator,
-      deduplicated: persisted.deduplicated,
+      deduplicated: alreadyDelivered || persisted.deduplicated,
       state: persistedState,
     };
   } finally {

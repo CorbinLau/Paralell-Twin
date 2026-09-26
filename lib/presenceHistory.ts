@@ -36,6 +36,26 @@ export function stablePresenceRequestId(relationshipId: string, opportunityId: s
   return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
 }
 
+export async function hasDeliveredPresenceOpportunity(
+  relationshipId: string,
+  opportunityId: string,
+  db: Pick<Pool, "query"> = getDb(),
+): Promise<boolean> {
+  const requestId = stablePresenceRequestId(relationshipId, opportunityId);
+  const result = await db.query<{ role: string; source: string }>(
+    `SELECT role, source FROM conversation_messages
+     WHERE relationship_id = $1 AND request_id = $2::uuid
+     LIMIT 1`,
+    [relationshipId, requestId],
+  );
+  const row = result.rows[0];
+  if (!row) return false;
+  if (row.role !== "creator" || row.source !== "twin") {
+    throw new Error("Presence delivery idempotency key belongs to a different message.");
+  }
+  return true;
+}
+
 function rowToEvent(row: { id: string; created_at: Date; metadata: Record<string, unknown> }): PresenceEvaluationEvent {
   return {
     relationshipId: String(row.metadata.relationshipId ?? ""),
