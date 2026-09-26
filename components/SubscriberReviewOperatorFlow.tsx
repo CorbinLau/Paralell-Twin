@@ -32,6 +32,7 @@ export default function SubscriberReviewOperatorFlow() {
       const response = await fetch("/api/dev/subscriber-review", {
         cache: "no-store",
         credentials: "same-origin",
+        redirect: "error",
       });
       const data = await response.json() as ReviewReport;
       if (!response.ok) throw new Error("Review identity checks could not be completed.");
@@ -57,6 +58,7 @@ export default function SubscriberReviewOperatorFlow() {
       const response = await fetch("/api/dev/subscriber-review", {
         method: "POST",
         credentials: "same-origin",
+        redirect: "error",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "enter", expectedFingerprint }),
       });
@@ -70,6 +72,7 @@ export default function SubscriberReviewOperatorFlow() {
       const verificationResponse = await fetch("/api/dev/subscriber-review", {
         cache: "no-store",
         credentials: "same-origin",
+        redirect: "error",
       });
       const verification = await verificationResponse.json() as ReviewReport;
       setReport(verification);
@@ -103,6 +106,7 @@ export default function SubscriberReviewOperatorFlow() {
       const response = await fetch("/api/dev/subscriber-review", {
         method: "POST",
         credentials: "same-origin",
+        redirect: "error",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "exit", expectedFingerprint }),
       });

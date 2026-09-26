@@ -12,9 +12,36 @@ function noStore(response: NextResponse) {
   return response;
 }
 
+function firstHeaderValue(request: Request, name: string) {
+  return request.headers.get(name)?.split(",")[0].trim() ?? null;
+}
+
+function requestMetadata(request: Request) {
+  const origin = request.headers.get("origin");
+  let originHost: string | null = null;
+  try {
+    originHost = origin ? new URL(origin).host : null;
+  } catch {
+    originHost = null;
+  }
+  return {
+    host: request.headers.get("host"),
+    forwardedHost: firstHeaderValue(request, "x-forwarded-host"),
+    originHost,
+    requestProtocol: new URL(request.url).protocol,
+    forwardedProto: firstHeaderValue(request, "x-forwarded-proto"),
+  };
+}
+
+function requestHasCookie(request: Request, name: string) {
+  return request.headers.get("cookie")
+    ?.split(";")
+    .some((cookie) => cookie.trim().startsWith(`${name}=`)) ?? false;
+}
+
 function sameOriginRequest(request: Request) {
   const origin = request.headers.get("origin");
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0].trim();
+  const forwardedHost = firstHeaderValue(request, "x-forwarded-host");
   const requestHost = forwardedHost || request.headers.get("host");
   if (!origin || !requestHost) return false;
   try {
@@ -25,7 +52,7 @@ function sameOriginRequest(request: Request) {
 }
 
 function secureCookie(request: Request) {
-  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+  const forwardedProto = firstHeaderValue(request, "x-forwarded-proto");
   return forwardedProto === "https" || new URL(request.url).protocol === "https:";
 }
 
@@ -48,7 +75,7 @@ async function runReadOnlyPreflight(userId: string) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   if (process.env.NODE_ENV !== "development") return new NextResponse(null, { status: 404 });
 
   const { userId } = await auth();
@@ -59,6 +86,13 @@ export async function GET() {
     const report = await runReadOnlyPreflight(userId);
     const review = await diagnoseDevSubscriberReviewSession(userId);
     const reviewSessionActive = review.status === "REVIEW_ACTIVE";
+    console.info("[dev-subscriber-review-cookie-read]", JSON.stringify({
+      ...requestMetadata(request),
+      cookieHeaderStatus: requestHasCookie(request, DEV_SUBSCRIBER_REVIEW_COOKIE)
+        ? "COOKIE_PRESENT"
+        : "COOKIE_NOT_PRESENT",
+      reviewDiagnostic: review.status,
+    }));
     return noStore(NextResponse.json({
       ...report,
       preflightStatus: report.status,
@@ -102,7 +136,7 @@ export async function POST(request: Request) {
     response.cookies.set(DEV_SUBSCRIBER_REVIEW_COOKIE, "", {
       httpOnly: true,
       secure: secureCookie(request),
-      sameSite: "lax",
+      sameSite: "lax" as const,
       path: "/",
       maxAge: 0,
     });
@@ -124,14 +158,30 @@ export async function POST(request: Request) {
 
     const { token, expiresAt } = createDevSubscriberReviewToken(userId, secret);
     const response = noStore(NextResponse.json({ status: "ACTIVE", target: report.target }));
-    response.cookies.set(DEV_SUBSCRIBER_REVIEW_COOKIE, token, {
+    const cookieOptions = {
       httpOnly: true,
       secure: secureCookie(request),
-      sameSite: "lax",
+      sameSite: "lax" as const,
       path: "/",
       expires: new Date(expiresAt * 1000),
       maxAge: DEV_SUBSCRIBER_REVIEW_TTL_SECONDS,
-    });
+    };
+    response.cookies.set(DEV_SUBSCRIBER_REVIEW_COOKIE, token, cookieOptions);
+    const setCookieHeader = response.headers.get("set-cookie");
+    const setCookieHeaderPresent = Boolean(
+      setCookieHeader?.includes(`${DEV_SUBSCRIBER_REVIEW_COOKIE}=`),
+    );
+    console.info("[dev-subscriber-review-cookie-issue]", JSON.stringify({
+      ...requestMetadata(request),
+      secureSelected: cookieOptions.secure,
+      cookiePath: cookieOptions.path,
+      sameSite: cookieOptions.sameSite,
+      maxAge: cookieOptions.maxAge,
+      setCookieHeaderStatus: setCookieHeaderPresent
+        ? "SET_COOKIE_HEADER_PRESENT"
+        : "SET_COOKIE_HEADER_MISSING",
+      responseStatus: response.status,
+    }));
     console.info("[dev-subscriber-review-started]", JSON.stringify({
       operatorFingerprint: report.authenticatedIdentityFingerprint,
       subscriberLinkFingerprint: report.subscriberLinkFingerprint,
