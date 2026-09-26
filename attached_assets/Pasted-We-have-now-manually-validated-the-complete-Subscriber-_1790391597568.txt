@@ -1,0 +1,560 @@
+We have now manually validated the complete Subscriber Experience v0.1 lifecycle:
+
+Subscriber
+→ Twin response
+→ Relationship Memory / Open Loop capture
+→ Creator away
+→ time advancement
+→ Presence evaluation
+→ relationship-specific proactive follow-up
+→ deduplication
+→ Subscriber response
+→ Open Loop resolution
+→ Twin natural continuation
+→ Creator dashboard continuity summary
+→ Creator return
+→ Human Takeover in the same timeline
+
+Manual validation also confirmed:
+- proactive Presence settings persist across reload
+- Presence can SEND a due relationship-specific follow-up
+- repeated evaluation does not duplicate delivery
+- resolved Open Loops no longer trigger the same follow-up
+- relationship history remains preserved after resolution
+- Creator dashboard correctly reports continuity
+- Human Takeover is stored/displayed as human-authored in the same timeline
+- Human Takeover does not trigger an unintended Twin auto-reply
+
+Tests were at 116 passing before the final manual Human Takeover validation.
+
+==================================================
+TASK 1 — FREEZE SUBSCRIBER EXPERIENCE v0.1
+==================================================
+
+First create a clean checkpoint for the current validated state.
+
+Call it conceptually:
+
+SUBSCRIBER_EXPERIENCE_V0_1_FROZEN
+
+Do not redesign or refactor the frozen conversation/authority behavior while doing the next work.
+
+Existing frozen boundaries remain authoritative:
+- Conversation Surface v0.3.1
+- Relationship Brain / authority rules
+- Creator Sentiment Authority
+- Creator Linguistic / Interaction Fingerprint
+- tenant isolation/security boundaries
+- relationship-scoped memory
+- Presence deduplication
+- Human Takeover authorship
+
+Do not reopen these unless the new work exposes a real regression.
+
+After the checkpoint, begin the next product slice.
+
+==================================================
+JUME — RELATIONSHIP PRESENCE v0.2
+==================================================
+
+PRODUCT THESIS
+
+We are no longer building merely an AI chat experience.
+
+The product loop is:
+
+AI sells continuity.
+Humans sell scarcity.
+
+Twin should preserve and deepen continuity while the Creator is unavailable.
+
+Human Creator appearances should remain scarce enough to feel meaningful.
+
+The desired experience is:
+
+Twin maintains relationship
+→ remembers
+→ notices a meaningful future moment
+→ sometimes reaches out
+→ leaves space
+→ Creator occasionally appears
+→ Human appearance feels special
+→ Twin continues naturally afterward
+
+Do NOT build payments, marketplace, live video, recommendation feeds, or a MeetSummer clone in this slice.
+
+The purpose of v0.2 is to establish the behavioral engine underneath those future products.
+
+==================================================
+A. RELATIONSHIP MEMORY v0.2
+==================================================
+
+Upgrade the current generic Open Loop representation into useful structured relationship memory.
+
+Do not replace the existing lifecycle. Extend it conservatively.
+
+At minimum support:
+
+1. FACT
+Stable information the Subscriber explicitly shared.
+
+Examples:
+- works in design
+- has a dog named Milo
+- likes Bali
+- usually commutes by train
+
+2. OPEN_LOOP
+Something worth following up later.
+
+Examples:
+- presentation tomorrow
+- interview Friday
+- dog is sick
+- travelling next week
+- couldn’t sleep last night
+
+3. SHARED_MOMENT
+A meaningful interaction that happened inside this Creator × Subscriber relationship.
+
+Example:
+- Subscriber told Creator/Twin they got the job.
+
+4. INSIDE_JOKE
+Relationship-specific recurring phrase/context.
+
+Do not attempt sophisticated automatic extraction for every category yet.
+
+For this slice, OPEN_LOOP must be genuinely functional.
+The other categories may use conservative deterministic extraction / dev fixtures if needed.
+
+Each memory item should retain enough source provenance to answer:
+
+- who said it
+- when
+- which relationship
+- source message
+- current status
+- whether it is safe to use proactively
+
+Improve the current generic summary:
+
+“Subscriber mentioned something to follow up on.”
+
+For known cases it should preserve useful context, e.g.:
+
+“Subscriber has an important presentation tomorrow.”
+
+After resolution:
+
+“Subscriber said the presentation went really well.”
+
+Do not hallucinate missing details.
+
+==================================================
+B. PRESENCE PULSE
+==================================================
+
+Create a deterministic Presence Pulse layer.
+
+Presence Orchestrator answers:
+
+WHAT / HOW should Twin send?
+
+Presence Pulse answers:
+
+WHEN is it worth appearing proactively?
+
+Presence Pulse evaluates opportunities but MUST NOT always send.
+
+NO_SEND remains a first-class successful outcome.
+
+Candidate signals for v0.2:
+
+- due Open Loop
+- recently resolved meaningful event
+- Creator-away duration
+- recent Subscriber activity
+- recent Twin proactive activity
+- duplicate opportunity
+- quiet window
+- Presence enabled/disabled
+- available modality permissions
+
+Do NOT optimize for:
+- maximum engagement
+- notification frequency
+- anxiety
+- jealousy
+- subscriber spending
+- streaks
+- compulsive return
+
+Internal product objective:
+
+Maximize perceived personal relevance
+while minimizing interruption and repetition.
+
+Add simple deterministic spacing / saturation protection.
+
+Example:
+
+If Twin proactively checked in recently and there is no genuinely new opportunity:
+
+NO_SEND.
+
+==================================================
+C. HUMAN APPEARANCE EVENT
+==================================================
+
+Human Takeover already works.
+
+Now give the event a proper domain representation without changing authorship.
+
+When Creator returns and sends a real human message after Twin has been maintaining the relationship, record a relationship event such as:
+
+HUMAN_APPEARANCE
+
+This is NOT a fake message and NOT an AI-generated event.
+
+It represents a real Creator-authored appearance.
+
+Subscriber-facing future UI may eventually display something like:
+
+“Mia is here.”
+
+But DO NOT implement fake push notifications or fabricate real-time presence in this slice.
+
+For now:
+
+- record the event
+- expose it to the Creator/dashboard/dev lab
+- preserve the human-authored message normally
+- do not automatically trigger another Twin response
+
+Human Appearance should become measurable later:
+
+Twin continuity
+→ Human appearance
+→ Subscriber response
+
+But do not build analytics optimization yet.
+
+==================================================
+D. RELATIONSHIP RHYTHM
+==================================================
+
+Add a small relationship-scoped state summary that helps Presence decide whether to speak or leave space.
+
+Do not create psychological labels.
+
+Allowed observable fields may include:
+
+- last_subscriber_message_at
+- last_twin_message_at
+- last_proactive_presence_at
+- last_human_creator_message_at
+- unresolved_open_loop_count
+- recent_proactive_count
+- recent_human_appearance
+
+This should describe observable interaction history only.
+
+Do NOT infer:
+
+lonely
+needy
+high value
+addicted
+emotionally vulnerable
+likely to spend
+
+==================================================
+E. SUBSCRIBER INTERACTION FINGERPRINT — FOUNDATION ONLY
+==================================================
+
+Create the minimal data/domain foundation for a future Subscriber Interaction Fingerprint.
+
+This is different from relationship memory.
+
+It may eventually learn observable cross-relationship preferences such as:
+
+- short vs longer conversation preference
+- text vs voice engagement
+- whether the Subscriber commonly answers follow-up questions
+- broad topic interests
+- approximate active windows
+- reaction to media modalities
+
+IMPORTANT:
+
+Do not yet automatically transfer relationship-private memories between Creators.
+
+Design explicit scope/classification so future data can be:
+
+RELATIONSHIP_PRIVATE
+PLATFORM_SHAREABLE
+
+For now default relationship memories to:
+
+RELATIONSHIP_PRIVATE
+
+Do not silently make existing memories cross-Creator.
+
+We want the architecture to support a future subscriber-controlled setting conceptually like:
+
+“Let my interactions help other Twins understand how I like to interact.”
+
+But do not build the complete privacy/settings UX yet.
+
+The future principle is:
+
+A new Twin should not start completely blind,
+but direct Creator × Subscriber evidence must outweigh cross-relationship priors.
+
+==================================================
+F. ONE PERSON / ONE RELATIONSHIP — PRODUCT FOUNDATION
+==================================================
+
+Borrow the useful economic idea from MeetSummer without copying its matching system.
+
+Do NOT build Tinder-style swiping.
+
+Do NOT build unlimited Creator discovery.
+
+Create only a lightweight domain/UI concept that the current Subscriber relationship is:
+
+YOUR CURRENT SPACE
+
+The product philosophy is:
+
+One Creator.
+One Twin.
+One ongoing conversation.
+
+Future discovery can eventually allow:
+
+Stay
+or
+Meet Someone Else
+
+But do not build Creator matching yet.
+
+The goal now is simply to make the current relationship feel persistent rather than disposable.
+
+==================================================
+G. DEV RELATIONSHIP PRESENCE LAB
+==================================================
+
+Extend the existing Creator B development scenario rather than creating another fake account.
+
+Create/extend a development-only lab where we can manually inspect:
+
+Relationship Memory
+Presence Pulse decision
+Relationship Rhythm
+Presence History
+Human Appearance events
+
+We need deterministic manual scenarios.
+
+SCENARIO 1 — Presentation lifecycle
+
+Subscriber:
+“huge presentation tomorrow 😭”
+
+Expected:
+OPEN_LOOP with useful contextual summary.
+
+Advance until due.
+
+Presence:
+SEND one relevant follow-up.
+
+Example behavior:
+“how’d the presentation go?”
+
+Repeat evaluation:
+NO_SEND / ALREADY_DELIVERED.
+
+Subscriber:
+“it went really well 😭 I think I nailed it”
+
+Expected:
+Open Loop RESOLVED.
+Resolution summary preserves outcome.
+Twin may respond naturally.
+
+Evaluate again:
+must NOT ask about presentation again.
+
+Creator returns and sends a human message.
+
+Expected:
+human-authored message +
+HUMAN_APPEARANCE event.
+
+--------------------------------------------------
+
+SCENARIO 2 — No meaningful opportunity
+
+Creator away.
+
+No unresolved meaningful event.
+Recent Twin interaction exists.
+
+Evaluate Presence.
+
+Expected:
+
+NO_SEND
+
+with a deterministic reason.
+
+--------------------------------------------------
+
+SCENARIO 3 — New independent opportunity
+
+After presentation lifecycle is resolved, create a genuinely different event:
+
+Subscriber:
+“job interview Friday 😭”
+
+Expected:
+new OPEN_LOOP with a different opportunity identity.
+
+When due:
+eligible for Presence.
+
+The old presentation deduplication must NOT suppress this new opportunity.
+
+--------------------------------------------------
+
+SCENARIO 4 — Quiet window
+
+A due opportunity exists but current simulated time is inside Creator-configured quiet window.
+
+Expected:
+
+NO_SEND / QUIET_WINDOW
+
+Then advance outside quiet window.
+
+Expected:
+the opportunity may become eligible again if still relevant.
+
+--------------------------------------------------
+
+SCENARIO 5 — Saturation
+
+Create a valid new opportunity shortly after another proactive Presence delivery.
+
+Expected:
+NO_SEND if spacing policy says Twin appeared too recently.
+
+After sufficient simulated time:
+it may become eligible.
+
+==================================================
+H. CREATOR DASHBOARD
+==================================================
+
+Do not redesign the dashboard.
+
+Improve the existing “While you were away” section so it can eventually answer:
+
+What happened?
+What did Twin do?
+What changed?
+Where might the Creator want to step in?
+
+For the current development relationship, show useful information such as:
+
+Subscriber event
+→ Twin followed up
+→ Subscriber outcome
+→ Memory resolved
+→ Creator appeared
+
+Avoid internal engineering language in normal Creator-facing copy.
+
+Development details can remain behind development-only disclosure.
+
+==================================================
+I. TESTS / REGRESSIONS
+==================================================
+
+Add regression coverage for:
+
+1. contextual Open Loop extraction for presentation
+2. Open Loop resolution summary
+3. stable opportunity identity
+4. duplicate Presence suppression
+5. resolved memory cannot regenerate same follow-up
+6. distinct new Open Loop remains independently eligible
+7. quiet-window suppression
+8. proactive saturation/spacing suppression
+9. HUMAN_APPEARANCE event only from real Creator-authored activity
+10. Human Appearance does not trigger unwanted Twin auto-response
+11. relationship isolation Creator A vs Creator B
+12. relationship-private memory remains relationship-scoped
+13. existing authority/sentiment boundaries remain unchanged
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+STRICT NON-GOALS
+==================================================
+
+DO NOT:
+
+- publish
+- add payments
+- add subscriptions
+- add gifts
+- add marketplace
+- build matching/swiping
+- build push notification infrastructure
+- build live voice/video
+- implement real synthetic voice
+- add explicit sexual content
+- add recommendation algorithms
+- add engagement-maximization scoring
+- infer subscriber psychology
+- change existing Creator B ownership
+- create additional accounts
+- reset the manually validated beta-b relationship
+- modify production data
+- weaken authority or tenant isolation
+- reopen Conversation Surface v0.3.1
+
+Use temporary transaction-scoped fixtures for tests where required.
+
+==================================================
+FINAL REPORT
+==================================================
+
+When complete, report:
+
+1. frozen checkpoint identifier for Subscriber Experience v0.1
+2. files changed
+3. Relationship Memory v0.2 representation
+4. Presence Pulse decision logic
+5. Human Appearance representation
+6. Relationship Rhythm representation
+7. Subscriber Interaction Fingerprint foundation/scope model
+8. Creator Dashboard changes
+9. dev lab/manual scenarios
+10. tests/typecheck/build/diff results
+11. any unresolved limitations
+
+Do not claim the new slice is accepted or frozen.
+
+End with:
+
+READY_FOR_RELATIONSHIP_PRESENCE_V0_2_REVIEW
