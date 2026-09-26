@@ -8,11 +8,13 @@ export default function PlatformFrame({
   title,
   description,
   children,
+  audience = "creator",
 }: {
   eyebrow?: string;
   title: string;
   description?: string;
   children: React.ReactNode;
+  audience?: "creator" | "subscriber";
 }) {
   return (
     <>
@@ -24,16 +26,18 @@ export default function PlatformFrame({
             <h1>{title}</h1>
             {description && <p className="sectionIntro">{description}</p>}
           </div>
-          <Link className="button secondary" href="/discover">Discover Creators</Link>
+          <Link className="button secondary" href={audience === "creator" ? "/discover" : "/creator/apply"}>
+            {audience === "creator" ? "Discover Creators" : "Become a Creator"}
+          </Link>
         </header>
-        <nav className={styles.nav} aria-label="Creator tools">
+        {audience === "creator" && <nav className={styles.nav} aria-label="Creator tools">
           <Link href="/creator/platform">Your space</Link>
           <Link href="/creator/profile">Profile</Link>
           <Link href="/creator/content">Content</Link>
           <Link href="/creator/treat">Creator Treat</Link>
           <Link href="/creator/preview">Preview</Link>
           <Link href="/creator/twin/calibrate">Calibrate my Twin</Link>
-        </nav>
+        </nav>}
         {children}
       </main>
       <Footer />
