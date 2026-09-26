@@ -27,6 +27,13 @@ export type CommercialTouch = {
   currency: string | null;
 };
 
+export function persistedSubscriberIdForCommercialEvent(
+  subscriber: { subscriberId: string; developmentPreview: boolean } | null | undefined,
+): string | null {
+  if (!subscriber || subscriber.developmentPreview) return null;
+  return subscriber.subscriberId;
+}
+
 type QueryExecutor = {
   query: (sql: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 };

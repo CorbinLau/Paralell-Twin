@@ -12,6 +12,7 @@ import {
   attributionKeyForRequest,
   hasRecentCommercialEvent,
   latestCampaignTouch,
+  persistedSubscriberIdForCommercialEvent,
   recordCommercialEvent,
   setAttributionCookie,
 } from "@/lib/creatorCommercialEvents";
@@ -50,6 +51,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     stage = "visitor identity resolution";
     const { userId } = await auth();
     const subscriber = userId ? await subscriberForUser(userId) : null;
+    const eventSubscriberId = persistedSubscriberIdForCommercialEvent(subscriber);
     let entitled = false;
     let relationshipId: string | null = null;
     let subscribedAt: string | null = null;
@@ -202,7 +204,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           eventType: "PROFILE_VIEW",
           creatorId: String(profile.id),
           attributionKey: visitorKey,
-          subscriberId: subscriber?.subscriberId ?? null,
+            subscriberId: eventSubscriberId,
           relationshipId,
           touch,
           surface: "PUBLIC_PROFILE",
@@ -254,7 +256,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
             eventType: "TREAT_VIEW",
             creatorId: String(profile.id),
             attributionKey: visitorKey,
-            subscriberId: subscriber?.subscriberId ?? null,
+            subscriberId: eventSubscriberId,
             relationshipId,
             touch: treatTouch,
             surface: "PUBLIC_PROFILE",
@@ -281,7 +283,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
             eventType: "PROMOTION_VIEW",
             creatorId: String(profile.id),
             attributionKey: visitorKey,
-            subscriberId: subscriber?.subscriberId ?? null,
+            subscriberId: eventSubscriberId,
             relationshipId,
             touch,
             surface: "PUBLIC_PROFILE",
