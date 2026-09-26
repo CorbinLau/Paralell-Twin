@@ -1,0 +1,4 @@
+.modeToggle{display:flex;flex-wrap:wrap;gap:.5rem;max-width:1300px;margin:0 auto 1rem}
+.modeToggle button{border:1px solid #cdbda9;border-radius:999px;background:#fffaf3;color:#514333;padding:.65rem 1rem;font:600 .78rem/1.2 system-ui,sans-serif;cursor:pointer}
+.modeToggle button[aria-pressed="true"]{background:#715d48;border-color:#715d48;color:#fff}
+.modeToggle button:focus-visible{outline:3px solid #927b61;outline-offset:2px}

@@ -16,6 +16,7 @@ import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior
 import { getRecurringContextTriggers, selectDueOpenLoop, fallbackPresenceText } from "./presenceEvaluation";
 import { generatePresenceMessage } from "./presenceMessage";
 import {
+  getDeliveredPresenceOpportunityIds,
   hasDeliveredPresenceOpportunity,
   getPresenceSimulationState,
   getRecentPresenceEvents,
@@ -185,7 +186,14 @@ export async function evaluateCreatorBPresence(
       : "NORMAL";
     const timezoneName = settings?.timezone_name || "UTC";
     const now = new Date(evaluatedAt);
-    const selectedLoop = selectDueOpenLoop(memories, now);
+    const deliveredOpportunityIds = await getDeliveredPresenceOpportunityIds(
+      relationship.id,
+      memories
+        .filter((memory) => memory.memory_type === "OPEN_LOOP")
+        .map((memory) => memory.id),
+      db,
+    );
+    const selectedLoop = selectDueOpenLoop(memories, now, deliveredOpportunityIds);
     const recurringContexts = getRecurringContextTriggers(memories, timezoneName);
     const loopTriggers = selectedLoop ? [{
       dueAt: selectedLoop.due_at!,

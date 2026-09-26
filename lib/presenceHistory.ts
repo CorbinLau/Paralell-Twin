@@ -56,6 +56,28 @@ export async function hasDeliveredPresenceOpportunity(
   return true;
 }
 
+export async function getDeliveredPresenceOpportunityIds(
+  relationshipId: string,
+  opportunityIds: readonly string[],
+  db: Pick<Pool, "query"> = getDb(),
+): Promise<Set<string>> {
+  const candidates = [...new Set(opportunityIds)];
+  if (candidates.length === 0) return new Set();
+  const result = await db.query<{ opportunity_id: string | null }>(
+    `SELECT DISTINCT metadata->>'relatedMemoryId' AS opportunity_id
+     FROM relationship_continuity_memories
+     WHERE relationship_id = $1 AND memory_type = 'PRESENCE_HISTORY'
+       AND metadata->>'kind' = 'EVALUATION'
+       AND metadata->>'decision' = 'SEND'
+       AND metadata->>'delivered' = 'true'
+       AND metadata->>'relatedMemoryId' = ANY($2::text[])`,
+    [relationshipId, candidates],
+  );
+  return new Set(result.rows.flatMap(({ opportunity_id }) =>
+    typeof opportunity_id === "string" ? [opportunity_id] : [],
+  ));
+}
+
 function rowToEvent(row: { id: string; created_at: Date; metadata: Record<string, unknown> }): PresenceEvaluationEvent {
   return {
     relationshipId: String(row.metadata.relationshipId ?? ""),

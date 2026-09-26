@@ -9,7 +9,7 @@ import { hasDeliveredPresenceOpportunity, stablePresenceRequestId } from "../lib
 
 const dbAvailable = Boolean(process.env.DATABASE_URL);
 
-test("a delivered due Open Loop is not sent again and remains resolvable", {
+test("a delivered due Open Loop stays deduplicated and does not mask a newer opportunity", {
   skip: !dbAvailable
     ? "DATABASE_URL is not configured; Presence delivery regression fixture is unavailable"
     : false,
@@ -93,10 +93,15 @@ test("a delivered due Open Loop is not sent again and remains resolvable", {
     );
 
     let generationCount = 0;
+    const generatedSources: string[] = [];
     const options = {
-      generateMessage: async () => {
+      generateMessage: async ({ message }: { message: string }) => {
         generationCount += 1;
-        return { text: "How did the presentation go?", createsPendingReply: false };
+        generatedSources.push(message);
+        return {
+          text: /interview/i.test(message) ? "How did the interview go?" : "How did the presentation go?",
+          createsPendingReply: false,
+        };
       },
     };
     const firstEvaluation = await evaluateCreatorBPresence(relationship, options);
@@ -158,23 +163,82 @@ test("a delivered due Open Loop is not sent again and remains resolvable", {
     );
     assert.equal(unresolvedLoop.rows[0]?.status, "active");
 
+    const interviewExchange = await persistChatExchange(
+      relationshipId,
+      "job interview Friday 😭",
+      "I'll check back in with you after.",
+      false,
+      randomUUID(),
+    );
+    const interviewLoopResult = await db.query<{ id: string; normalized_key: string }>(
+      `SELECT id, normalized_key FROM relationship_continuity_memories
+       WHERE relationship_id = $1 AND source_message_id = $2::uuid
+         AND memory_type = 'OPEN_LOOP' AND status = 'active'`,
+      [relationshipId, interviewExchange.messages[0].id],
+    );
+    assert.equal(interviewLoopResult.rows.length, 1);
+    const interviewLoopId = interviewLoopResult.rows[0].id;
+    assert.notEqual(interviewLoopId, openLoopId);
+    assert.match(interviewLoopResult.rows[0].normalized_key, /interview/);
+    const interviewRequestId = stablePresenceRequestId(relationshipId, interviewLoopId);
+    assert.notEqual(interviewRequestId, requestId, "independent loops must retain different stable request IDs");
+    assert.equal(await hasDeliveredPresenceOpportunity(relationshipId, interviewLoopId, db), false);
+
+    const quietElapsedAt = new Date(Date.now() - 31 * 60_000).toISOString();
+    await db.query(
+      `UPDATE conversation_messages SET created_at = $3::timestamptz
+       WHERE relationship_id = $1 AND id = ANY($2::uuid[])`,
+      [relationshipId, interviewExchange.messages.map((message) => message.id), quietElapsedAt],
+    );
+    const laterState = await setCreatorBPresenceState(relationship, "advance");
+    await db.query(
+      `UPDATE relationship_continuity_memories SET due_at = $3::timestamptz
+       WHERE relationship_id = $1 AND id = $2 AND memory_type = 'OPEN_LOOP'`,
+      [
+        relationshipId,
+        interviewLoopId,
+        new Date(new Date(laterState.simulatedNow).getTime() - 60_000).toISOString(),
+      ],
+    );
+
+    const independentEvaluation = await evaluateCreatorBPresence(relationship, options);
+    if (independentEvaluation.busy) throw new Error("Independent Presence evaluation unexpectedly found the relationship busy.");
+    assert.equal(independentEvaluation.event.decision, "SEND");
+    assert.equal(independentEvaluation.event.reason, "DUE_OPEN_LOOP");
+    assert.equal(independentEvaluation.event.relatedMemoryId, interviewLoopId);
+    assert.equal(independentEvaluation.event.delivered, true);
+    assert.equal(generationCount, 2);
+    assert.match(generatedSources[1], /job interview Friday/i);
+    assert.equal(await hasDeliveredPresenceOpportunity(relationshipId, interviewLoopId, db), true);
+    const independentMessages = await db.query<{ id: string }>(
+      `SELECT id FROM conversation_messages
+       WHERE relationship_id = $1 AND request_id = $2::uuid`,
+      [relationshipId, interviewRequestId],
+    );
+    assert.equal(independentMessages.rows.length, 1);
+
     const subscriberReply = await persistChatExchange(
       relationshipId,
-      "It went really well.",
+      "The interview went really well.",
       "That's great to hear.",
       false,
       randomUUID(),
     );
-    const resolvedLoop = await db.query<{ status: string; metadata: Record<string, unknown> }>(
+    const stillActivePresentation = await db.query<{ status: string }>(
       "SELECT status, metadata FROM relationship_continuity_memories WHERE id = $1 AND relationship_id = $2",
       [openLoopId, relationshipId],
     );
-    assert.equal(resolvedLoop.rows[0]?.status, "resolved");
-    const resolution = resolvedLoop.rows[0]?.metadata.resolution as
+    assert.equal(stillActivePresentation.rows[0]?.status, "active");
+    const resolvedInterview = await db.query<{ status: string; metadata: Record<string, unknown> }>(
+      "SELECT status, metadata FROM relationship_continuity_memories WHERE id = $1 AND relationship_id = $2",
+      [interviewLoopId, relationshipId],
+    );
+    assert.equal(resolvedInterview.rows[0]?.status, "resolved");
+    const resolution = resolvedInterview.rows[0]?.metadata.resolution as
       | { sourceMessageId?: string; summary?: string }
       | undefined;
     assert.equal(resolution?.sourceMessageId, subscriberReply.messages[0].id);
-    assert.equal(resolution?.summary, "Subscriber said the presentation went really well.");
+    assert.equal(resolution?.summary, "Subscriber shared how the interview went.");
   } finally {
     await db.query("DELETE FROM relationship_continuity_memories WHERE relationship_id = $1", [relationshipId]);
     await db.query("DELETE FROM relationship_memories WHERE relationship_id = $1", [relationshipId]);

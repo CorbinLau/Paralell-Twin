@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from "react";
 import type { PresenceLabInspection } from "@/lib/presenceLabScenarios";
+import RelationshipLifecycleReview from "./RelationshipLifecycleReview";
+import modeStyles from "./PresenceLabModes.module.css";
 import styles from "./PresenceLab.module.css";
 
 export default function PresenceLab({ className }: { className?: string }) {
   const [items, setItems] = useState<PresenceLabInspection[]>([]);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<"scenarios" | "lifecycle">("scenarios");
   useEffect(() => {
     fetch("/api/dev/presence-lab", { cache: "no-store" })
       .then(async (response) => {
@@ -23,16 +26,22 @@ export default function PresenceLab({ className }: { className?: string }) {
   return (
     <main className={`${className ?? ""} ${styles.root}`}>
       <header className={styles.header}>
-        <div><p className={styles.eyebrow}>Internal testing · Development only</p><h1>Presence Lab</h1><p>Inspect deterministic continuity, timing, modality, and safety decisions without saving or sending anything.</p></div>
-        <aside className={styles.notice}>Read-only fixtures. Provider calls: 0. No media is real or delivered.</aside>
+        <div><p className={styles.eyebrow}>Internal testing · Development only</p><h1>Presence Lab</h1><p>{mode === "scenarios" ? "Inspect deterministic continuity, timing, modality, and safety decisions without saving or sending anything." : "Review five stateful Relationship Presence lifecycle fixtures without touching database state or sending messages."}</p></div>
+        <aside className={styles.notice}>{mode === "scenarios" ? "Read-only fixtures. Provider calls: 0. No media is real or delivered." : "Manual review only. Local in-memory fixtures. Provider calls: 0."}</aside>
       </header>
-      <div className={styles.layout}>
-        <nav className={styles.sidebar} aria-label="Presence scenarios">
-          <h2>Scenarios</h2>
-          {items.map((entry) => <button className={entry.scenario.id === selected ? styles.selected : ""} aria-pressed={entry.scenario.id === selected} key={entry.scenario.id} type="button" onClick={() => setSelected(entry.scenario.id)}><strong>{entry.scenario.label}</strong><span>{entry.scenario.title}</span></button>)}
-        </nav>
-        {item ? <Inspection item={item} /> : <section className={styles.empty}>Loading deterministic fixtures…</section>}
-      </div>
+      <nav className={modeStyles.modeToggle} aria-label="Presence Lab views">
+        <button type="button" aria-pressed={mode === "scenarios"} onClick={() => setMode("scenarios")}>Presence scenarios A–L</button>
+        <button type="button" aria-pressed={mode === "lifecycle"} onClick={() => setMode("lifecycle")}>Relationship lifecycle review</button>
+      </nav>
+      {mode === "lifecycle" ? <RelationshipLifecycleReview /> : (
+        <div className={styles.layout}>
+          <nav className={styles.sidebar} aria-label="Presence scenarios">
+            <h2>Scenarios</h2>
+            {items.map((entry) => <button className={entry.scenario.id === selected ? styles.selected : ""} aria-pressed={entry.scenario.id === selected} key={entry.scenario.id} type="button" onClick={() => setSelected(entry.scenario.id)}><strong>{entry.scenario.label}</strong><span>{entry.scenario.title}</span></button>)}
+          </nav>
+          {item ? <Inspection item={item} /> : <section className={styles.empty}>Loading deterministic fixtures…</section>}
+        </div>
+      )}
     </main>
   );
 }

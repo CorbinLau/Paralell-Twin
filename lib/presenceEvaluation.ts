@@ -2,25 +2,33 @@ import type { ContinuityMemoryRow } from "./relationshipContinuityStore";
 
 const OPEN_LOOP_STALE_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
+export function isDueOpenLoopEligible(memory: ContinuityMemoryRow, now: Date): boolean {
+  if (memory.memory_type !== "OPEN_LOOP" || !memory.due_at || memory.confidence < 0.5 ||
+    memory.safe_for_proactive === false) return false;
+  const dueAt = new Date(memory.due_at).getTime();
+  const expiresAt = memory.expires_at ? new Date(memory.expires_at).getTime() : null;
+  return Number.isFinite(dueAt) && dueAt <= now.getTime() &&
+    dueAt >= now.getTime() - OPEN_LOOP_STALE_AFTER_MS &&
+    (expiresAt === null || expiresAt > now.getTime());
+}
+
 export function selectDueOpenLoop(
   memories: ContinuityMemoryRow[],
   now: Date,
+  deliveredOpportunityIds: ReadonlySet<string> = new Set(),
 ): ContinuityMemoryRow | null {
-  const cutoff = now.getTime() - OPEN_LOOP_STALE_AFTER_MS;
-  return memories
-    .filter((memory) => {
-      if (memory.memory_type !== "OPEN_LOOP" || !memory.due_at || memory.confidence < 0.5 ||
-        memory.safe_for_proactive === false) return false;
-      const dueAt = new Date(memory.due_at).getTime();
-      const expiresAt = memory.expires_at ? new Date(memory.expires_at).getTime() : null;
-      return Number.isFinite(dueAt) && dueAt <= now.getTime() && dueAt >= cutoff &&
-        (expiresAt === null || expiresAt > now.getTime());
-    })
+  const candidates = memories
+    .filter((memory) => isDueOpenLoopEligible(memory, now))
     .sort((left, right) =>
       new Date(left.due_at!).getTime() - new Date(right.due_at!).getTime() ||
       left.normalized_key.localeCompare(right.normalized_key) ||
       left.id.localeCompare(right.id),
-    )[0] ?? null;
+    );
+  // Delivered opportunities stop competing when another actionable candidate
+  // exists. Keep one delivered candidate as a fallback so the final idempotency
+  // guard still returns ALREADY_DELIVERED when there is nothing else to evaluate.
+  return candidates.find((memory) => !deliveredOpportunityIds.has(memory.id)) ??
+    candidates[0] ?? null;
 }
 
 export function getRecurringContextTriggers(

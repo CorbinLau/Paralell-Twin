@@ -61,6 +61,46 @@ test("only a fresh, active due Open Loop can be selected; stale and expired loop
   }], now), null);
 });
 
+test("a delivered opportunity does not mask another due loop, but remains the fallback when alone", () => {
+  const presentation = {
+    ...{
+      relationship_id: "relationship-a",
+      source_message_id: "source-presentation",
+      source_type: "SUBSCRIBER_MESSAGE" as const,
+      created_at: "2025-02-01T12:00:00.000Z",
+      memory_type: "OPEN_LOOP" as const,
+      normalized_key: "open-loop:presentation",
+      content: "Subscriber has a presentation.",
+      confidence: 0.8,
+      due_at: "2025-02-02T10:00:00.000Z",
+      expires_at: null,
+      evidence_count: 1,
+      last_referenced_at: "2025-02-01T12:00:00.000Z",
+      safe_for_proactive: true,
+      metadata: {},
+    },
+    id: "presentation-opportunity",
+  } satisfies ContinuityMemoryRow;
+  const interview = {
+    ...presentation,
+    id: "interview-opportunity",
+    source_message_id: "source-interview",
+    normalized_key: "open-loop:interview-result",
+    content: "Subscriber has a job interview Friday.",
+    due_at: "2025-02-02T11:00:00.000Z",
+  };
+
+  assert.equal(
+    selectDueOpenLoop([presentation, interview], now, new Set([presentation.id]))?.id,
+    interview.id,
+  );
+  assert.equal(
+    selectDueOpenLoop([presentation], now, new Set([presentation.id]))?.id,
+    presentation.id,
+    "the final delivery idempotency guard still gets a candidate when no other opportunity is available",
+  );
+});
+
 test("resolution is event-specific and retains only a safe summary", () => {
   assert.equal(
     openLoopResolutionSummary("open-loop:presentation", "it actually went really well"),

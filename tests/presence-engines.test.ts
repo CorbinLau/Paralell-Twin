@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluatePresencePulse } from "../lib/presencePulse";
 import { orchestratePresence } from "../lib/presenceOrchestrator";
+import { selectDueOpenLoop } from "../lib/presenceEvaluation";
+import type { ContinuityMemoryRow } from "../lib/relationshipContinuityStore";
 
 const now = "2025-01-06T08:30:00.000Z";
 const send = { creatorAvailable: true, presenceEnabled: true, now };
@@ -48,6 +50,53 @@ test("saturation and disabled/unavailable presence block", () => {
   assert.equal(evaluatePresencePulse({ ...send, recentPushes: 3, openLoops: [{ dueAt: "2025-01-05T00:00:00Z" }] }).reason, "SATURATED");
   assert.equal(evaluatePresencePulse({ ...send, creatorAvailable: false }).reason, "CREATOR_UNAVAILABLE");
   assert.equal(evaluatePresencePulse({ ...send, presenceEnabled: false }).reason, "PRESENCE_DISABLED");
+});
+test("activity, quiet-window, and saturation gates still block a newer selected opportunity", () => {
+  const loop = (id: string, dueAt: string, normalizedKey: string): ContinuityMemoryRow => ({
+    id,
+    relationship_id: "relationship-a",
+    source_message_id: `source-${id}`,
+    source_type: "SUBSCRIBER_MESSAGE",
+    created_at: "2025-01-05T12:00:00.000Z",
+    memory_type: "OPEN_LOOP",
+    normalized_key: normalizedKey,
+    content: normalizedKey,
+    confidence: 0.8,
+    due_at: dueAt,
+    expires_at: null,
+    evidence_count: 1,
+    last_referenced_at: "2025-01-05T12:00:00.000Z",
+    safe_for_proactive: true,
+    metadata: {},
+  });
+  const presentation = loop("presentation", "2025-01-06T07:00:00.000Z", "open-loop:presentation");
+  const interview = loop("interview", "2025-01-06T08:00:00.000Z", "open-loop:interview-result");
+  const selected = selectDueOpenLoop(
+    [presentation, interview],
+    new Date(now),
+    new Set([presentation.id]),
+  );
+  assert.equal(selected?.id, interview.id);
+  assert.ok(selected?.due_at);
+  const openLoops = [{ dueAt: selected.due_at, confidence: selected.confidence }];
+
+  assert.equal(
+    evaluatePresencePulse({ ...send, recentSubscriberActivityAt: "2025-01-06T08:15:00Z", openLoops }).reason,
+    "RECENT_SUBSCRIBER_ACTIVITY",
+  );
+  assert.equal(
+    evaluatePresencePulse({
+      ...send,
+      timezoneName: "UTC",
+      quietWindows: [{ start: "08:00", end: "09:00" }],
+      openLoops,
+    }).reason,
+    "QUIET_WINDOW",
+  );
+  assert.equal(
+    evaluatePresencePulse({ ...send, recentPushes: 3, openLoops }).reason,
+    "SATURATED",
+  );
 });
 test("orchestrator never selects HUMAN_ONLY or mismatched specific media", () => {
   const pulse = { decision: "SEND" as const, reason: "DUE_OPEN_LOOP" as const, trigger: "OPEN_LOOP" as const };
