@@ -1,0 +1,83 @@
+Relationship Presence v0.2 manual lifecycle review is complete.
+
+All five required lifecycle scenarios have now passed manual review:
+
+1. Presentation lifecycle — PASS
+   - Due Open Loop selected
+   - Presence Pulse SEND
+   - delivery recorded
+   - recent-activity guard prevented immediate repeat
+   - opportunity-scoped dedup later returned ALREADY_DELIVERED
+   - HUMAN_APPEARANCE recorded as an independent human-authored event
+   - Subscriber response resolved the Open Loop
+   - no automatic Twin reply was generated from HUMAN_APPEARANCE
+   - Twin response trace UI semantics were corrected to clearly mean local metadata only
+
+2. Nothing worth saying — PASS
+   - no Relationship Memory / Open Loop seeded
+   - no candidate memory
+   - no Stable Opportunity ID
+   - NO_SEND / NO_MEANINGFUL_TRIGGER
+   - no fabricated reason to contact the subscriber
+
+3. Independent Job Interview opportunity — PASS
+   - previously delivered Presentation opportunity remained in memory
+   - separately extracted Job Interview Open Loop had its own source identity and due timing
+   - once due, selector chose the independent Interview opportunity
+   - new Stable Opportunity ID
+   - SEND / DUE_OPEN_LOOP
+   - old delivered opportunity did not mask the new opportunity
+
+4. Quiet Window — PASS
+   - meaningful due Presentation opportunity remained selected
+   - Stable Opportunity ID remained stable
+   - NO_SEND / QUIET_WINDOW while blocked
+   - after the quiet window ended, the same opportunity returned SEND / DUE_OPEN_LOOP
+
+5. Saturation / leave space — PASS
+   - meaningful due Presentation opportunity remained selected
+   - three recent local deliveries caused NO_SEND / SATURATED
+   - opportunity remained ACTIVE and was not deleted or resolved
+   - after advancing beyond the rolling saturation window, the same Stable Opportunity ID
+     139b73ef-9dc4-575e-bf6c-20c7f49a9ead
+     returned SEND / DUE_OPEN_LOOP
+
+This validates the intended Relationship Presence principles:
+
+- meaningful opportunity does not imply immediate sending
+- absence of opportunity is distinct from quiet-window blocking and saturation
+- Presence must preserve meaningful opportunities while waiting for a better moment
+- deduplication is opportunity-scoped, not relationship-wide
+- human Creator appearances are distinct from Twin Presence
+- Subscriber responses can resolve Open Loops
+- local Twin response traces are metadata only and never imply an automatic reply
+- Presence is not an engagement-spam mechanism
+
+Please now:
+
+1. Mark Relationship Presence v0.2 as:
+   ACCEPTED / FROZEN
+
+2. Update the project review/status documentation accordingly.
+
+3. Preserve the five lifecycle scenarios and their tests as regression coverage.
+
+4. Do NOT change domain behavior, production data, beta-b data, database schema, or previously frozen surfaces.
+
+5. Do NOT refactor or “improve” this subsystem while freezing it.
+
+6. Run only the final verification suite:
+   - npm test
+   - npx tsc --noEmit
+   - npm run build
+   - git diff --check
+
+7. Report:
+   - final test counts
+   - files changed only for freeze/status documentation if any
+   - confirmation that no production/beta fixture data changed
+   - confirmation that Relationship Presence v0.2 is now frozen
+
+End with exactly:
+
+RELATIONSHIP_PRESENCE_V0_2_ACCEPTED_FROZEN
