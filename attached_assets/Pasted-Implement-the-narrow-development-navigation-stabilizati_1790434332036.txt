@@ -1,0 +1,107 @@
+Implement the narrow development-navigation stabilization fix for the Creator Platform → Conversation bridge.
+
+We have completed the root-cause review.
+
+Confirmed current state:
+
+- Development Subscriber review is legitimate and ACTIVE.
+- Subscriber B resolves through its existing account_links identity.
+- Mira now has exactly:
+  - 1 Relationship
+  - stage New
+  - 0 conversation messages
+  - 0 subscriptions
+  - no entitlement
+- Talk to me successfully created the free Relationship.
+- Continue conversation successfully attempted navigation.
+- GET /chat/sample-mira reached the server and returned 200.
+- The existing Conversation Surface authorization has NOT failed.
+- Development Fast Refresh during cold route compilation interrupted navigation and returned the browser to /c/sample-mira.
+
+Product behavior remains:
+
+Talk to me
+→ create/find free unentitled Relationship
+→ /chat/[slug]
+→ existing Conversation Surface
+
+Relationship started != entitled.
+
+Implement ONLY the smallest safe development-navigation stabilization needed for manual review.
+
+Preferred approach:
+
+1. Warm/prefetch the destination /chat/${slug} from the Creator profile before the conversation CTA is used.
+
+2. If the relationship endpoint itself also cold-compiles during the first Talk action, warm that route in a safe read-only/non-mutating way if possible.
+
+IMPORTANT:
+Do NOT create a Relationship merely to warm the relationship POST route.
+Do NOT generate commercial events merely to warm a route.
+Do NOT create messages, subscriptions, entitlement, or attribution side effects during warming.
+
+3. Keep the existing Talk to me semantics:
+   - create/find Relationship
+   - then navigate to /chat/${slug}
+
+4. Keep Continue conversation semantics:
+   - idempotently confirm/find Relationship if that is the existing behavior
+   - navigate to /chat/${slug}
+
+5. Do NOT add artificial delays, repeated automatic POSTs, retry loops, polling, or authorization bypasses.
+
+6. Do NOT modify the frozen Conversation Surface behavior.
+
+7. Do NOT modify:
+   - Relationship Brain
+   - Conversation message generation
+   - Creator Learning
+   - Presence
+   - Relationship Memory
+   - Relationship Presence
+   - account_links
+   - entitlement rules
+   - subscription logic
+   - payment logic
+   - Mira's existing Relationship
+   - beta-b fixtures
+
+8. No schema migration.
+9. No fixture reset.
+10. No production-only behavior changes unless required for harmless route prefetching.
+
+Also improve the development review path only if necessary so that cold compilation cannot repeatedly make the iPad manual test appear to fail.
+
+After implementation verify:
+
+A. /c/sample-mira loads normally.
+B. Existing Mira Relationship remains exactly one.
+C. Messages remain zero before manual chat testing.
+D. Subscriptions remain zero.
+E. Entitlement remains false.
+F. Continue conversation reaches /chat/sample-mira.
+G. /chat/sample-mira proceeds far enough to call the existing conversation message-history API.
+H. That API authorizes Subscriber B through the existing unchanged requireSubscriberRelationship/account_links path.
+I. Empty conversation history renders normally.
+J. No message is automatically generated or sent.
+K. No duplicate RELATIONSHIP_START event is created.
+L. No subscription or entitlement is created.
+
+Run:
+- npm test
+- npx tsc --noEmit
+- npm run build
+- git diff --check
+
+Do not send a test chat message because we want the manual Subscriber Journey to begin with a clean empty conversation.
+
+Report:
+- files changed
+- exact stabilization mechanism
+- verification of A–L
+- test/typecheck/build/diff results
+- exact next manual action on iPad
+
+End exactly:
+
+READY_FOR_SUBSCRIBER_FREE_CHAT_MANUAL_REVIEW
