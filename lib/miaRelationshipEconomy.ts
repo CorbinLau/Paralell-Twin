@@ -7,10 +7,10 @@ export const MIA_REVENUE_REFERENCE = {
 } as const;
 
 export const MIA_GIFTS = [
-  { id: "coffee", label: "Coffee", amountCents: 500, note: "A little iced-latte support." },
-  { id: "beer", label: "Beer", amountCents: 800, note: "For the end-of-week exhale." },
-  { id: "cocktail", label: "Cocktail", amountCents: 1200, note: "A tiny night-out fund." },
-  { id: "flowers", label: "Flowers", amountCents: 2000, note: "A bright spot for the week." },
+  { id: "coffee", label: "Coffee", emoji: "☕", amountCents: 500, note: "A little iced-latte support.", receipt: "A coffee for Mia." },
+  { id: "beer", label: "Beer", emoji: "🍺", amountCents: 800, note: "For the end-of-week exhale.", receipt: "A beer for Mia." },
+  { id: "cocktail", label: "Cocktail", emoji: "🍸", amountCents: 1200, note: "A tiny night-out fund.", receipt: "A cocktail for Mia." },
+  { id: "flowers", label: "Flowers", emoji: "💐", amountCents: 2000, note: "A bright spot for the week.", receipt: "Flowers for Mia." },
 ] as const;
 
 export const MIA_PROFILE_COPY = {
@@ -23,8 +23,14 @@ export const MIA_PROFILE_COPY = {
   invitation: "okay… nosy aren't you? 😉",
   privateMediaIntro: "I keep the more private stuff in here.",
   creatorTreat: "Keep my iced latte problem alive and I'll let you stay.",
+  relationshipPassage: "Stay a little closer. We can pick up where we left off, and there’s more of my everyday life in here, too. Sometimes I might pop in myself.",
+  relationshipHomePassage: "A place for our conversations to pick back up, with more of my everyday life along the way.",
+  appearanceDisclosure: "Human appearances are occasional, not guaranteed.",
   subscriptionCta: "Fine… coffee's on me",
   renewalDisclosure: "Renews monthly · Cancel anytime",
+  giftHeading: "A little support, if you feel like it.",
+  giftSupportNote: "A small way to send Mia a little something.",
+  giftCta: "Send Mia a little something",
 } as const;
 
 export type MiaGiftId = typeof MIA_GIFTS[number]["id"];
@@ -50,6 +56,7 @@ export type MiaMediaFixture = {
   scope: "PUBLIC" | "SUBSCRIBER";
   appEligible: true;
   kind: "PHOTO" | "SHORT_VIDEO";
+  previewTeaser?: string;
   duration?: string;
 };
 
@@ -96,6 +103,7 @@ export const MIA_SUBSCRIBER_MEDIA: MiaMediaFixture[] = [
     scope: "SUBSCRIBER",
     appEligible: true,
     kind: "PHOTO",
+    previewTeaser: "still in my sweater…",
   },
   {
     id: "mirror-note",
@@ -106,6 +114,7 @@ export const MIA_SUBSCRIBER_MEDIA: MiaMediaFixture[] = [
     scope: "SUBSCRIBER",
     appEligible: true,
     kind: "PHOTO",
+    previewTeaser: "okay, I nearly didn't post this",
   },
   {
     id: "late-pasta",
@@ -117,6 +126,7 @@ export const MIA_SUBSCRIBER_MEDIA: MiaMediaFixture[] = [
     appEligible: true,
     kind: "SHORT_VIDEO",
     duration: "0:16",
+    previewTeaser: "this seemed like a good idea at midnight",
   },
   {
     id: "playlist-break",
@@ -127,6 +137,7 @@ export const MIA_SUBSCRIBER_MEDIA: MiaMediaFixture[] = [
     scope: "SUBSCRIBER",
     appEligible: true,
     kind: "PHOTO",
+    previewTeaser: "headphones on. replies later.",
   },
 ];
 

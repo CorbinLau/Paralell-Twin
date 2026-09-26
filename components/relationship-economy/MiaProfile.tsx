@@ -22,6 +22,7 @@ import styles from "./MiaProfile.module.css";
 export default function MiaProfile() {
   const economy = useMiaDemoEconomy();
   const [subscriptionSheetOpen, setSubscriptionSheetOpen] = useState(false);
+  const [giftChoicesOpen, setGiftChoicesOpen] = useState(false);
   const [giftNotice, setGiftNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -43,9 +44,10 @@ export default function MiaProfile() {
     try {
       economy.addGift(giftId);
       const gift = MIA_GIFTS.find((item) => item.id === giftId);
-      setGiftNotice(`${gift?.label ?? "Gift"} added to this local demo.`);
+      setGiftNotice(gift ? `${gift.emoji} ${gift.receipt}` : "Your little something is on its way in this demo.");
+      setGiftChoicesOpen(false);
     } catch {
-      setGiftNotice("The Gift could not be saved in this browser.");
+      setGiftNotice("That little something couldn’t be saved just now.");
     }
   }
 
@@ -81,11 +83,11 @@ export default function MiaProfile() {
                 <span aria-hidden="true">↗</span>
               </Link>
               {economy.state.subscribed && economy.ready && (
-                <span className={styles.tenure}>Together here {getRelationshipTenure(economy.state.subscribedAt)}</span>
+                <span className={styles.tenure}>Together here {getRelationshipTenure(economy.state.subscribedAt).toLowerCase()}</span>
               )}
             </div>
             {economy.state.subscribed && (
-              <p className={styles.relationshipNote}>Your relationship space includes private everyday moments and continuity. Human appearances are possible, never promised.</p>
+              <p className={styles.relationshipNote}>We can start wherever we left off.</p>
             )}
           </div>
         </section>
@@ -128,11 +130,10 @@ export default function MiaProfile() {
                   {!visible && (
                     <span className={styles.lockOverlay}>
                       <span className={styles.lockIcon} aria-hidden="true">✦</span>
-                      <span>{media.kind === "SHORT_VIDEO" ? `▶ ${media.duration}` : "A private moment"}</span>
-                      <strong>Tap to see what’s inside</strong>
+                      <strong>{media.previewTeaser}</strong>
                     </span>
                   )}
-                  {visible && media.kind === "SHORT_VIDEO" && (
+                  {media.kind === "SHORT_VIDEO" && (
                     <span className={styles.duration}>▶ {media.duration}</span>
                   )}
                   <span className={styles.mediaCaption}>
@@ -149,7 +150,7 @@ export default function MiaProfile() {
                   className={`${styles.privateCard} ${styles.lockedCard}`}
                   key={media.id}
                   type="button"
-                  aria-label={`Preview ${media.title}. Opens Mia’s relationship subscription details.`}
+                  aria-label={`Preview ${media.title}: ${media.previewTeaser}. Opens Mia’s relationship details.`}
                   onClick={() => openForSubscriberMedia(media)}
                 >
                   {content}
@@ -165,27 +166,41 @@ export default function MiaProfile() {
         {economy.state.subscribed && (
           <section className={styles.giftSection} aria-labelledby="gift-title">
             <div className={styles.giftIntro}>
-              <span className={styles.eyebrow}>A little support</span>
-              <h2 id="gift-title">Keep the coffee coming?</h2>
-              <p>Gifts are a separate way to support Mia. They don’t buy attention, a reply, affection, or a change in your relationship.</p>
+              <span className={styles.eyebrow}>If you feel like it</span>
+              <h2 id="gift-title">{MIA_PROFILE_COPY.giftHeading}</h2>
+              <p>{MIA_PROFILE_COPY.giftSupportNote}</p>
             </div>
-            <div className={styles.giftGrid}>
-              {MIA_GIFTS.map((gift) => (
-                <button type="button" className={styles.giftButton} key={gift.id} onClick={() => sendGift(gift.id)}>
-                  <span aria-hidden="true">{gift.id === "coffee" ? "☕" : gift.id === "beer" ? "🍺" : gift.id === "cocktail" ? "🍸" : "💐"}</span>
-                  <strong>{gift.label}</strong>
-                  <span>{formatMiaMoney(gift.amountCents)}</span>
-                </button>
-              ))}
+            <div className={styles.giftAction}>
+              <button
+                type="button"
+                className={styles.giftToggle}
+                aria-expanded={giftChoicesOpen}
+                aria-controls="mia-gift-options"
+                onClick={() => setGiftChoicesOpen((open) => !open)}
+              >
+                <span aria-hidden="true">🎁</span>
+                {giftChoicesOpen ? "Maybe later" : MIA_PROFILE_COPY.giftCta}
+              </button>
+              <div className={styles.giftGrid} id="mia-gift-options" hidden={!giftChoicesOpen}>
+                {MIA_GIFTS.map((gift) => (
+                  <button type="button" className={styles.giftButton} key={gift.id} onClick={() => sendGift(gift.id)}>
+                    <span aria-hidden="true">{gift.emoji}</span>
+                    <strong>{gift.label}</strong>
+                    <span>{formatMiaMoney(gift.amountCents)}</span>
+                  </button>
+                ))}
+              </div>
+              {giftNotice && <p className={styles.giftNotice} role="status">{giftNotice}</p>}
             </div>
-            {giftNotice && <p className={styles.giftNotice} role="status">{giftNotice}</p>}
           </section>
         )}
 
-        <section className={styles.relationshipDetails} aria-label="Relationship details">
-          <div><span>Continuity</span><strong>Shared context, when you return</strong></div>
-          <div><span>Private media</span><strong>Ordinary moments, just for subscribers</strong></div>
-          <div><span>Sometimes</span><strong>And sometimes, actually me</strong></div>
+        <section className={styles.relationshipStory} aria-labelledby="relationship-story-title">
+          <span className={styles.eyebrow}>A little closer, over time</span>
+          <h2 id="relationship-story-title">What staying close feels like</h2>
+          <p>{MIA_PROFILE_COPY.relationshipHomePassage}</p>
+          <p className={styles.storyAside}>Our conversations can carry shared context forward, and sometimes I might pop in myself.</p>
+          <span className={styles.appearanceDisclosure}>{MIA_PROFILE_COPY.appearanceDisclosure}</span>
         </section>
 
         <section className={styles.demoControls} aria-label="Local demo controls">
@@ -212,15 +227,10 @@ export default function MiaProfile() {
             <span className={styles.eyebrow}>A closer circle with Mia</span>
             <h2 id="subscription-title">{MIA_PROFILE_COPY.invitation}</h2>
             <p className={styles.sheetIntro}>{MIA_PROFILE_COPY.privateMediaIntro}</p>
+            <p className={styles.relationshipPassage}>{MIA_PROFILE_COPY.relationshipPassage}</p>
             <p className={styles.treat}>{MIA_PROFILE_COPY.creatorTreat}</p>
-            <ul className={styles.benefitList}>
-              <li>Private photos and little behind-the-scenes moments</li>
-              <li>A conversation with room for shared context to continue</li>
-              <li>And sometimes, actually me — never a guaranteed reply or appearance</li>
-            </ul>
             <div className={styles.priceBlock}>
               <strong>{formatMiaMoney(MIA_MONTHLY_PRICE_CENTS)}<span>/month</span></strong>
-              <span>{MIA_PROFILE_COPY.renewalDisclosure}</span>
             </div>
             <button
               type="button"
@@ -238,8 +248,10 @@ export default function MiaProfile() {
               {MIA_PROFILE_COPY.subscriptionCta}
               <span aria-hidden="true">↗</span>
             </button>
+            <p className={styles.renewalDisclosure}>{MIA_PROFILE_COPY.renewalDisclosure}</p>
+            <p className={styles.appearanceDisclosure}>{MIA_PROFILE_COPY.appearanceDisclosure}</p>
             {economy.error && <p className={styles.error} role="alert">{economy.error}</p>}
-            <p className={styles.mockNotice}>Mock action only. No payment, renewal, or payout is processed or recorded.</p>
+            <p className={styles.mockNotice}>Demo only · No payment or renewal is processed.</p>
           </section>
         </div>
       )}
