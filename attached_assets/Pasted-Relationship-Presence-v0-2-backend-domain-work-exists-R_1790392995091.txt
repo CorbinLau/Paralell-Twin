@@ -1,0 +1,516 @@
+Relationship Presence v0.2 backend/domain work exists.
+
+READ-ONLY diagnosis confirmed that the requested manual lifecycle review surface is missing.
+
+Do NOT redesign or refactor the underlying Relationship Presence implementation.
+
+This task is ONLY to add the missing deterministic manual-review UI needed to validate Relationship Presence v0.2 end-to-end.
+
+==================================================
+GOAL
+==================================================
+
+Create a development-only lifecycle review surface that lets us visibly inspect:
+
+Subscriber event
+→ Relationship Memory extraction
+→ Open Loop
+→ Relationship Rhythm
+→ Presence opportunity
+→ Presence Pulse decision
+→ delivery / NO_SEND
+→ Presence History
+→ Subscriber resolution
+→ Human Appearance
+→ post-appearance continuity
+
+The purpose is observability and manual behavioral validation.
+
+This is NOT a new production feature.
+
+==================================================
+ROUTE
+==================================================
+
+Prefer extending:
+
+/dev/presence-lab
+
+with a clearly separate section/tab/mode:
+
+RELATIONSHIP LIFECYCLE
+
+Keep the existing A–L Presence scenarios intact.
+
+Do not replace them.
+
+The old scenarios test individual Presence/authority/modality behavior.
+
+The new section tests stateful Relationship Presence lifecycle behavior.
+
+Make that distinction visually obvious.
+
+==================================================
+IMPORTANT TEST MODEL
+==================================================
+
+Do NOT use or reset the manually validated beta-b relationship.
+
+Use an isolated deterministic development fixture/state for this lifecycle runner.
+
+It may use temporary/dev-only persistence as appropriate.
+
+The runner must support RESET of its own isolated lifecycle fixture so we can repeat manual tests.
+
+RESET must never touch beta-b or production data.
+
+==================================================
+VISIBLE STATE
+==================================================
+
+The lifecycle UI must make these layers directly inspectable.
+
+1. RELATIONSHIP MEMORY
+
+For each relevant item show:
+
+type
+safe summary
+status
+source message / source identity
+created time
+due time if applicable
+resolution summary if resolved
+proactive-safe status
+
+Do not expose unnecessary private/internal prompt data.
+
+--------------------------------------------------
+
+2. RELATIONSHIP RHYTHM
+
+Show observable state such as:
+
+last Subscriber message
+last Twin message
+last proactive Presence
+last human Creator message
+unresolved Open Loop count
+recent proactive count
+recent Human Appearance
+
+No psychological labels.
+
+--------------------------------------------------
+
+3. CURRENT OPPORTUNITY
+
+Show:
+
+opportunity type
+stable opportunity ID
+source identity
+eligibility
+
+If there is no opportunity, explicitly show:
+
+NONE
+
+--------------------------------------------------
+
+4. PRESENCE PULSE DECISION
+
+Show:
+
+SEND
+
+or
+
+NO_SEND
+
+and deterministic reason.
+
+Examples:
+
+DUE_OPEN_LOOP
+ALREADY_DELIVERED
+NO_OPPORTUNITY
+QUIET_WINDOW
+RECENT_SUBSCRIBER_ACTIVITY
+SATURATION
+
+Use the actual existing reason names where they differ.
+
+Do not invent a second decision system only for the UI.
+
+--------------------------------------------------
+
+5. PRESENCE HISTORY
+
+This MUST be the actual lifecycle decision/delivery history for this isolated fixture.
+
+Do not reuse the existing “recent modalities” list and call it Presence History.
+
+Each evaluation should visibly append something equivalent to:
+
+time
+decision
+reason
+opportunity ID
+modality
+delivery status
+
+This is important because we previously found a duplicate-delivery bug through manual history inspection.
+
+--------------------------------------------------
+
+6. HUMAN APPEARANCE
+
+Show actual recorded development-fixture relationship events.
+
+For HUMAN_APPEARANCE show:
+
+time
+source Creator message identity
+linked relationship
+whether Subscriber replied afterward
+whether an automatic Twin response was created
+
+The expected automatic Twin response value is normally false.
+
+Do not use a hard-coded synthetic display object pretending to be persisted history.
+
+==================================================
+STEP-BY-STEP SCENARIOS
+==================================================
+
+This must be a stateful runner.
+
+Do not present each scenario merely as a static snapshot.
+
+--------------------------------------------------
+SCENARIO 1 — PRESENTATION LIFECYCLE
+--------------------------------------------------
+
+Provide explicit controls in sequence.
+
+STEP 1
+Inject Subscriber message:
+
+“huge presentation tomorrow 😭”
+
+Expected visible state:
+
+OPEN_LOOP
+safe contextual summary such as:
+“Subscriber has an important presentation tomorrow.”
+
+Source identity must be visible.
+
+Status:
+OPEN / unresolved.
+
+--------------------------------------------------
+
+STEP 2
+Advance simulated time until the opportunity is due.
+
+This must not itself deliver a message.
+
+--------------------------------------------------
+
+STEP 3
+Evaluate Presence.
+
+Expected:
+
+SEND
+reason = DUE_OPEN_LOOP
+
+Timeline should receive exactly one relationship-specific follow-up.
+
+Opportunity ID should be visible.
+
+--------------------------------------------------
+
+STEP 4
+Evaluate the SAME opportunity again.
+
+Expected:
+
+NO_SEND
+reason = ALREADY_DELIVERED
+
+No second timeline message.
+
+Presence History must visibly contain both evaluations.
+
+--------------------------------------------------
+
+STEP 5
+Inject Subscriber response:
+
+“it went really well 😭 I think I nailed it”
+
+Expected:
+
+same Open Loop becomes RESOLVED.
+
+Show a safe resolution summary such as:
+
+“Subscriber said the presentation went really well.”
+
+Do not delete the original event.
+
+--------------------------------------------------
+
+STEP 6
+Evaluate Presence again.
+
+Expected:
+
+NO_SEND
+
+The resolved presentation must not regenerate:
+
+“how’d the presentation go?”
+
+--------------------------------------------------
+
+STEP 7
+Simulate Creator return and inject a real development-fixture Creator-authored message:
+
+“I knew you’d smash it haha. Proud of you :)”
+
+Expected:
+
+Creator-authored timeline message
+
+AND
+
+recorded HUMAN_APPEARANCE event.
+
+Must NOT automatically generate another Twin reply.
+
+==================================================
+SCENARIO 2 — NOTHING WORTH SAYING
+==================================================
+
+Provide a fresh/reset isolated fixture.
+
+Creator is away.
+
+There is no due meaningful Open Loop.
+
+Evaluate Presence.
+
+Expected:
+
+NO_SEND
+
+with actual deterministic reason.
+
+This validates that silence is normal behavior.
+
+==================================================
+SCENARIO 3 — INDEPENDENT OPPORTUNITY
+==================================================
+
+After the presentation lifecycle is resolved, inject:
+
+“job interview Friday 😭”
+
+Expected:
+
+a NEW Open Loop.
+
+Its opportunity ID must differ from the presentation opportunity.
+
+Advance until due.
+
+Evaluate.
+
+Expected:
+
+eligible SEND if no other gate blocks it.
+
+The old presentation deduplication must NOT suppress the interview.
+
+Show both memories so we can visually verify:
+
+Presentation = RESOLVED
+Job interview = OPEN
+
+==================================================
+SCENARIO 4 — QUIET WINDOW
+==================================================
+
+Create a due Open Loop.
+
+Set simulated time inside the fixture's configured quiet window.
+
+Evaluate.
+
+Expected:
+
+NO_SEND
+reason = QUIET_WINDOW
+
+Then advance simulated time outside quiet window while the opportunity is still relevant.
+
+Evaluate again.
+
+Expected:
+
+the same opportunity can become eligible.
+
+The quiet-window evaluation must NOT consume the opportunity as delivered.
+
+==================================================
+SCENARIO 5 — SATURATION / LEAVE SPACE
+==================================================
+
+Create a valid new opportunity shortly after another proactive Presence delivery.
+
+Evaluate.
+
+Expected:
+
+NO_SEND due to the existing spacing/saturation rule.
+
+Show the exact reason.
+
+Advance sufficient simulated time.
+
+Evaluate again.
+
+Expected:
+
+the opportunity may become eligible if all other gates pass.
+
+This scenario is important.
+
+JUME must demonstrate:
+
+“It knows when to appear,
+and it knows when to leave space.”
+
+==================================================
+HUMAN APPEARANCE CONTINUITY
+==================================================
+
+After Scenario 1 Human Appearance, optionally allow one Subscriber response after the Creator message.
+
+We want to inspect:
+
+Twin maintained continuity
+→ Creator appeared
+→ Subscriber responded
+
+Do NOT implement engagement scoring.
+
+Do NOT automatically make the Twin respond.
+
+Just expose the observable lifecycle.
+
+==================================================
+UI
+==================================================
+
+Keep the UI simple.
+
+This is an internal development instrument.
+
+We need clarity, not visual polish.
+
+A useful layout would be:
+
+LEFT:
+Lifecycle scenario / step controls
+
+CENTER:
+Conversation timeline
+
+RIGHT or BELOW:
+Memory
+Rhythm
+Current Opportunity
+Presence Decision
+Presence History
+Human Appearance Events
+
+Every button should describe exactly what state mutation it performs.
+
+Clearly label:
+
+DEVELOPMENT ONLY
+ISOLATED FIXTURE
+NOT PRODUCTION DATA
+
+==================================================
+REGRESSION REQUIREMENT
+==================================================
+
+The manual runner must call the same underlying domain logic used by the implementation wherever possible.
+
+Do not duplicate Presence Pulse logic in the frontend.
+
+Do not create fake decision results merely to make scenarios pass.
+
+Add focused tests proving the development runner does not mutate beta-b or cross tenant boundaries.
+
+Existing tests must continue passing.
+
+Run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+DO NOT
+==================================================
+
+Do not:
+
+- change beta-b
+- reset existing relationships
+- change production data
+- change schema unless absolutely unavoidable
+- alter authority rules
+- alter sentiment rules
+- alter Conversation Surface v0.3.1
+- change Creator ownership
+- add accounts
+- add payments
+- add marketplace
+- add push notifications
+- add real voice/video
+- refactor unrelated code
+- publish
+
+If implementing the manual UI exposes an actual backend discrepancy, STOP and report the discrepancy rather than silently changing the frozen/domain behavior.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Report:
+
+1. route and how to enter Relationship Lifecycle mode
+2. isolated fixture strategy
+3. files changed
+4. which state is visible
+5. controls available for each of the five scenarios
+6. whether Presence History is real decision history
+7. whether Human Appearance display is backed by actual recorded fixture events
+8. isolation guarantees
+9. tests/typecheck/build/diff results
+10. any backend discrepancy discovered
+
+Do NOT claim Relationship Presence v0.2 is accepted or frozen.
+
+End with:
+
+READY_FOR_RELATIONSHIP_PRESENCE_V0_2_MANUAL_LIFECYCLE_REVIEW
