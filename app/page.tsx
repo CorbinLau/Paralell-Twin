@@ -44,7 +44,7 @@ export default function HomePage() {
             <div className="card"><h3>Creator control</h3><p>Voice consent, persona rules, sensitive-topic handoff and the ability to pause or withdraw Twin permissions.</p></div>
             <div className="card"><h3>Relationship intelligence</h3><p>The Twin learns both the creator’s authorised style and the subscriber’s preferred relationship pace.</p></div>
           </div>
-          <div className="ctaRow"><Link className="button primary" href="/creator/apply">Join the founding creator waitlist</Link></div>
+          <div className="ctaRow"><Link className="button primary" href="/creator/apply">Join the founding creator waitlist</Link><Link className="button secondary" href="/discover">Discover Creators</Link></div>
         </section>
       </main>
       <Footer />
