@@ -1,0 +1,60 @@
+Do not change any code or data yet.
+
+We have completed the Creator-side and subscriber-side architecture review of Creator Platform Foundation v0.1.
+
+Before implementation, perform a read-only architecture assessment for the next refinement.
+
+The key product decision is:
+
+Mia's Relationship Economy profile should become the canonical subscriber-facing Relationship Profile renderer.
+
+We do NOT want to maintain:
+1. a special high-quality Mia subscriber profile, and
+2. a separate generic Creator Platform subscriber profile.
+
+Instead, the intended architecture is:
+
+Creator data
+→ canonical Relationship Profile renderer
+→ viewer / relationship / entitlement state
+→ appropriate subscriber-facing experience
+
+Mia should become the reference fixture for this renderer, not a permanently separate product implementation.
+
+Future Creators such as Mira, Owen, and real approved Creators should use the same renderer, populated from their Creator data.
+
+The renderer eventually needs to support states such as:
+- public/free viewer
+- relationship started
+- subscribed relationship
+- subscriber-only content entitlement
+- Creator Treat conversion
+- Gifts
+- existing relationship continuity
+
+Do NOT implement this yet.
+
+Please inspect the current code and report only:
+
+1. Which components/routes currently render `/creator/mia`.
+2. Which components/routes currently render `/c/[slug]`.
+3. What domain/data differences currently prevent `/c/[slug]` from using the Mia-quality renderer.
+4. Which parts of Mia are hard-coded fixture-specific versus reusable.
+5. The smallest safe refactor that would create ONE canonical Relationship Profile renderer without changing frozen Conversation, Relationship Brain, Presence, Calibration, or Relationship Presence behavior.
+6. Whether `/creator/mia` can remain as a development/reference route backed by the same canonical renderer.
+7. How mock subscription, Gifts, Creator Treat, content entitlement, and relationship-start state can be passed into that renderer without coupling commercial value to relationship sentiment.
+8. Which existing tests protect the affected behavior and what additional tests would be needed.
+9. Any migration or production-data impact. Prefer none.
+10. Risks of the refactor.
+
+Also include a proposed component/data-flow diagram in plain text.
+
+Do not modify files.
+Do not seed/reset data.
+Do not change beta-b.
+Do not change frozen systems.
+Do not start protected-media work yet.
+
+End with exactly:
+
+READY_FOR_CANONICAL_RELATIONSHIP_PROFILE_ARCHITECTURE_REVIEW
