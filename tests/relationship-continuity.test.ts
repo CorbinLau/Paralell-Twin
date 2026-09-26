@@ -3,12 +3,15 @@ import assert from "node:assert/strict";
 import { extractRelationshipContinuitySignals } from "../lib/relationshipContinuity";
 
 const at = "2025-01-06T09:00:00.000Z"; // Monday
-const extract = (text: string) => extractRelationshipContinuitySignals(text, { occurrenceAt: at });
+const extract = (text: string) => extractRelationshipContinuitySignals(text, {
+  occurrenceAt: at,
+  sourceMessageId: "message-a",
+});
 
 test("extracts explicit open loops and only assigns an explicit future due date", () => {
   const signals = extract("I've got an interview tomorrow");
   assert.equal(signals[0].type, "OPEN_LOOP");
-  assert.equal(signals[0].normalizedKey, "open-loop:interview-result");
+  assert.equal(signals[0].normalizedKey, "open-loop:interview-result:message-a");
   assert.equal(signals[0].dueAt, "2025-01-07T09:00:00.000Z");
   assert.equal(signals[0].sourceType, "SUBSCRIBER_MESSAGE");
   assert.equal(signals[0].shareClass, "RELATIONSHIP_PRIVATE");
@@ -17,7 +20,7 @@ test("extracts explicit open loops and only assigns an explicit future due date"
 test("does not invent a due time for ambiguous future wording", () => {
   const [signal] = extract("I'll tell you later");
   assert.equal(signal.type, "OPEN_LOOP");
-  assert.equal(signal.normalizedKey, "open-loop:ask-later");
+  assert.equal(signal.normalizedKey, "open-loop:ask-later:message-a");
   assert.equal(signal.dueAt, undefined);
 });
 
@@ -54,6 +57,39 @@ test("does not turn interests, diagnoses, or vague context into memory", () => {
   assert.deepEqual(extract("I love travel and music"), []);
   assert.deepEqual(extract("Alex is lonely and needs validation"), []);
   assert.deepEqual(extract("Maybe I have a presentation sometime"), []);
+});
+
+test("keeps independently mentioned opportunities separate and retry-stable", () => {
+  const first = extractRelationshipContinuitySignals("I've got an interview Friday", {
+    occurrenceAt: at,
+    sourceMessageId: "message-a",
+  })[0];
+  const retry = extractRelationshipContinuitySignals("I've got an interview Friday", {
+    occurrenceAt: at,
+    sourceMessageId: "message-a",
+  })[0];
+  const second = extractRelationshipContinuitySignals("I've got an interview next week", {
+    occurrenceAt: at,
+    sourceMessageId: "message-b",
+  })[0];
+  assert.ok(first && retry && second);
+  assert.equal(first.normalizedKey, retry.normalizedKey);
+  assert.notEqual(first.normalizedKey, second.normalizedKey);
+  assert.equal(first.safeForProactive, true);
+  assert.equal(first.shareClass, "RELATIONSHIP_PRIVATE");
+});
+
+test("extracts only explicit specific facts, shared moments, and inside-joke references", () => {
+  const signals = extract("My dog is called Bean, and that's our inside joke. I got the job!");
+  assert.deepEqual(signals.map((item) => item.type), ["FACT", "INSIDE_JOKE", "SHARED_MOMENT"]);
+  assert.deepEqual(signals.map((item) => item.safeSummary), [
+    "Subscriber has a pet named Bean.",
+    "Subscriber explicitly referenced a relationship-specific inside joke.",
+    "Subscriber said they got a job.",
+  ]);
+  assert.ok(signals.every((item) =>
+    item.shareClass === "RELATIONSHIP_PRIVATE" && item.safeForProactive === false));
+  assert.deepEqual(extract("I love travel and music"), []);
 });
 
 test("accepts Date occurrence timestamps deterministically", () => {

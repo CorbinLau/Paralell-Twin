@@ -31,6 +31,18 @@ type ActivitySummary = {
     needsCreator: string[];
     lastPresenceText: string;
     latestSubscriberReply: string | null;
+    resolutionSummary: string | null;
+    humanAppearanceAt: string | null;
+    subscriberReplyAfterAppearance: string | null;
+    rhythm: {
+      lastSubscriberMessageAt: string | null;
+      lastTwinMessageAt: string | null;
+      lastHumanCreatorMessageAt: string | null;
+      lastProactivePresenceAt: string | null;
+      lastHumanAppearanceAt: string | null;
+      recentProactiveCount: number;
+      unresolvedOpenLoopCount: number;
+    };
     messagesSincePresence: number;
     twinMessagesSincePresence: number;
     openLoopsResolved: number;
@@ -87,6 +99,15 @@ export default function CreatorDashboardPage() {
             Array.isArray(item.whatChanged) && Array.isArray(item.needsCreator) &&
             typeof item.lastPresenceText === "string" &&
             (item.latestSubscriberReply === null || typeof item.latestSubscriberReply === "string") &&
+            (item.resolutionSummary === null || typeof item.resolutionSummary === "string") &&
+            (item.humanAppearanceAt === null || typeof item.humanAppearanceAt === "string") &&
+            (item.subscriberReplyAfterAppearance === null || typeof item.subscriberReplyAfterAppearance === "string") &&
+            typeof item.rhythm === "object" && item.rhythm !== null &&
+            ["lastSubscriberMessageAt", "lastTwinMessageAt", "lastHumanCreatorMessageAt", "lastProactivePresenceAt", "lastHumanAppearanceAt"]
+              .every((key) => item.rhythm[key as keyof typeof item.rhythm] === null ||
+                typeof item.rhythm[key as keyof typeof item.rhythm] === "string") &&
+            Number.isFinite(item.rhythm.recentProactiveCount) &&
+            Number.isFinite(item.rhythm.unresolvedOpenLoopCount) &&
             typeof item.messagesSincePresence === "number" &&
             typeof item.twinMessagesSincePresence === "number" &&
             (item.relatedLoopStatus === null || item.relatedLoopStatus === "active" || item.relatedLoopStatus === "resolved") &&
@@ -360,14 +381,37 @@ export default function CreatorDashboardPage() {
                   <div className="creatorAwaySummary">
                     <p>{summary.whatHappened[0] ?? "Twin check-in recorded."}</p>
                     <p>
-                      <strong>Subscriber shared</strong>
-                      {summary.latestSubscriberReply ?? "No Subscriber outcome is recorded after the check-in."}
+                      <strong>Subscriber outcome </strong>
+                      {summary.resolutionSummary ?? summary.latestSubscriberReply ?? "No Subscriber outcome is recorded after the check-in."}
                     </p>
                     <p>
                       <strong>Follow-up</strong>
                       {summary.relatedLoopStatus === "resolved" ? "Resolved."
                         : summary.relatedLoopStatus === "active" ? "Still open."
                           : "Status is not available in saved relationship data."}
+                    </p>
+                    {summary.humanAppearanceAt && (
+                      <p>
+                        <strong>Creator appeared </strong>
+                        <time dateTime={summary.humanAppearanceAt}>
+                          {new Date(summary.humanAppearanceAt).toLocaleString()}
+                        </time>
+                      </p>
+                    )}
+                    {summary.subscriberReplyAfterAppearance && (
+                      <p>
+                        <strong>Subscriber response after appearance </strong>
+                        {summary.subscriberReplyAfterAppearance}
+                      </p>
+                    )}
+                    <p>
+                      <strong>Relationship rhythm </strong>
+                      Last Subscriber message: {summary.rhythm.lastSubscriberMessageAt
+                        ? new Date(summary.rhythm.lastSubscriberMessageAt).toLocaleString() : "not recorded"};{" "}
+                      last Twin message: {summary.rhythm.lastTwinMessageAt
+                        ? new Date(summary.rhythm.lastTwinMessageAt).toLocaleString() : "not recorded"};{" "}
+                      recent delivered check-ins: {summary.rhythm.recentProactiveCount};{" "}
+                      active Open Loops: {summary.rhythm.unresolvedOpenLoopCount}.
                     </p>
                   </div>
                   <Link

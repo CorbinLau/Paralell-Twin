@@ -174,7 +174,7 @@ test("a delivered due Open Loop is not sent again and remains resolvable", {
       | { sourceMessageId?: string; summary?: string }
       | undefined;
     assert.equal(resolution?.sourceMessageId, subscriberReply.messages[0].id);
-    assert.equal(resolution?.summary, "Subscriber shared the presentation outcome.");
+    assert.equal(resolution?.summary, "Subscriber said the presentation went really well.");
   } finally {
     await db.query("DELETE FROM relationship_continuity_memories WHERE relationship_id = $1", [relationshipId]);
     await db.query("DELETE FROM relationship_memories WHERE relationship_id = $1", [relationshipId]);

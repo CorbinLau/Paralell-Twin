@@ -38,10 +38,16 @@ test("recurring commute extraction records a time window without treating one me
 
 test("only a fresh, active due Open Loop can be selected; stale and expired loops remain ineligible", () => {
   const base: ContinuityMemoryRow = {
+    relationship_id: "relationship-a",
+    source_message_id: "source-a",
+    source_type: "SUBSCRIBER_MESSAGE",
+    created_at: "2025-02-01T12:00:00.000Z",
     id: "fresh", memory_type: "OPEN_LOOP", normalized_key: "open-loop:presentation",
     content: "Subscriber has a presentation.", confidence: 0.8,
     due_at: "2025-02-02T11:00:00.000Z", expires_at: null,
-    evidence_count: 1, last_referenced_at: "2025-02-01T12:00:00.000Z", metadata: {},
+    evidence_count: 1, last_referenced_at: "2025-02-01T12:00:00.000Z",
+    safe_for_proactive: true,
+    metadata: {},
   };
   assert.equal(selectDueOpenLoop([base], now)?.id, "fresh");
   assert.equal(selectDueOpenLoop([{
@@ -58,7 +64,7 @@ test("only a fresh, active due Open Loop can be selected; stale and expired loop
 test("resolution is event-specific and retains only a safe summary", () => {
   assert.equal(
     openLoopResolutionSummary("open-loop:presentation", "it actually went really well"),
-    "Subscriber shared the presentation outcome.",
+    "Subscriber said the presentation went really well.",
   );
   assert.equal(openLoopResolutionSummary("open-loop:presentation", "I am making pasta"), null);
   assert.equal(fallbackPresenceText("open-loop:presentation", "huge presentation tomorrow"), "How did the presentation go?");

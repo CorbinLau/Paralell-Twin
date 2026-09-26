@@ -26,6 +26,7 @@ import {
   persistCreatorRelationshipMessage,
 } from "../lib/conversation";
 import { persistPresenceEvaluation, stablePresenceRequestId } from "../lib/presenceHistory";
+import { getRelationshipRhythmSummary } from "../lib/relationshipEvents";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "../lib/chatBudget";
 import { evaluateMessage } from "../lib/relationshipBrain";
 import {
@@ -330,7 +331,7 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
       | { sourceMessageId?: string; summary?: string }
       | undefined;
     assert.equal(resolution?.sourceMessageId, outcomeExchange.messages[0].id);
-    assert.equal(resolution?.summary, "Subscriber shared the presentation outcome.");
+    assert.equal(resolution?.summary, "Subscriber said the presentation went really well.");
     assert.notEqual(presentationExchange.messages[0].id, outcomeExchange.messages[0].id);
 
     const creatorRequestId = randomUUID();
@@ -356,6 +357,34 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     );
     assert.equal(creatorReplyRows.rows[0].count, 1);
     assert.deepEqual(creatorMemoryRows.rows, [{ authority: "human_confirmed", review_status: "clear" }]);
+    const appearanceRows = await db.query<{ source_message_id: string; source_type: string; metadata: Record<string, unknown> }>(
+      `SELECT source_message_id, source_type, metadata
+       FROM relationship_continuity_memories
+       WHERE relationship_id = $1 AND memory_type = 'PRESENCE_HISTORY'
+         AND metadata->>'kind' = 'HUMAN_APPEARANCE'
+         AND source_message_id = $2::uuid`,
+      [relationshipA2, firstCreatorReply.id],
+    );
+    assert.equal(appearanceRows.rows.length, 1);
+    assert.equal(appearanceRows.rows[0].source_message_id, firstCreatorReply.id);
+    assert.equal(appearanceRows.rows[0].source_type, "CREATOR_CONFIRMATION");
+    assert.equal(appearanceRows.rows[0].metadata.sourceMessageId, firstCreatorReply.id);
+    const twinAfterAppearance = await db.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM conversation_messages human
+       WHERE human.id = $1::uuid AND EXISTS (
+         SELECT 1 FROM conversation_messages twin
+         WHERE twin.relationship_id = human.relationship_id AND twin.role = 'creator'
+           AND twin.source = 'twin' AND twin.message_order > human.message_order
+       )`,
+      [firstCreatorReply.id],
+    );
+    assert.equal(twinAfterAppearance.rows[0].count, 0);
+    const rhythm = await getRelationshipRhythmSummary(db, relationshipA2, creatorA);
+    assert.ok(rhythm);
+    assert.equal(rhythm.recentProactiveCount, 1);
+    assert.equal(rhythm.unresolvedOpenLoopCount, 0);
+    assert.ok(rhythm.lastHumanAppearanceAt);
+    assert.equal(await getRelationshipRhythmSummary(db, relationshipA2, creatorB), null);
     await assert.rejects(
       persistCreatorRelationshipMessage(relationshipA2, "Different content", creatorRequestId, "clear"),
       /could not be recovered/,
@@ -364,6 +393,16 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     const confirmed = await sendPendingHumanReply(creatorA, pendingA, exactReply);
     assert.equal(confirmed?.status, "resolved");
     assert.equal(confirmed?.needsReview, false);
+    const noPriorPresenceAppearance = await db.query<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM relationship_continuity_memories h
+       JOIN conversation_messages m ON m.id = h.source_message_id
+       WHERE m.pending_reply_id = $1::uuid
+         AND h.memory_type = 'PRESENCE_HISTORY'
+         AND h.metadata->>'kind' = 'HUMAN_APPEARANCE'`,
+      [pendingA],
+    );
+    assert.equal(noPriorPresenceAppearance.rows[0].count, 0);
     const memories = await getRelevantHumanMemories(
       relationshipA,
       "Subscriber A",

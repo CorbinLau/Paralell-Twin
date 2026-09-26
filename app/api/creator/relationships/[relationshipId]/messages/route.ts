@@ -5,6 +5,7 @@ import { acquireChatTurn, releaseChatTurn } from "@/lib/chatBudget";
 import { hasCanonConflict } from "@/lib/humanMemory";
 import { getDb } from "@/lib/db";
 import { getLiveMessages, persistCreatorRelationshipMessage } from "@/lib/conversation";
+import { getRelationshipRhythmSummary } from "@/lib/relationshipEvents";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rel
   try {
     const relationship = await ownedRelationship(creatorId, relationshipId);
     if (!relationship) return NextResponse.json({ error: "Relationship not found." }, { status: 404 });
-    const messages = await getLiveMessages(relationship.id);
+     const [messages, rhythm] = await Promise.all([
+       getLiveMessages(relationship.id),
+       getRelationshipRhythmSummary(getDb(), relationship.id, creatorId),
+     ]);
     return NextResponse.json({
       relationship: {
         id: relationship.id,
@@ -43,6 +47,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ rel
         stage: relationship.stage,
       },
       messages,
+       rhythm,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Relationship conversation unavailable." }, { status: 503 });

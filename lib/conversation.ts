@@ -9,6 +9,7 @@ import type { CreatorSentiment } from "./relationshipSentiment";
 import { splitExpressionMessageUnits } from "./creatorExpression";
 import { persistRelationshipContinuity, type ContinuityQueryClient } from "./relationshipContinuityStore";
 import { openLoopResolutionSummary } from "./presenceEvaluation";
+import { recordHumanAppearanceEvent } from "./relationshipEvents";
 
 export type DeliveryPayload = {
   modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
@@ -302,6 +303,7 @@ export async function persistCreatorRelationshipMessage(
          VALUES ($1, $2, $3::uuid, $4, 'human_confirmed', $5)`,
         [randomUUID(), relationshipId, row.id, content, reviewStatus],
       );
+      await recordHumanAppearanceEvent(client, relationshipId, row.id);
     }
     await client.query("COMMIT");
     return toLiveMessage(row);

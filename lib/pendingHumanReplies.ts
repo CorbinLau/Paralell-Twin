@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { getDb } from "./db";
 import { hasCanonConflict } from "./humanMemory";
 import { getActiveCreatorCanon } from "./creatorCanon";
+import { recordHumanAppearanceEvent } from "./relationshipEvents";
 
 export type PendingHumanReply = {
   id: string;
@@ -159,6 +160,7 @@ export async function sendPendingHumanReply(creatorId: string, id: string, reply
        VALUES ($1, $2, $3::uuid, $4, 'human_confirmed', $5)`,
       [randomUUID(), relationshipId, messageId, reply, conflict ? "canon_conflict" : "clear"],
     );
+    await recordHumanAppearanceEvent(client, relationshipId, messageId);
     const updated = await client.query<{ resolved_at: Date }>(
       `UPDATE pending_human_replies
        SET status = 'resolved', resolved_at = now(), draft_reply = $1, draft_updated_at = now()

@@ -9,7 +9,8 @@ export function selectDueOpenLoop(
   const cutoff = now.getTime() - OPEN_LOOP_STALE_AFTER_MS;
   return memories
     .filter((memory) => {
-      if (memory.memory_type !== "OPEN_LOOP" || !memory.due_at || memory.confidence < 0.5) return false;
+      if (memory.memory_type !== "OPEN_LOOP" || !memory.due_at || memory.confidence < 0.5 ||
+        memory.safe_for_proactive === false) return false;
       const dueAt = new Date(memory.due_at).getTime();
       const expiresAt = memory.expires_at ? new Date(memory.expires_at).getTime() : null;
       return Number.isFinite(dueAt) && dueAt <= now.getTime() && dueAt >= cutoff &&
@@ -54,24 +55,34 @@ export function fallbackPresenceText(normalizedKey: string, sourceText: string):
 
 export function openLoopResolutionSummary(normalizedKey: string, message: string): string | null {
   const text = message.toLowerCase();
-  const positiveOrNegativeOutcome =
-    /\b(?:it|that|the presentation|my presentation|the interview|my interview)\s+(?:actually\s+)?(?:went|was)\s+(?:really\s+)?(?:well|great|good|bad|poorly|awful|okay|fine|better|worse)\b/i.test(text);
-  if (/presentation/.test(normalizedKey) && positiveOrNegativeOutcome) return "Subscriber shared the presentation outcome.";
+  const outcome = text.match(
+    /\b(?:it|that|the presentation|my presentation|the interview|my interview)\s+(?:actually\s+)?(went|was)\s+(really\s+)?(well|great|good|bad|poorly|awful|okay|fine|better|worse)\b/i,
+  );
+  if (/presentation/.test(normalizedKey) && outcome) {
+    return `Subscriber said the presentation ${outcome[1]} ${outcome[2] ?? ""}${outcome[3]}.`;
+  }
+  if (/presentation/.test(normalizedKey) && /\bi\s+think\s+i\s+nailed\s+it\b/i.test(text)) {
+    return "Subscriber said they think they nailed the presentation.";
+  }
   if (/interview/.test(normalizedKey) &&
-      (positiveOrNegativeOutcome || /\b(?:got|received|heard back about)\s+(?:the\s+)?(?:job|offer|interview)\b/i.test(text))) {
-    return "Subscriber shared the interview outcome.";
+      (outcome || /\b(?:got|received)\s+(?:the\s+)?(?:job|offer)\b|\bheard back about (?:the )?interview\b/i.test(text))) {
+    if (/\b(?:got|received)\s+(?:the\s+)?job\b/i.test(text)) return "Subscriber said they got the job after the interview.";
+    if (/\b(?:got|received)\s+(?:the\s+)?offer\b/i.test(text)) return "Subscriber said they received an offer after the interview.";
+    return "Subscriber shared how the interview went.";
   }
   if (/dog-health/.test(normalizedKey) &&
       /\b(?:dog|puppy|she|he|they)\b.{0,40}\b(?:better|great|fine|okay|well|recovering)\b/i.test(text)) {
-    return "Subscriber shared an update about their dog.";
+    return "Subscriber said their dog is doing better.";
   }
   if (/trip/.test(normalizedKey) &&
-      (positiveOrNegativeOutcome || /\b(?:i|we)\s+(?:got back|returned|landed)\b/i.test(text))) {
-    return "Subscriber shared a trip update.";
+      (outcome || /\b(?:i|we)\s+(?:got back|returned|landed)\b/i.test(text))) {
+    return /\b(?:i|we)\s+(?:got back|returned|landed)\b/i.test(text)
+      ? "Subscriber said they got back from the trip."
+      : "Subscriber shared how the trip went.";
   }
   if (/new-job-first-day/.test(normalizedKey) &&
       /\b(?:first day|new job)\b.{0,35}\b(?:went|was|felt)\s+(?:really\s+)?(?:well|great|good|bad|okay|fine)\b/i.test(text)) {
-    return "Subscriber shared an update about their first day.";
+    return "Subscriber shared how their first day went.";
   }
   return null;
 }

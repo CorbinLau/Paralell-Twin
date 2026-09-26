@@ -39,7 +39,7 @@ class CreatorActivityDb extends FakeDb {
     if (text.includes("SELECT d.relationship_id")) {
       return { rows: (fixture?.away ?? []) as T[] };
     }
-    if (text.includes("SELECT m.id, m.relationship_id, m.status, source.content AS source_content")) {
+    if (text.includes("SELECT m.id, m.relationship_id, m.status, m.normalized_key")) {
       return { rows: (fixture?.continuity ?? []) as T[] };
     }
     return { rows: [] as T[] };
@@ -60,6 +60,8 @@ test("continuity persistence is transactional and does not put raw text in metad
   const insert = db.calls.find(({ text }) => text.includes("INSERT INTO relationship_continuity_memories"));
   assert.ok(insert);
   assert.ok(!JSON.stringify(insert?.values).includes("I've got a presentation tomorrow"));
+  assert.equal((insert?.values?.[12] as Record<string, unknown>).safeForProactive, true);
+  assert.equal((insert?.values?.[12] as Record<string, unknown>).observedAt, "2026-01-01T12:00:00.000Z");
 });
 
 test("relationship continuity getter excludes boundaries and expired memories in SQL", async () => {
@@ -110,6 +112,14 @@ test("while-away summaries and continued-conversation counts stay Creator-scoped
         presence_text: "How did it go?",
         related_memory_id: "loop-a",
         latest_subscriber_reply: "It went well.",
+        human_appearance_at: "2026-01-06T10:00:00.000Z",
+        subscriber_reply_after_appearance: "I appreciated you checking in personally.",
+        last_subscriber_message_at: "2026-01-06T10:01:00.000Z",
+        last_twin_message_at: "2026-01-06T09:00:00.000Z",
+        last_human_creator_message_at: "2026-01-06T10:00:00.000Z",
+        last_proactive_presence_at: "2026-01-06T08:00:00.000Z",
+        recent_proactive_count: 1,
+        unresolved_open_loop_count: 0,
         messages_since_presence: 2,
         twin_messages_since_presence: 1,
       }],
@@ -117,7 +127,10 @@ test("while-away summaries and continued-conversation counts stay Creator-scoped
         id: "loop-a",
         relationship_id: "relationship-a",
         status: "resolved",
+        normalized_key: "open-loop:presentation:message-a",
         source_content: "I have a presentation tomorrow.",
+        memory_content: "Subscriber has a presentation to follow up on.",
+        resolution_summary: "Subscriber said the presentation went really well.",
       }],
     },
     "creator-b": {
@@ -149,19 +162,31 @@ test("while-away summaries and continued-conversation counts stay Creator-scoped
   assert.deepEqual(creatorB.whileAway.map((item) => item.relationshipId), ["relationship-b"]);
   assert.doesNotMatch(JSON.stringify(creatorA), /Subscriber B|relationship-b/);
   assert.doesNotMatch(JSON.stringify(creatorB), /Subscriber A|relationship-a/);
-  assert.equal(creatorA.whileAway[0].whatHappened[0], "Twin followed up about the presentation.");
+  assert.equal(creatorA.whileAway[0].whatHappened[0], "Subscriber has a presentation to follow up on.");
   assert.equal(creatorA.whileAway[0].relatedLoopStatus, "resolved");
+  assert.equal(creatorA.whileAway[0].resolutionSummary, "Subscriber said the presentation went really well.");
+  assert.equal(creatorA.whileAway[0].humanAppearanceAt, "2026-01-06T10:00:00.000Z");
+  assert.equal(creatorA.whileAway[0].subscriberReplyAfterAppearance, "I appreciated you checking in personally.");
   assert.deepEqual(creatorA.whileAway[0].whatChanged, [
-    "Subscriber shared: It went well.",
+    "Subscriber said the presentation went really well.",
     "The follow-up is resolved.",
     "2 messages exchanged since the check-in.",
   ]);
+  assert.deepEqual(creatorA.whileAway[0].rhythm, {
+    lastSubscriberMessageAt: "2026-01-06T10:01:00.000Z",
+    lastTwinMessageAt: "2026-01-06T09:00:00.000Z",
+    lastHumanCreatorMessageAt: "2026-01-06T10:00:00.000Z",
+    lastProactivePresenceAt: "2026-01-06T08:00:00.000Z",
+    lastHumanAppearanceAt: "2026-01-06T10:00:00.000Z",
+    recentProactiveCount: 1,
+    unresolvedOpenLoopCount: 0,
+  });
   assert.equal(creatorA.whileAway[0].twinMessagesSincePresence, 1);
   assert.equal(creatorB.whileAway[0].relatedLoopStatus, "active");
 
   const creatorScopedQueries = db.calls.filter((call) =>
     call.text.includes("WITH delivered_presence") ||
-    call.text.includes("SELECT m.id, m.relationship_id, m.status, source.content AS source_content"),
+     call.text.includes("SELECT m.id, m.relationship_id, m.status, m.normalized_key"),
   );
   assert.ok(creatorScopedQueries.length > 0);
   for (const call of creatorScopedQueries) {

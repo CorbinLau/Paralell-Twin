@@ -86,3 +86,21 @@ test("G/H/I/J/K/L retain the accepted Presence behavior", async () => {
   assert.equal(crossCreator?.crossRelationshipPrior?.summary, "Broad travel discussion observed across permitted platform-level aggregates; no destination is carried over.");
   assert.deepEqual(crossCreator?.memories, []);
 });
+
+test("relationship rhythm exposes a synthetic human appearance after delivered Twin Presence", async () => {
+  const first = await getPresenceLabInspection("presentation-loop");
+  const second = await getPresenceLabInspection("presentation-loop");
+  assert.deepEqual(first?.relationshipRhythm, second?.relationshipRhythm);
+  const rhythm = first?.relationshipRhythm;
+  assert.ok(rhythm);
+  assert.equal(rhythm.fixtureStatus, "DEVELOPMENT_FIXTURE_ONLY");
+  assert.equal(rhythm.priorPresence.role, "creator");
+  assert.equal(rhythm.priorPresence.source, "twin");
+  assert.equal(rhythm.priorPresence.delivered, true);
+  assert.equal(rhythm.humanAppearance.role, "creator");
+  assert.equal(rhythm.humanAppearance.source, "human");
+  assert.equal(rhythm.humanAppearance.authoredBy, "Creator");
+  assert.equal(rhythm.humanAppearance.linkedPresenceId, rhythm.priorPresence.id);
+  assert.equal(rhythm.subscriberResponse?.role, "subscriber");
+  assert.equal(rhythm.twinResponseCreated, false);
+});

@@ -15,12 +15,22 @@ type Message = {
   delivery?: { modality: string; voiceProvenance?: string; fixture?: boolean };
 };
 type Relationship = { id: string; creatorName: string; subscriberName: string; stage: string };
+type RelationshipRhythm = {
+  lastSubscriberMessageAt: string | null;
+  lastTwinMessageAt: string | null;
+  lastHumanCreatorMessageAt: string | null;
+  lastProactivePresenceAt: string | null;
+  lastHumanAppearanceAt: string | null;
+  recentProactiveCount: number;
+  unresolvedOpenLoopCount: number;
+};
 
 export default function CreatorRelationshipPage() {
   const params = useParams<{ relationshipId: string }>();
   const relationshipId = params.relationshipId;
   const [relationship, setRelationship] = useState<Relationship | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [rhythm, setRhythm] = useState<RelationshipRhythm | null>(null);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -36,10 +46,17 @@ export default function CreatorRelationshipPage() {
         { cache: "no-store" },
       );
       if (!response.ok) throw new Error("This relationship could not be opened.");
-      const data = await response.json() as { relationship?: Relationship; messages?: Message[] };
-      if (!data.relationship || !Array.isArray(data.messages)) throw new Error("This relationship could not be opened.");
+       const data = await response.json() as {
+         relationship?: Relationship;
+         messages?: Message[];
+         rhythm?: RelationshipRhythm | null;
+       };
+       if (!data.relationship || !Array.isArray(data.messages) || !isRelationshipRhythm(data.rhythm)) {
+         throw new Error("This relationship could not be opened.");
+       }
       setRelationship(data.relationship);
       setMessages(data.messages);
+       setRhythm(data.rhythm);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "This relationship could not be opened.");
     } finally {
@@ -120,6 +137,7 @@ export default function CreatorRelationshipPage() {
               </div>
               <a className="chatRefresh" href="/creator/dashboard">Creator dashboard</a>
             </header>
+           {rhythm && <RelationshipRhythmPanel rhythm={rhythm} />}
             <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
               <span className="chatDayline">One continuous relationship</span>
               <button type="button" className="chatRefresh" onClick={() => void refresh()} disabled={loading || sending}>
@@ -174,5 +192,48 @@ export default function CreatorRelationshipPage() {
       </main>
       <Footer />
     </>
+  );
+}
+
+function isRelationshipRhythm(value: RelationshipRhythm | null | undefined): value is RelationshipRhythm {
+  if (value === null) return true;
+  if (!value || typeof value !== "object") return false;
+  const timestamps = [
+    value.lastSubscriberMessageAt,
+    value.lastTwinMessageAt,
+    value.lastHumanCreatorMessageAt,
+    value.lastProactivePresenceAt,
+    value.lastHumanAppearanceAt,
+  ];
+  return timestamps.every((item) => item === null ||
+      (typeof item === "string" && Number.isFinite(new Date(item).getTime()))) &&
+    Number.isFinite(value.recentProactiveCount) &&
+    value.recentProactiveCount >= 0 &&
+    Number.isFinite(value.unresolvedOpenLoopCount) &&
+    value.unresolvedOpenLoopCount >= 0;
+}
+
+function RelationshipRhythmPanel({ rhythm }: { rhythm: RelationshipRhythm }) {
+  const formatTimestamp = (value: string | null) => value
+    ? new Date(value).toLocaleString()
+    : "Not recorded";
+  return (
+    <section className="creatorRelationshipRhythm" aria-labelledby="relationship-rhythm-title">
+      <span className="kicker">Relationship rhythm</span>
+      <h2 id="relationship-rhythm-title">Observable continuity</h2>
+      <dl>
+        <div><dt>Last Subscriber message</dt><dd>{formatTimestamp(rhythm.lastSubscriberMessageAt)}</dd></div>
+        <div><dt>Last Twin message</dt><dd>{formatTimestamp(rhythm.lastTwinMessageAt)}</dd></div>
+        <div><dt>Last Creator message</dt><dd>{formatTimestamp(rhythm.lastHumanCreatorMessageAt)}</dd></div>
+        <div><dt>Delivered check-ins, last 24 hours</dt><dd>{rhythm.recentProactiveCount}</dd></div>
+        <div><dt>Active Open Loops</dt><dd>{rhythm.unresolvedOpenLoopCount}</dd></div>
+      </dl>
+      {rhythm.lastHumanAppearanceAt && (
+        <p role="status">
+          <strong>Human appearance recorded</strong>{" "}
+          <time dateTime={rhythm.lastHumanAppearanceAt}>{formatTimestamp(rhythm.lastHumanAppearanceAt)}</time>
+        </p>
+      )}
+    </section>
   );
 }

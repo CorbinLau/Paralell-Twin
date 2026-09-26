@@ -77,6 +77,33 @@ export type PresenceLabScenario = {
   };
   crossCreatorPriorEnabled?: boolean;
   truthfulPreview: string;
+  relationshipRhythmFixture?: RelationshipRhythmFixture;
+};
+
+export type RelationshipRhythmFixture = {
+  fixtureStatus: "DEVELOPMENT_FIXTURE_ONLY";
+  priorPresence: {
+    id: string;
+    role: "creator";
+    source: "twin";
+    delivered: true;
+    occurredAt: string;
+  };
+  humanAppearance: {
+    id: string;
+    role: "creator";
+    source: "human";
+    authoredBy: "Creator";
+    occurredAt: string;
+    linkedPresenceId: string;
+  };
+  subscriberResponse?: {
+    id: string;
+    role: "subscriber";
+    source: "human";
+    occurredAt: string;
+  };
+  twinResponseCreated: false;
 };
 
 const recordedVoice = (id: string): PresenceMediaAsset => ({
@@ -260,6 +287,31 @@ export const presenceLabScenarios: readonly PresenceLabScenario[] = [
     relationshipStage: "Familiar",
     continuityMessages: ["I've got a huge presentation tomorrow."],
     continuityOccurrenceAt: relativeLabTime(-DAY - 30 * MINUTE),
+    relationshipRhythmFixture: {
+      fixtureStatus: "DEVELOPMENT_FIXTURE_ONLY",
+      priorPresence: {
+        id: "fixture-presence-presentation",
+        role: "creator",
+        source: "twin",
+        delivered: true,
+        occurredAt: relativeLabTime(-2 * DAY),
+      },
+      humanAppearance: {
+        id: "fixture-human-appearance-presentation",
+        role: "creator",
+        source: "human",
+        authoredBy: "Creator",
+        occurredAt: relativeLabTime(-2 * DAY + 15 * MINUTE),
+        linkedPresenceId: "fixture-presence-presentation",
+      },
+      subscriberResponse: {
+        id: "fixture-subscriber-response-presentation",
+        role: "subscriber",
+        source: "human",
+        occurredAt: relativeLabTime(-2 * DAY + 30 * MINUTE),
+      },
+      twinResponseCreated: false,
+    },
     truthfulPreview: "A short check-in text can ask how preparation is going; the exact wording is not hard-coded.",
   },
   {
@@ -438,6 +490,7 @@ async function buildInspection(scenario: PresenceLabScenario) {
     chatReplySource: turn.generationSource,
     createsPendingReply: turn.response.createsPendingReply,
     finalDeliveryPreview: scenario.truthfulPreview,
+    relationshipRhythm: scenario.relationshipRhythmFixture ?? null,
   };
 }
 

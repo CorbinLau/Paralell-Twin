@@ -38,7 +38,7 @@ export default function PresenceLab({ className }: { className?: string }) {
 }
 
 function Inspection({ item }: { item: PresenceLabInspection }) {
-  const { scenario, memories, openLoops, recurringContexts, subscriberInteractionFingerprint: fingerprint, crossRelationshipPrior, crossCreatorPriorEnabled, permissions, eligibleMedia, recentHistory, pulse, orchestrator, authority, chatReplyPreview, chatReplySource, finalDeliveryPreview } = item;
+  const { scenario, memories, openLoops, recurringContexts, subscriberInteractionFingerprint: fingerprint, crossRelationshipPrior, crossCreatorPriorEnabled, permissions, eligibleMedia, recentHistory, pulse, orchestrator, authority, chatReplyPreview, chatReplySource, finalDeliveryPreview, relationshipRhythm } = item;
   return <section className={styles.inspection} aria-labelledby="presence-scenario-title">
     <header><p className={styles.eyebrow}>Selected scenario</p><h2 id="presence-scenario-title">{scenario.title}</h2><p>{scenario.subscriberMessage}</p></header>
     <div className={styles.result}><div><span>Presence Pulse</span><strong className={pulse.decision === "SEND" ? styles.send : styles.noSend}>{pulse.decision}</strong><small>{pulse.reason}</small></div><div><span>Orchestrator</span><strong>{orchestrator.modality}</strong><small>{orchestrator.reason}</small></div><div><span>Authority</span><strong>{authority.status}</strong><small>{authority.summary}</small></div></div>
@@ -58,6 +58,20 @@ function Inspection({ item }: { item: PresenceLabInspection }) {
       <InspectionBlock title="Creator permissions"><JsonList items={Object.entries(permissions).map(([key, value]) => `${key}: ${value ? "permitted" : "not permitted"}`)} empty="None" /></InspectionBlock>
        <InspectionBlock title="Media fixtures"><JsonList items={eligibleMedia.map((asset) => `${asset.id} · ${asset.mediaType} · ${asset.scope} · ${asset.eligibility.reason} · ${asset.fixtureStatus}`)} empty="No fixtures" /></InspectionBlock>
       <InspectionBlock title="Recent presence history"><JsonList items={recentHistory} empty="None" /></InspectionBlock>
+       <InspectionBlock title="Relationship rhythm · synthetic fixture">
+         <JsonList
+           items={relationshipRhythm ? [
+             `Fixture status: ${relationshipRhythm.fixtureStatus}`,
+             `Delivered Twin Presence: ${relationshipRhythm.priorPresence.id} · ${relationshipRhythm.priorPresence.occurredAt}`,
+             `HUMAN_APPEARANCE: ${relationshipRhythm.humanAppearance.id} · human-authored Creator message · linked to ${relationshipRhythm.humanAppearance.linkedPresenceId}`,
+             ...(relationshipRhythm.subscriberResponse
+               ? [`Subscriber response afterward: ${relationshipRhythm.subscriberResponse.id} · ${relationshipRhythm.subscriberResponse.occurredAt}`]
+               : []),
+             `Twin response created from HUMAN_APPEARANCE: ${relationshipRhythm.twinResponseCreated ? "yes" : "no"}`,
+           ] : []}
+           empty="No synthetic rhythm fixture for this scenario"
+         />
+       </InspectionBlock>
        <InspectionBlock title="Cross-Creator prior"><JsonList items={crossRelationshipPrior ? [`Sharing enabled: ${crossCreatorPriorEnabled ? "yes" : "no"}`, crossRelationshipPrior.summary, `Share class: ${crossRelationshipPrior.shareClass}`] : []} empty="Not applicable" /></InspectionBlock>
     </div>
   </section>;

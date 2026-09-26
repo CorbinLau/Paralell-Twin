@@ -27,6 +27,7 @@ export type ContinuitySignal = {
   normalizedKey: string;
   safeSummary: string;
   shareClass: ContinuityShareClass;
+  safeForProactive: boolean;
   observedAt: string;
   dueAt?: string;
   expiresAt?: string;
@@ -42,6 +43,7 @@ export type ContinuitySignal = {
 
 export type ExtractContinuityOptions = {
   occurrenceAt: Date | string;
+  sourceMessageId?: string;
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -68,10 +70,23 @@ function signal(
     normalizedKey,
     safeSummary,
     shareClass: "RELATIONSHIP_PRIVATE",
+    safeForProactive: false,
     observedAt,
     active: true,
     ...extra,
   };
+}
+
+function stableSuffix(text: string, sourceMessageId: string | undefined, observedAt: string): string {
+  if (sourceMessageId) return sourceMessageId.toLowerCase();
+  // Extraction-only callers (including the read-only lab) still get stable,
+  // opaque keys without retaining source text in a normalized key.
+  let hash = 2166136261;
+  for (const character of `${observedAt}:${text.toLowerCase().replace(/\s+/g, " ").trim()}`) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
 }
 
 function dueDate(text: string, occurrence: Date): string | undefined {
@@ -136,6 +151,7 @@ export function extractRelationshipContinuitySignals(
   const observedAt = iso(options.occurrenceAt);
   const occurrence = new Date(observedAt);
   const signals: ContinuitySignal[] = [];
+  const sourceSuffix = stableSuffix(text, options.sourceMessageId, observedAt);
 
   const space = text.match(/\b(?:i\s+)?need\s+some\s+space(?:\s+(tonight|for\s+\d+\s+hours?))?\b/i);
   if (space) {
@@ -189,6 +205,34 @@ export function extractRelationshipContinuitySignals(
       ...recurringClockWindow(text),
     }));
   }
+
+  // Keep only specific, plainly stated details. These summaries deliberately
+  // avoid diagnoses, personality labels, and broad inferred interests.
+  const namedPet = text.match(/\bmy\s+(?:dog|puppy|cat)\s+(?:is\s+)?(?:named|called)\s+([a-z][a-z0-9'-]{0,30})\b/i);
+  if (namedPet) {
+    const name = namedPet[1][0].toUpperCase() + namedPet[1].slice(1);
+    signals.push(signal(
+      "FACT",
+      text,
+      observedAt,
+      "fact:pet-name",
+      `Subscriber has a pet named ${name}.`,
+      0.94,
+    ));
+  }
+  if (/\bi\s+(?:really\s+)?(?:like|love)\s+bali\b/i.test(text)) {
+    signals.push(signal("FACT", text, observedAt, "fact:stated-preference:bali", "Subscriber said they like Bali.", 0.9));
+  }
+  if (/\bour\s+(?:inside\s+)?joke\b|\binside joke\b/i.test(text)) {
+    signals.push(signal(
+      "INSIDE_JOKE",
+      text,
+      observedAt,
+      "inside-joke:explicit-reference",
+      "Subscriber explicitly referenced a relationship-specific inside joke.",
+      0.91,
+    ));
+  }
   const recurring = [
     { key: "LUNCH_BREAK", pattern: /\b(?:on\s+my\s+)?lunch\s+break\b/i, summary: "Subscriber described a lunch break." },
     { key: "AFTER_WORK", pattern: /\bafter\s+work\b/i, summary: "Subscriber described their after-work time." },
@@ -225,9 +269,43 @@ export function extractRelationshipContinuitySignals(
     else if (/first\s+day|new\s+job/i.test(openLoop.source)) key = "new-job-first-day";
     else if (/flying/i.test(openLoop.source)) key = "trip";
     else if (/tell/i.test(openLoop.source)) key = "ask-later";
-    signals.push(signal("OPEN_LOOP", text, observedAt, `open-loop:${key}`, "Subscriber mentioned something to follow up on.", 0.88, {
-      dueAt: dueDate(text, occurrence),
+    const dueAt = dueDate(text, occurrence);
+    const summary = key === "interview-result" ? "Subscriber has an interview to follow up on."
+      : key === "presentation-result" ? "Subscriber has a presentation to follow up on."
+        : key === "dog-health-follow-up" ? "Subscriber mentioned their dog is unwell."
+          : key === "trip" ? "Subscriber has upcoming travel."
+            : key === "new-job-first-day" ? "Subscriber has a first day at a new job to follow up on."
+              : key === "ask-later" ? "Subscriber said they will share more later."
+                : "Subscriber mentioned something to follow up on.";
+    signals.push(signal("OPEN_LOOP", text, observedAt, `open-loop:${key}:${sourceSuffix}`, summary, 0.88, {
+      dueAt,
+      safeForProactive: Boolean(dueAt),
     }));
+  }
+
+  const sharedMoment = [
+    /\bi\s+got\s+(?:the\s+)?(?:job|offer|promotion)\b/i,
+    /\bi\s+passed\s+(?:the\s+)?(?:exam|test)\b/i,
+    /\bi\s+finished\s+(?:my\s+)?(?:degree|course)\b/i,
+  ].map((pattern) => text.match(pattern)).find((match) => match !== null);
+  if (sharedMoment) {
+    const summary = /\bpassed\b/i.test(sharedMoment[0]) ? "Subscriber said they passed an exam or test."
+      : /\bfinished\b/i.test(sharedMoment[0]) ? "Subscriber said they finished a course or degree."
+        : /\bpromotion\b/i.test(sharedMoment[0]) ? "Subscriber said they got a promotion."
+          : /\boffer\b/i.test(sharedMoment[0]) ? "Subscriber said they got an offer."
+            : "Subscriber said they got a job.";
+    const momentKey = /\bpassed\b/i.test(sharedMoment[0]) ? "passed-exam"
+      : /\bfinished\b/i.test(sharedMoment[0]) ? "finished-course"
+        : /\bpromotion\b/i.test(sharedMoment[0]) ? "got-promotion"
+          : /\boffer\b/i.test(sharedMoment[0]) ? "got-offer" : "got-job";
+    signals.push(signal(
+      "SHARED_MOMENT",
+      text,
+      observedAt,
+      `shared-moment:${momentKey}:${sourceSuffix}`,
+      summary,
+      0.9,
+    ));
   }
 
   return signals;
