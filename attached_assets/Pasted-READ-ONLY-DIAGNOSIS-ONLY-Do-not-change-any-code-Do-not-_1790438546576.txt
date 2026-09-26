@@ -1,0 +1,100 @@
+READ-ONLY DIAGNOSIS ONLY.
+
+Do not change any code.
+Do not restart the workflow.
+Do not modify any database data.
+Do not reset relationships, messages, subscriptions, or account links.
+Do not modify the frozen Conversation Surface.
+
+We have successfully resolved the development Subscriber review transport issue by using standalone Safari.
+
+Confirmed:
+
+- Cookie transport probe: PROBE_COOKIE_PRESENT
+- Development Subscriber review: REVIEW_ACTIVE
+- Operator fingerprint: 547db132f1950e29
+- Review identity: existing beta-fixture-subscriber-b
+- Mira relationship exists: exactly 1
+- Mira messages: 0
+- Mira subscriptions: 0
+- Mira is unentitled
+- /c/sample-mira loads correctly under the review identity
+- "Continue conversation" successfully navigates to /chat/sample-mira
+
+However, the actual Conversation Surface now renders:
+
+"Conversation could not be loaded. Please try again."
+
+The composer is disabled.
+
+This is now a separate Conversation Surface loading/authorization diagnosis.
+
+Inspect the CURRENT server logs for the exact standalone Safari request around 2:01am immediately after navigating:
+
+/c/sample-mira
+→ Continue conversation
+→ /chat/sample-mira
+
+Report evidence only.
+
+I need:
+
+1. Every application API request made by /chat/sample-mira during this load:
+   - route/path
+   - method
+   - HTTP status
+   - safe application error code/reason if present
+
+2. For the failing conversation-data request, trace the authorization resolution without exposing secrets:
+   - did the development review cookie arrive?
+   - did it validate as REVIEW_ACTIVE?
+   - which safe subscriber fixture identifier was resolved?
+   - which Creator slug/ID was requested?
+   - which relationship ID was selected, if any?
+   - did relationship ownership match Subscriber B?
+   - at exactly which authorization/data-loading check did it fail?
+
+3. Confirm whether /chat/sample-mira is trying to authorize:
+   A. Subscriber B → Mira relationship
+   or
+   B. some other identity/relationship.
+
+4. Compare this with the known fixture authorization route:
+   /chat/beta-b
+
+Explain whether the current frozen Conversation Surface is structurally tied to beta-b fixture authorization rather than the Mira relationship.
+
+5. Inspect the existing Subscriber B → Mira relationship row read-only and report only:
+   - relationship ID
+   - subscriber fixture ID
+   - Creator ID/slug
+   - relationship status/stage
+   - message count
+   - subscription/entitlement state
+   - any field required by Conversation Surface that is absent or incompatible
+
+6. Do NOT fix anything yet.
+
+In particular do NOT:
+- weaken Conversation Surface authorization
+- grant synthetic identities access
+- change account_links
+- create another relationship
+- copy beta-b data into Mira
+- add a bypass
+- reset fixtures
+- change the review cookie
+- modify frozen Conversation Surface code
+
+We first need to know whether this is:
+A. review identity not reaching the conversation API,
+B. relationship lookup mismatch,
+C. Creator/slug mismatch,
+D. frozen Conversation Surface only supports its original fixture shape,
+E. another concrete loading failure.
+
+End with the single smallest evidence-backed fix you would recommend, but DO NOT implement it.
+
+End exactly:
+
+READY_FOR_MIRA_CONVERSATION_LOAD_DIAGNOSIS
