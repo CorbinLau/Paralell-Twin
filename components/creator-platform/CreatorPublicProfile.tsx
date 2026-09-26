@@ -61,7 +61,10 @@ export default function CreatorPublicProfile({ slug }: { slug: string }) {
     <section className={styles.panel}><div className="kicker">A little bit of me</div><h2>What I’ve shared</h2>
       {content.length === 0 ? <div className={styles.empty}>No published media yet.</div> : <div className={styles.contentGrid}>{content.map((item) =>
         <article className={styles.contentCard} key={item.id}>
-          {item.locked ? <div className={styles.teaser}><div className={styles.lockedOverlay}><strong>For subscribers</strong><span>{item.teaser || item.caption || "A more private moment from this Creator."}</span></div></div> :
+          {item.locked ? <>
+            <div className={styles.lockedVisual} aria-hidden="true"><span>Private content preview</span></div>
+            <div className={styles.lockedOverlay}><strong>For subscribers</strong><span>{item.teaser || item.caption || "A more private moment from this Creator."}</span></div>
+          </> :
             item.mediaType === "PHOTO" ? <img src={item.mediaReference} alt={item.caption || "Creator photo"} /> :
               <div className={styles.teaser}><strong>Video</strong><p>{item.caption}</p><span className={styles.muted}>Video playback is not part of this prototype.</span></div>}
           <div className={styles.contentCaption}>{item.caption || item.teaser}</div>
