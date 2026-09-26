@@ -1,0 +1,65 @@
+The iPad manual preflight does NOT match your implementation report.
+
+I opened /account while signed into the existing beta-b Creator operator account and ran:
+
+Run Subscriber B read-only preflight
+
+The actual result is:
+
+Subscriber B preflight: STOP
+
+Authenticated identity fingerprint:
+547db132f1950e29
+
+Preserved Subscriber A link fingerprint:
+198600f833199d47
+
+Creator link fingerprints:
+A 8b5140631824660a
+B 547db132f1950e29
+
+Checks:
+
+authenticatedIdentityHasNoAccountLink: STOP
+subscriberBHasNoAccountLink: STOP
+subscriberARemainsLinkedExactlyOnce: PASS
+creatorLinksMatchPreflightBaseline: PASS
+targetRelationshipsExact: PASS
+
+This contradicts your previous report that Subscriber B already exists and is linked.
+
+DO NOT change data yet.
+DO NOT click/create the Subscriber B link.
+DO NOT modify account_links.
+DO NOT reset fixtures.
+DO NOT run migrations.
+DO NOT modify frozen Conversation authorization.
+
+Diagnose this discrepancy read-only.
+
+Specifically determine:
+
+1. Does Subscriber B exist in subscribers?
+2. Does Subscriber B currently have any account_links row?
+3. What did your previous statement "Subscriber B exists and is linked" actually verify?
+4. Why does the live /account preflight expect:
+   authenticatedIdentityHasNoAccountLink
+   and subscriberBHasNoAccountLink
+   to be true before entering the review session?
+5. Is this STOP actually the intended prerequisite state before the development review session temporarily assumes Subscriber B, or did the implementation/report incorrectly describe the design?
+6. What exactly would "Create Subscriber B link" mutate?
+7. Would creating that link conflict with the existing beta-b Creator link for authenticated fingerprint 547db132f1950e29?
+8. Explain the intended review-session mechanism step by step, including whether it is supposed to create a persistent account link or only temporarily resolve the request as Subscriber B.
+9. State the smallest safe next action for the iPad manual test.
+
+Important:
+
+The goal is NOT to permanently convert or relink my existing beta-b Creator account.
+
+The goal is to preserve the existing Creator ownership link while allowing a development-only Subscriber B review session to exercise the normal server-side Subscriber authorization semantics.
+
+Make no changes in this diagnostic pass.
+
+End exactly:
+
+READY_FOR_SUBSCRIBER_B_PREFLIGHT_DIAGNOSIS
