@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  mapCreatorTreatAvailability,
+  prepareCreatorPromotion,
+} from "../lib/creatorPromotionAvailability";
+import {
   campaignSlugFromLabel,
   chooseEligiblePromotion,
   deriveCampaignAttribution,
@@ -30,6 +34,55 @@ function promotion(overrides: Partial<CreatorPromotion> = {}): CreatorPromotion 
     ...overrides,
   };
 }
+
+test("a persisted enabled $14.99 Treat allows an active $7.49 FIRST_MONTH offer with the correct recurring price", () => {
+  const persistedTreat = mapCreatorTreatAvailability({
+    monthly_price_cents: 1499,
+    currency: "USD",
+    active: true,
+  });
+  const prepared = prepareCreatorPromotion(persistedTreat, {
+    type: "FIRST_MONTH",
+    promotionalPriceCents: 749,
+    active: true,
+  });
+  assert.deepEqual(prepared, {
+    available: true,
+    normalMonthlyPriceCents: 1499,
+    currency: "USD",
+    status: "ACTIVE",
+    eligibilityRule: "NEVER_PAID",
+  });
+
+  const savedOffer = promotion({
+    type: "FIRST_MONTH",
+    status: prepared.status,
+    promotionalPriceCents: 749,
+    normalMonthlyPriceCents: prepared.normalMonthlyPriceCents,
+    currency: prepared.currency,
+  });
+  assert.equal(savedOffer.promotionalPriceCents, 749);
+  assert.equal(savedOffer.normalMonthlyPriceCents, 1499);
+  assert.equal(savedOffer.status, "ACTIVE");
+});
+
+test("a genuinely disabled saved Treat blocks an available offer with a visible error", () => {
+  const persistedTreat = mapCreatorTreatAvailability({
+    monthly_price_cents: 1499,
+    currency: "USD",
+    active: false,
+  });
+  const availability = prepareCreatorPromotion(persistedTreat, {
+    type: "FIRST_MONTH",
+    promotionalPriceCents: 749,
+    active: true,
+  });
+  assert.deepEqual(availability, {
+    available: false,
+    status: 409,
+    error: "Save and enable your regular Creator Treat before adding an offer.",
+  });
+});
 
 test("FIRST_MONTH is available only to a never-paid, inactive relationship", () => {
   const firstMonth = promotion();

@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { formatRelationshipProfilePrice } from "@/lib/relationshipProfile";
+import {
+  evaluatePromotionAvailability,
+  type CreatorTreatAvailability,
+} from "@/lib/creatorPromotionAvailability";
 import styles from "./platform.module.css";
 
 type PromotionType = "FIRST_MONTH" | "COME_BACK";
@@ -41,7 +45,7 @@ type Campaign = {
   };
 };
 type WorkspaceData = {
-  regularTreat: null | { monthlyPriceCents: number; currency: string; active: boolean };
+  regularTreat: CreatorTreatAvailability | null;
   promotions: Promotion[];
 };
 
@@ -72,7 +76,7 @@ function offerState(promotion: Promotion): string {
   return "Active";
 }
 
-export default function CreatorPromotionsWorkspace() {
+export default function CreatorPromotionsWorkspace({ treatSaveVersion }: { treatSaveVersion: number }) {
   const [data, setData] = useState<WorkspaceData | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [type, setType] = useState<PromotionType>("FIRST_MONTH");
@@ -95,6 +99,7 @@ export default function CreatorPromotionsWorkspace() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [copiedCampaign, setCopiedCampaign] = useState("");
+  const refreshSequence = useRef(0);
 
   const suggestion = copySuggestions[type][suggestionIndex % copySuggestions[type].length];
   const normalPrice = data?.regularTreat?.monthlyPriceCents ?? 1499;
@@ -109,7 +114,8 @@ export default function CreatorPromotionsWorkspace() {
     [data],
   );
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
+    const requestSequence = ++refreshSequence.current;
     setError("");
     try {
       const [promotionResponse, campaignResponse] = await Promise.all([
@@ -122,16 +128,19 @@ export default function CreatorPromotionsWorkspace() {
       ]);
       if (!promotionResponse.ok) throw new Error(promotionData.error || "Offers are unavailable.");
       if (!campaignResponse.ok) throw new Error(campaignData.error || "Campaigns are unavailable.");
+      if (requestSequence !== refreshSequence.current) return;
       setData(promotionData as WorkspaceData);
       setCampaigns(campaignData.campaigns as Campaign[]);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Offers and campaigns are unavailable.");
+      if (requestSequence === refreshSequence.current) {
+        setError(reason instanceof Error ? reason.message : "Offers and campaigns are unavailable.");
+      }
     } finally {
-      setLoading(false);
+      if (requestSequence === refreshSequence.current) setLoading(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => { void refresh(); }, [refresh, treatSaveVersion]);
 
   function chooseSuggestion() {
     setInvitation(suggestion);
@@ -151,9 +160,14 @@ export default function CreatorPromotionsWorkspace() {
 
   async function saveOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSavingOffer(true);
     setError("");
     setNotice("");
+    const availability = evaluatePromotionAvailability(data?.regularTreat, previewPrice);
+    if (!availability.available) {
+      setError(availability.error);
+      return;
+    }
+    setSavingOffer(true);
     try {
       const starts = toIso(startsAt);
       const ends = toIso(endsAt);
@@ -178,6 +192,16 @@ export default function CreatorPromotionsWorkspace() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Offer could not be saved.");
+      if (result.promotion) {
+        const savedPromotion = result.promotion as Promotion;
+        setData((current) => current ? {
+          ...current,
+          promotions: [
+            savedPromotion,
+            ...current.promotions.filter((promotion) => promotion.id !== savedPromotion.id),
+          ],
+        } : current);
+      }
       setNotice("Your offer is saved. It is separate from your Creator Treat invitation.");
       setInvitation("");
       setLimit("");
@@ -376,12 +400,13 @@ export default function CreatorPromotionsWorkspace() {
             <p className={styles.muted}>Prototype only. No payment is processed.</p>
             {previewPrice >= normalPrice && <p className={styles.error}>Offer price must be lower than your regular monthly price.</p>}
           </aside>
-          {!data?.regularTreat?.active && <p className={styles.error}>Enable your Creator Treat before creating an available offer.</p>}
+          {!data?.regularTreat && <p className={styles.error}>Save your regular Creator Treat before creating an available offer.</p>}
+          {data?.regularTreat && !data.regularTreat.active && <p className={styles.error}>Enable your Creator Treat before creating an available offer.</p>}
           {error && <p className={styles.error} role="alert">{error}</p>}
           {notice && <p className={styles.notice} role="status">{notice}</p>}
           <button
             className="button primary"
-            disabled={savingOffer || !data?.regularTreat?.active}
+            disabled={savingOffer}
           >
             {savingOffer ? "Saving offer…" : "Create offer"}
           </button>

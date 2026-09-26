@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { mapCreatorTreatAvailability } from "@/lib/creatorPromotionAvailability";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -43,14 +44,15 @@ export async function PUT(request: Request) {
     const client = await getDb().connect();
     try {
       await client.query("BEGIN");
-      await client.query(
+      const savedTreatResult = await client.query(
       `INSERT INTO creator_treats
          (creator_id, monthly_price_cents, currency, invitation_copy, cta_copy, active, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,now())
        ON CONFLICT (creator_id) DO UPDATE SET
          monthly_price_cents = EXCLUDED.monthly_price_cents, currency = EXCLUDED.currency,
          invitation_copy = EXCLUDED.invitation_copy, cta_copy = EXCLUDED.cta_copy,
-         active = EXCLUDED.active, updated_at = now()`,
+         active = EXCLUDED.active, updated_at = now()
+       RETURNING monthly_price_cents, currency, invitation_copy, cta_copy, active`,
       [creatorId, body.monthlyPriceCents, body.currency, body.invitationCopy.trim(), body.ctaCopy.trim(), body.active],
       );
       await client.query(
@@ -68,7 +70,15 @@ export async function PUT(request: Request) {
         [creatorId, body.monthlyPriceCents, body.active],
       );
       await client.query("COMMIT");
-      return NextResponse.json({ saved: true });
+      const savedTreat = savedTreatResult.rows[0] as Record<string, unknown>;
+      return NextResponse.json({
+        saved: true,
+        treat: {
+          ...mapCreatorTreatAvailability(savedTreat),
+          invitationCopy: String(savedTreat.invitation_copy),
+          ctaCopy: String(savedTreat.cta_copy),
+        },
+      });
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
       throw error;

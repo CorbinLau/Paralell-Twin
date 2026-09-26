@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import {
+  mapCreatorTreatAvailability,
+  prepareCreatorPromotion,
+} from "@/lib/creatorPromotionAvailability";
 import { getDb } from "@/lib/db";
 import { mapCreatorPromotionRow } from "@/lib/creatorPromotions";
 
@@ -36,11 +40,7 @@ export async function GET() {
     ]);
     const treat = treatResult.rows[0] as Record<string, unknown> | undefined;
     return NextResponse.json({
-      regularTreat: treat ? {
-        monthlyPriceCents: Number(treat.monthly_price_cents),
-        currency: String(treat.currency),
-        active: Boolean(treat.active),
-      } : null,
+      regularTreat: treat ? mapCreatorTreatAvailability(treat) : null,
       promotions: promotionResult.rows.map((row) => mapCreatorPromotionRow(row as Record<string, unknown>)),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -79,54 +79,67 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Check the offer details and try again." }, { status: 400 });
   }
   try {
-    const db = getDb();
-    const treatResult = await db.query(
-      `SELECT monthly_price_cents, currency, active
-       FROM creator_treats WHERE creator_id = $1`,
-      [creatorId],
-    );
-    const treat = treatResult.rows[0] as Record<string, unknown> | undefined;
-    if (!treat || !treat.active) {
-      return NextResponse.json({ error: "Save and enable your regular Creator Treat before adding an offer." }, { status: 409 });
+    const client = await getDb().connect();
+    try {
+      await client.query("BEGIN");
+      const treatResult = await client.query(
+        `SELECT monthly_price_cents, currency, active
+         FROM creator_treats WHERE creator_id = $1 FOR UPDATE`,
+        [creatorId],
+      );
+      const treatRow = treatResult.rows[0] as Record<string, unknown> | undefined;
+      const treat = treatRow ? mapCreatorTreatAvailability(treatRow) : null;
+      const preparedPromotion = prepareCreatorPromotion(treat, {
+        type: body.type,
+        promotionalPriceCents: Number(body.promotionalPriceCents),
+        active: body.active !== false,
+      });
+      if (!preparedPromotion.available) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: preparedPromotion.error }, { status: preparedPromotion.status });
+      }
+      const startTime = startsAt ? new Date(startsAt) : new Date();
+      if (endsAt && new Date(endsAt).getTime() <= startTime.getTime()) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "The end date must be after the start date." }, { status: 400 });
+      }
+      const result = await client.query(
+        `INSERT INTO creator_promotions (
+           id, creator_id, promotion_type, status, invitation_copy, cta_copy, copy_origin,
+           promotional_price_cents, normal_monthly_price_cents, currency, eligibility_rule,
+           starts_at, ends_at, redemption_limit
+         ) VALUES (
+           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
+           COALESCE($12::timestamptz, now()),$13,$14
+         ) RETURNING *`,
+        [
+          randomUUID(),
+          creatorId,
+          body.type,
+          preparedPromotion.status,
+          body.invitationCopy.trim(),
+          body.ctaCopy.trim(),
+          body.copyOrigin,
+          body.promotionalPriceCents,
+          preparedPromotion.normalMonthlyPriceCents,
+          preparedPromotion.currency,
+          preparedPromotion.eligibilityRule,
+          startsAt,
+          endsAt,
+          body.redemptionLimit ?? null,
+        ],
+      );
+      await client.query("COMMIT");
+      return NextResponse.json(
+        { promotion: mapCreatorPromotionRow(result.rows[0] as Record<string, unknown>) },
+        { status: 201, headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
     }
-    const regularPrice = Number(treat.monthly_price_cents);
-    if (Number(body.promotionalPriceCents) >= regularPrice) {
-      return NextResponse.json({ error: "The offer price must be lower than your regular monthly price." }, { status: 400 });
-    }
-    const startTime = startsAt ? new Date(startsAt) : new Date();
-    if (endsAt && new Date(endsAt).getTime() <= startTime.getTime()) {
-      return NextResponse.json({ error: "The end date must be after the start date." }, { status: 400 });
-    }
-    const result = await db.query(
-      `INSERT INTO creator_promotions (
-         id, creator_id, promotion_type, status, invitation_copy, cta_copy, copy_origin,
-         promotional_price_cents, normal_monthly_price_cents, currency, eligibility_rule,
-         starts_at, ends_at, redemption_limit
-       ) VALUES (
-         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,
-         COALESCE($12::timestamptz, now()),$13,$14
-       ) RETURNING *`,
-      [
-        randomUUID(),
-        creatorId,
-        body.type,
-        body.active === false ? "DISABLED" : "ACTIVE",
-        body.invitationCopy.trim(),
-        body.ctaCopy.trim(),
-        body.copyOrigin,
-        body.promotionalPriceCents,
-        regularPrice,
-        treat.currency,
-        body.type === "FIRST_MONTH" ? "NEVER_PAID" : "PREVIOUSLY_PAID_INACTIVE",
-        startsAt,
-        endsAt,
-        body.redemptionLimit ?? null,
-      ],
-    );
-    return NextResponse.json(
-      { promotion: mapCreatorPromotionRow(result.rows[0] as Record<string, unknown>) },
-      { status: 201, headers: { "Cache-Control": "no-store" } },
-    );
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "23505") {
       return NextResponse.json({ error: "Pause the existing active offer of this type before enabling another." }, { status: 409 });

@@ -38,6 +38,7 @@ const invitationIdeas = [
 export default function CreatorTreatEditor() {
   const [treat, setTreat] = useState<Treat>(defaults);
   const [ideaIndex, setIdeaIndex] = useState(0);
+  const [treatSaveVersion, setTreatSaveVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -67,6 +68,9 @@ export default function CreatorTreatEditor() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Creator Treat could not be saved.");
+      if (!data.treat) throw new Error("The Treat saved, but its latest state could not be loaded. Refresh and try again.");
+      setTreat(data.treat as Treat);
+      setTreatSaveVersion((version) => version + 1);
       setNotice("Your price and invitation are saved.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Creator Treat could not be saved.");
@@ -162,7 +166,7 @@ export default function CreatorTreatEditor() {
         <p className={styles.muted}>Renews monthly · Cancel anytime</p>
         {!treat.active && <p className={styles.muted}>This offer is paused for new subscribers.</p>}
       </aside>
-      <CreatorPromotionsWorkspace />
+      <CreatorPromotionsWorkspace treatSaveVersion={treatSaveVersion} />
     </div>
   );
 }
