@@ -29,7 +29,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request, context: { params: Promise<{ slug: string }> }) {
   const { slug } = await context.params;
   if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug)) return NextResponse.json({ error: "Creator not found." }, { status: 404 });
+  let stage = "public Creator lookup";
   try {
+    stage = "public Creator lookup";
     const profileResult = await getDb().query(
       `SELECT c.id, c.display_name, c.slug, p.bio, p.short_line, p.presence_line,
               p.hero_media_reference, p.publication_status,
@@ -40,10 +42,12 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       [slug],
     );
     const profile = profileResult.rows[0] as Record<string, unknown> | undefined;
+    stage = "publication gate";
     if (!profile || !isPublishedCreator(profile.publication_status)) {
       return NextResponse.json({ error: "Creator not found." }, { status: 404 });
     }
 
+    stage = "visitor identity resolution";
     const { userId } = await auth();
     const subscriber = userId ? await subscriberForUser(userId) : null;
     let entitled = false;
@@ -52,6 +56,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     let entitlementStatus: "ACTIVE" | "ENDED" | "NONE" = "NONE";
     let hasPreviousPaidSubscription = false;
     if (subscriber) {
+      stage = "relationship and subscription lookup";
       const [subscriptionResult, relationshipResult] = await Promise.all([
         getDb().query(
           `SELECT creator_id, subscriber_id, status, started_at FROM relationship_subscriptions
@@ -85,6 +90,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       }
       relationshipId = (relationshipResult.rows[0] as { id: string } | undefined)?.id ?? null;
     }
+    stage = "content lookup and media entitlement filtering";
     const contentResult = await getDb().query(
       `SELECT id, media_type, media_reference, caption, teaser, visibility, specific_relationship_id
        FROM creator_content_items
@@ -116,24 +122,29 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
         ...(canView ? { mediaReference: item.media_reference } : {}),
       }];
     });
+    stage = "Treat normalization";
     const treat = profile.treat_active ? {
       monthlyPriceCents: Number(profile.monthly_price_cents),
       currency: String(profile.currency),
       invitationCopy: String(profile.invitation_copy ?? ""),
       ctaCopy: String(profile.cta_copy ?? "Stay a little closer"),
     } : null;
+    stage = "visitor attribution identity";
     const attribution = attributionKeyForRequest(request);
     const visitorKey = attribution.key;
+    stage = "attribution transaction acquisition";
     const client = await getDb().connect();
     let touch = null as Awaited<ReturnType<typeof latestCampaignTouch>>;
     let promotion = null as ReturnType<typeof mapCreatorPromotionRow> | null;
     try {
+      stage = "attribution transaction begin";
       await client.query("BEGIN");
       const requestUrl = new URL(request.url);
       const requestedCampaign = requestUrl.searchParams.get("campaign");
       const campaignParameterPresent = requestUrl.searchParams.has("campaign");
       let campaignRow: Record<string, unknown> | undefined;
       if (requestedCampaign && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedCampaign)) {
+        stage = "campaign lookup";
         const campaignResult = await client.query(
           `SELECT ca.id, ca.creator_id, ca.slug, ca.status, ca.label, ca.source_label, ca.promotion_id,
                   p.promotion_type, p.promotional_price_cents, p.normal_monthly_price_cents, p.currency
@@ -169,6 +180,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
             : Number(campaignRow.normal_monthly_price_cents),
           currency: campaignRow.currency == null ? null : String(campaignRow.currency),
         };
+        stage = "campaign visit deduplication and event write";
         if (!await hasRecentCommercialEvent(client, String(profile.id), visitorKey, "CAMPAIGN_VISIT", touch.campaignId)) {
           await recordCommercialEvent(client, {
             id: randomUUID(),
@@ -180,8 +192,10 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           });
         }
       } else if (!campaignParameterPresent) {
+        stage = "existing campaign attribution lookup";
         touch = await latestCampaignTouch(client, String(profile.id), visitorKey);
       }
+      stage = "profile view deduplication and event write";
       if (!await hasRecentCommercialEvent(client, String(profile.id), visitorKey, "PROFILE_VIEW", touch?.campaignId ?? null)) {
         await recordCommercialEvent(client, {
           id: randomUUID(),
@@ -201,6 +215,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       };
       if (treat) {
         if (touch?.campaignId && touch.promotionId) {
+          stage = "campaign offer lookup";
           const promotionResult = await client.query(
             `SELECT * FROM creator_promotions
              WHERE id = $1 AND creator_id = $2 AND status = 'ACTIVE'`,
@@ -209,8 +224,10 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           const candidate = promotionResult.rows[0]
             ? mapCreatorPromotionRow(promotionResult.rows[0] as Record<string, unknown>)
             : null;
+          stage = "campaign offer eligibility";
           if (candidate && isPromotionEligible(candidate, relationshipState)) promotion = candidate;
         } else if (canChooseUnattributedPromotion(campaignParameterPresent, touch?.campaignId ?? null)) {
+          stage = "unattributed offer lookup and eligibility";
           const promotionResult = await client.query(
             `SELECT * FROM creator_promotions
              WHERE creator_id = $1 AND status = 'ACTIVE'
@@ -230,6 +247,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           normalMonthlyPriceCents: null,
           currency: null,
         } : null;
+        stage = "Treat view deduplication and event write";
         if (!await hasRecentCommercialEvent(client, String(profile.id), visitorKey, "TREAT_VIEW", touch?.campaignId ?? null)) {
           await recordCommercialEvent(client, {
             id: randomUUID(),
@@ -256,6 +274,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           normalMonthlyPriceCents: promotion.normalMonthlyPriceCents,
           currency: promotion.currency,
         };
+        stage = "offer view deduplication and event write";
         if (!await hasRecentCommercialEvent(client, String(profile.id), visitorKey, "PROMOTION_VIEW", touch?.campaignId ?? null)) {
           await recordCommercialEvent(client, {
             id: randomUUID(),
@@ -269,6 +288,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
           });
         }
       }
+      stage = "attribution transaction commit";
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
@@ -276,6 +296,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     } finally {
       client.release();
     }
+    stage = "public response construction";
     const response = NextResponse.json({
       profile: {
         creatorId: profile.id, displayName: profile.display_name, slug: profile.slug, bio: profile.bio,
@@ -295,7 +316,16 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     }, { headers: { "Cache-Control": "no-store", "Vary": "Cookie" } });
     setAttributionCookie(response, visitorKey, attribution.shouldSetCookie);
     return response;
-  } catch {
+  } catch (error) {
+    const details = error && typeof error === "object"
+      ? error as { name?: unknown; code?: unknown; message?: unknown }
+      : null;
+    console.error("[public-creator-profile] GET failed", {
+      stage,
+      name: typeof details?.name === "string" ? details.name : "UnknownError",
+      code: typeof details?.code === "string" ? details.code : undefined,
+      message: typeof details?.message === "string" ? details.message.slice(0, 500) : String(error).slice(0, 500),
+    });
     return NextResponse.json({ error: "Creator profile is temporarily unavailable." }, { status: 503 });
   }
 }
