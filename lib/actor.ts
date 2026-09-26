@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { getDb } from "./db";
 import type { RelationshipStage } from "./relationshipBrain";
 
@@ -48,6 +49,29 @@ export async function requireCreatorForUser(
 
 export async function requireCreator(): Promise<{ creatorId: string }> {
   return requireCreatorForUser(await currentUserId());
+}
+
+export async function subscriberForUser(
+  userId: string,
+  db: ActorDatabase = getDb(),
+): Promise<{ subscriberId: string; developmentPreview: boolean } | null> {
+  const result = await db.query<{ subscriber_id: string }>(
+    `SELECT subscriber_id FROM account_links WHERE auth_user_id = $1 AND subscriber_id IS NOT NULL`,
+    [userId],
+  );
+  if (result.rows[0]) return { subscriberId: result.rows[0].subscriber_id, developmentPreview: false };
+  if (process.env.NODE_ENV !== "development") return null;
+  const digest = createHash("sha256").update(userId).digest("hex").slice(0, 24);
+  return { subscriberId: `platform-dev-subscriber-${digest}`, developmentPreview: true };
+}
+
+export async function requireSubscriberForUser(
+  userId: string,
+  db: ActorDatabase = getDb(),
+): Promise<{ subscriberId: string }> {
+  const resolved = await subscriberForUser(userId, db);
+  if (!resolved) throw new AccessError(403, "Subscriber access is not linked to this account.");
+  return { subscriberId: resolved.subscriberId };
 }
 
 export type AuthorizedRelationship = {
