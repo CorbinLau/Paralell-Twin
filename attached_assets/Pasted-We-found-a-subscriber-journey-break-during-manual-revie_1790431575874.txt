@@ -1,0 +1,45 @@
+We found a subscriber-journey break during manual review.
+
+Starting from the published Mira campaign:
+
+Instagram campaign → /c/sample-mira → Talk to me
+
+After tapping Talk to me, the UI changes to:
+
+YOUR RELATIONSHIP HOME · Mira Sample
+
+and the commercial metrics recorded a relationship start.
+
+However, after scrolling through the resulting page, there is no conversation surface, no message history, and no message composer/input.
+
+Do NOT change code yet.
+
+Diagnose the current intended and actual behavior of Talk to me for a public anonymous/free visitor.
+
+Trace:
+
+1. What exact handler/API action runs when Talk to me is pressed?
+2. Does it create a relationship record or only local/development state?
+3. What route/state is shown after that action?
+4. Is there currently any route connecting a public Creator Platform Creator such as sample-mira to the existing Conversation Surface?
+5. Is /creator/mia/chat only an isolated scripted commercial prototype?
+6. Can the existing frozen Conversation Surface be reused by Creator Platform relationships without modifying its frozen behavior?
+7. What identity does an anonymous visitor receive before sign-in, and can that identity actually own/send conversation messages?
+8. Is sign-in currently required anywhere between Talk to me and a real conversation?
+9. Explain why the UI says YOUR RELATIONSHIP HOME when no usable conversation exists.
+
+Important architectural requirement:
+
+The intended subscriber journey is:
+
+Discover / Campaign → Creator Profile → Talk to me → free conversation → chemistry → subscription → persistent Relationship
+
+Talk to me must ultimately mean start talking, not merely create a relationship record and return to a profile state.
+
+But do not implement that yet. First report the existing architecture, the exact missing bridge, and the smallest safe integration path.
+
+Preserve all frozen Conversation/Brain/Presence/Memory/Creator Learning/Relationship Presence behavior. Do not reset beta-b, change fixtures, run migrations, or add payments.
+
+End exactly:
+
+READY_FOR_SUBSCRIBER_CONVERSATION_BRIDGE_REVIEW
