@@ -4,10 +4,18 @@ import { useEffect, useState } from "react";
 
 type ReviewReport = {
   status: string;
+  preflightStatus?: string;
   authenticatedIdentityFingerprint?: string;
   subscriberLinkFingerprint?: string | null;
   reviewSessionActive?: boolean;
+  reviewDiagnostic?:
+    | "COOKIE_NOT_PRESENT"
+    | "COOKIE_INVALID_OR_UNVERIFIABLE"
+    | "OPERATOR_MISMATCH"
+    | "SUBSCRIBER_LINK_MISSING"
+    | "REVIEW_ACTIVE";
   target?: { subscriberId: string; creatorSlug: string; existingFixtureSlug: string };
+  resolvedReviewTarget?: { subscriberId: string; creatorSlug: string; existingFixtureSlug: string } | null;
   miraState?: { relationshipCount: number; messageCount: number; subscriptionCount: number };
   checks?: Record<string, boolean>;
 };
@@ -21,7 +29,10 @@ export default function SubscriberReviewOperatorFlow() {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/dev/subscriber-review", { cache: "no-store" });
+      const response = await fetch("/api/dev/subscriber-review", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
       const data = await response.json() as ReviewReport;
       if (!response.ok) throw new Error("Review identity checks could not be completed.");
       setReport(data);
@@ -41,9 +52,11 @@ export default function SubscriberReviewOperatorFlow() {
     if (report?.status !== "PASS" || !expectedFingerprint) return;
     setBusy(true);
     setError(null);
+    let postSucceeded = false;
     try {
       const response = await fetch("/api/dev/subscriber-review", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "enter", expectedFingerprint }),
       });
@@ -52,9 +65,30 @@ export default function SubscriberReviewOperatorFlow() {
         setReport(result);
         throw new Error("Review session was not started. Re-run the checks and try again.");
       }
+
+      postSucceeded = true;
+      const verificationResponse = await fetch("/api/dev/subscriber-review", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
+      const verification = await verificationResponse.json() as ReviewReport;
+      setReport(verification);
+      const verifiedForSubscriberB =
+        verificationResponse.ok &&
+        verification.reviewSessionActive === true &&
+        verification.reviewDiagnostic === "REVIEW_ACTIVE" &&
+        verification.resolvedReviewTarget?.subscriberId === "beta-fixture-subscriber-b";
+      if (!verifiedForSubscriberB) {
+        const diagnostic = verification.reviewDiagnostic ?? "COOKIE_INVALID_OR_UNVERIFIABLE";
+        setError(`Review activation failed: ${diagnostic}. No navigation occurred.`);
+        return;
+      }
+
       window.location.assign("/c/sample-mira");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Review session was not started.");
+      setError(postSucceeded
+        ? "Review activation could not be verified: COOKIE_INVALID_OR_UNVERIFIABLE. No navigation occurred."
+        : cause instanceof Error ? cause.message : "Review session was not started.");
     } finally {
       setBusy(false);
     }
@@ -68,6 +102,7 @@ export default function SubscriberReviewOperatorFlow() {
     try {
       const response = await fetch("/api/dev/subscriber-review", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "exit", expectedFingerprint }),
       });
@@ -89,7 +124,8 @@ export default function SubscriberReviewOperatorFlow() {
       </p>
       {report && (
         <div aria-live="polite">
-          <p>Review status: {report.status}</p>
+          <p>Preflight status: {report.preflightStatus ?? report.status}</p>
+          <p>Review session: {report.reviewDiagnostic ?? "NOT_VERIFIED"}</p>
           {report.authenticatedIdentityFingerprint && (
             <p>Operator fingerprint: <code>{report.authenticatedIdentityFingerprint}</code></p>
           )}

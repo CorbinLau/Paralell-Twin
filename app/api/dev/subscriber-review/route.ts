@@ -1,7 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { createDevSubscriberReviewToken, DEV_SUBSCRIBER_REVIEW_COOKIE, DEV_SUBSCRIBER_REVIEW_TTL_SECONDS, resolveDevSubscriberReviewUserId } from "@/lib/devSubscriberReviewSession";
+import { createDevSubscriberReviewToken, DEV_SUBSCRIBER_REVIEW_COOKIE, DEV_SUBSCRIBER_REVIEW_TTL_SECONDS, diagnoseDevSubscriberReviewSession } from "@/lib/devSubscriberReviewSession";
 import { CREATOR_B_FINGERPRINT, identityFingerprint } from "@/lib/subscriberALinkPreflight";
 import { readSubscriberReviewPreflight } from "@/lib/subscriberReviewPreflight";
 
@@ -57,11 +57,14 @@ export async function GET() {
 
   try {
     const report = await runReadOnlyPreflight(userId);
-    const effectiveSubscriberUserId = await resolveDevSubscriberReviewUserId(userId);
-    const reviewSessionActive = effectiveSubscriberUserId !== null;
+    const review = await diagnoseDevSubscriberReviewSession(userId);
+    const reviewSessionActive = review.status === "REVIEW_ACTIVE";
     return noStore(NextResponse.json({
       ...report,
+      preflightStatus: report.status,
       reviewSessionActive,
+      reviewDiagnostic: review.status,
+      resolvedReviewTarget: reviewSessionActive ? report.target : null,
       status: reviewSessionActive ? "ACTIVE" : report.status,
     }));
   } catch {

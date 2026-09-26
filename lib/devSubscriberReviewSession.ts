@@ -20,6 +20,18 @@ type ReviewPayload = {
   expiresAt: number;
 };
 
+export type DevSubscriberReviewDiagnostic =
+  | "COOKIE_NOT_PRESENT"
+  | "COOKIE_INVALID_OR_UNVERIFIABLE"
+  | "OPERATOR_MISMATCH"
+  | "SUBSCRIBER_LINK_MISSING"
+  | "REVIEW_ACTIVE";
+
+export type DevSubscriberReviewTokenInspection =
+  | "VALID_FOR_OPERATOR"
+  | "COOKIE_INVALID_OR_UNVERIFIABLE"
+  | "OPERATOR_MISMATCH";
+
 export class InvalidDevSubscriberReviewSessionError extends Error {}
 
 function signature(encodedPayload: string, secret: string) {
@@ -47,13 +59,13 @@ export function createDevSubscriberReviewToken(
   };
 }
 
-export function verifyDevSubscriberReviewToken(
+export function inspectDevSubscriberReviewToken(
   token: string,
   operatorUserId: string,
   secret: string,
   nowSeconds = Math.floor(Date.now() / 1000),
-) {
-  if (!secret || token.length > 1024) return false;
+): DevSubscriberReviewTokenInspection {
+  if (!secret || token.length > 1024) return "COOKIE_INVALID_OR_UNVERIFIABLE";
   const [encodedPayload, encodedSignature, ...extra] = token.split(".");
   if (
     extra.length > 0 ||
@@ -62,7 +74,7 @@ export function verifyDevSubscriberReviewToken(
     !/^[A-Za-z0-9_-]+$/.test(encodedPayload) ||
     !/^[A-Za-z0-9_-]+$/.test(encodedSignature)
   ) {
-    return false;
+    return "COOKIE_INVALID_OR_UNVERIFIABLE";
   }
 
   const actualSignature = Buffer.from(encodedSignature, "base64url");
@@ -71,20 +83,101 @@ export function verifyDevSubscriberReviewToken(
     actualSignature.length !== expectedSignature.length ||
     !timingSafeEqual(actualSignature, expectedSignature)
   ) {
-    return false;
+    return "COOKIE_INVALID_OR_UNVERIFIABLE";
   }
 
   try {
     const payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf8")) as Partial<ReviewPayload>;
-    return payload.version === 1 &&
-      payload.purpose === "subscriber-review" &&
-      payload.operatorFingerprint === identityFingerprint(operatorUserId) &&
-      payload.subscriberId === SUBSCRIBER_B_ID &&
-      Number.isInteger(payload.expiresAt) &&
-      (payload.expiresAt as number) > nowSeconds;
+    if (
+      payload.version !== 1 ||
+      payload.purpose !== "subscriber-review" ||
+      typeof payload.operatorFingerprint !== "string" ||
+      !/^[a-f0-9]{16}$/.test(payload.operatorFingerprint) ||
+      payload.subscriberId !== SUBSCRIBER_B_ID ||
+      !Number.isInteger(payload.expiresAt) ||
+      (payload.expiresAt as number) <= nowSeconds
+    ) {
+      return "COOKIE_INVALID_OR_UNVERIFIABLE";
+    }
+    if (payload.operatorFingerprint !== identityFingerprint(operatorUserId)) {
+      return "OPERATOR_MISMATCH";
+    }
+    return "VALID_FOR_OPERATOR";
   } catch {
-    return false;
+    return "COOKIE_INVALID_OR_UNVERIFIABLE";
   }
+}
+
+export function verifyDevSubscriberReviewToken(
+  token: string,
+  operatorUserId: string,
+  secret: string,
+  nowSeconds = Math.floor(Date.now() / 1000),
+) {
+  return inspectDevSubscriberReviewToken(token, operatorUserId, secret, nowSeconds) === "VALID_FOR_OPERATOR";
+}
+
+export async function diagnoseDevSubscriberReviewSession(operatorUserId: string): Promise<{
+  status: DevSubscriberReviewDiagnostic;
+  subscriberUserId: string | null;
+}> {
+  if (process.env.NODE_ENV !== "development") {
+    return { status: "COOKIE_INVALID_OR_UNVERIFIABLE", subscriberUserId: null };
+  }
+
+  let token: string | undefined;
+  try {
+    token = (await cookies()).get(DEV_SUBSCRIBER_REVIEW_COOKIE)?.value;
+  } catch {
+    return { status: "COOKIE_INVALID_OR_UNVERIFIABLE", subscriberUserId: null };
+  }
+  if (!token) return { status: "COOKIE_NOT_PRESENT", subscriberUserId: null };
+
+  const tokenStatus = inspectDevSubscriberReviewToken(
+    token,
+    operatorUserId,
+    process.env.SESSION_SECRET ?? "",
+  );
+  if (tokenStatus !== "VALID_FOR_OPERATOR") {
+    return { status: tokenStatus, subscriberUserId: null };
+  }
+  if (identityFingerprint(operatorUserId) !== CREATOR_B_FINGERPRINT) {
+    return { status: "OPERATOR_MISMATCH", subscriberUserId: null };
+  }
+
+  const db = getDb();
+  const [linkedIdentity, operatorLink] = await Promise.all([
+    db.query<{ auth_user_id: string; creator_id: string | null }>(
+      `SELECT auth_user_id, creator_id
+       FROM account_links
+       WHERE subscriber_id = $1`,
+      [SUBSCRIBER_B_ID],
+    ),
+    db.query<{ creator_id: string | null; subscriber_id: string | null }>(
+      "SELECT creator_id, subscriber_id FROM account_links WHERE auth_user_id = $1",
+      [operatorUserId],
+    ),
+  ]);
+
+  if (
+    operatorLink.rows.length !== 1 ||
+    operatorLink.rows[0]?.creator_id !== CREATOR_B_ID ||
+    operatorLink.rows[0]?.subscriber_id !== null
+  ) {
+    return { status: "OPERATOR_MISMATCH", subscriberUserId: null };
+  }
+
+  const row = linkedIdentity.rows[0];
+  if (
+    linkedIdentity.rows.length !== 1 ||
+    !row ||
+    row.creator_id !== null ||
+    identityFingerprint(row.auth_user_id) !== SUBSCRIBER_B_LINK_FINGERPRINT
+  ) {
+    return { status: "SUBSCRIBER_LINK_MISSING", subscriberUserId: null };
+  }
+
+  return { status: "REVIEW_ACTIVE", subscriberUserId: row.auth_user_id };
 }
 
 export async function resolveDevSubscriberReviewUserId(operatorUserId: string): Promise<string | null> {
