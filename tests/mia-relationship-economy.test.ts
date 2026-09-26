@@ -5,10 +5,12 @@ import {
   getMiaCommercialSummary,
   getMiaMediaVisibility,
   MIA_MONTHLY_PRICE_CENTS,
+  MIA_PROFILE_COPY,
   MIA_PUBLIC_MEDIA,
   MIA_SUBSCRIBER_MEDIA,
   parseMiaDemoState,
   recordMiaMockGift,
+  shouldOpenMiaSubscriptionSheet,
   startMiaMockSubscription,
 } from "../lib/miaRelationshipEconomy";
 
@@ -30,6 +32,14 @@ test("mock subscription changes relationship state without creating a charge", (
   assert.equal("charges" in next, false);
   assert.equal("paymentIntent" in next, false);
   assert.equal(MIA_MONTHLY_PRICE_CENTS, 1499);
+});
+
+test("a locked subscriber-media preview opens the relationship subscription path, not an individual unlock", () => {
+  assert.equal(shouldOpenMiaSubscriptionSheet(MIA_SUBSCRIBER_MEDIA[0], false), true);
+  assert.equal(shouldOpenMiaSubscriptionSheet(MIA_PUBLIC_MEDIA[0], false), false);
+  assert.equal(shouldOpenMiaSubscriptionSheet(MIA_SUBSCRIBER_MEDIA[0], true), false);
+  assert.equal(MIA_PROFILE_COPY.subscriptionCta, "Fine… coffee's on me");
+  assert.equal(MIA_PROFILE_COPY.renewalDisclosure, "Renews monthly · Cancel anytime");
 });
 
 test("mock Gifts are separate local events and do not mutate subscription or sentiment", () => {

@@ -13,6 +13,20 @@ export const MIA_GIFTS = [
   { id: "flowers", label: "Flowers", amountCents: 2000, note: "A bright spot for the week." },
 ] as const;
 
+export const MIA_PROFILE_COPY = {
+  locationLine: "Sydney · usually up too late",
+  bio: "I’m probably either getting coffee, planning somewhere to disappear for the weekend, or pretending I’ll sleep early tonight.",
+  presence: "Here, when I can be.",
+  publicMediaHeading: "A little bit of me",
+  subscriberMediaHeading: "A little more of me",
+  subscriberMediaSubheading: "things I don't really post anywhere else.",
+  invitation: "okay… nosy aren't you? 😉",
+  privateMediaIntro: "I keep the more private stuff in here.",
+  creatorTreat: "Keep my iced latte problem alive and I'll let you stay.",
+  subscriptionCta: "Fine… coffee's on me",
+  renewalDisclosure: "Renews monthly · Cancel anytime",
+} as const;
+
 export type MiaGiftId = typeof MIA_GIFTS[number]["id"];
 export type MiaMockGift = {
   id: string;
@@ -175,6 +189,13 @@ export function getMiaMediaVisibility(
   subscribed: boolean,
 ): "VISIBLE" | "BLURRED" {
   return media.scope === "PUBLIC" || subscribed ? "VISIBLE" : "BLURRED";
+}
+
+export function shouldOpenMiaSubscriptionSheet(
+  media: Pick<MiaMediaFixture, "scope">,
+  subscribed: boolean,
+): boolean {
+  return media.scope === "SUBSCRIBER" && !subscribed;
 }
 
 export type CommercialPeriod = "month" | "all";

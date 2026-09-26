@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import MiaCommercialPanel from "@/components/relationship-economy/MiaCommercialPanel";
 
 type PendingReply = {
   id: string;
@@ -242,6 +243,7 @@ export default function CreatorDashboardPage() {
         {creatorAccess === "unlinked" && (
           <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
         )}
+        {creatorAccess === "linked" && <MiaCommercialPanel />}
 
         <section className="creatorSummary" aria-label="At a glance">
            <div className="creatorSummaryCard">

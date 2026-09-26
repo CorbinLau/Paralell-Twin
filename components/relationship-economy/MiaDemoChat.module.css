@@ -1,0 +1,31 @@
+.page { width: min(780px,calc(100% - 32px)); margin: 0 auto; padding: 8px 0 62px; }
+.backLink { display: inline-block; margin: 3px 0 20px; color: #806d84; font-size: 13px; }
+.backLink:hover { color: #594660; }
+.heading { margin: 0 4px 21px; }
+.heading > span { color: #9a7890; font-size: 10px; font-weight: 750; letter-spacing: .14em; text-transform: uppercase; }
+.heading h1 { margin: 9px 0 5px; text-align: left; font-size: clamp(42px,7vw,65px); }
+.heading p { margin: 0; color: #887a89; font-size: 13px; line-height: 1.5; }
+.chat { display: flex; min-height: min(690px,calc(100dvh - 230px)); flex-direction: column; overflow: hidden; border: 1px solid #e6dce5; border-radius: 26px; background: rgba(255,255,255,.76); box-shadow: 0 23px 65px rgba(102,72,96,.1); }
+.chatHeader { display: flex; align-items: center; gap: 12px; padding: 16px 19px; border-bottom: 1px solid #eee4eb; background: linear-gradient(110deg,rgba(255,250,249,.95),rgba(247,239,249,.85)); }
+.chatHeader img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+.chatHeader div { display: grid; gap: 3px; }
+.chatHeader strong { color: #514253; font-family: Georgia,serif; font-size: 19px; font-weight: 500; }
+.chatHeader div span { color: #8a7c8c; font-size: 11px; }
+.localLabel { margin-left: auto; padding: 7px 10px; border: 1px solid #e6dce6; border-radius: 999px; color: #8c718e; background: rgba(255,255,255,.66); font-size: 10px; }
+.transcript { display: flex; min-height: 290px; flex: 1; flex-direction: column; align-items: flex-start; gap: 12px; overflow: auto; padding: 22px; background: radial-gradient(circle at 82% 5%,rgba(231,220,244,.38),transparent 50%),linear-gradient(180deg,rgba(251,245,246,.66),rgba(249,245,249,.54)); }
+.dayline { align-self: center; margin: 0 0 7px; color: #a294a3; font-size: 10px; }
+.bubble { max-width: min(80%,520px); margin: 0; padding: 12px 15px; border: 1px solid #efdfdf; border-radius: 19px; border-bottom-left-radius: 6px; color: #504653; background: rgba(255,252,251,.94); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.bubble.you { align-self: flex-end; border-color: #e4d7e9; border-bottom-right-radius: 6px; border-bottom-left-radius: 19px; background: linear-gradient(135deg,#ebe2f1,#f2dfe6); }
+.composer { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid #eadfe8; background: rgba(255,252,252,.9); }
+.composer textarea { min-height: 48px; max-height: 120px; margin: 0; padding: 13px; border: 1px solid #e7dce5; border-radius: 14px; background: #fff; font: inherit; font-size: 14px; resize: vertical; }
+.composer textarea:focus-visible { outline: 2px solid #aa8bb4; outline-offset: 1px; }
+.composer button { min-height: 46px; padding: 0 18px; border: 0; border-radius: 14px; color: white; background: linear-gradient(135deg,#725978,#9b7797); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.composer button:disabled { cursor: not-allowed; opacity: .5; }
+.disclosure { margin: 0; padding: 0 15px 13px; color: #938796; background: rgba(255,252,252,.9); font-size: 10px; line-height: 1.4; text-align: center; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+@media (max-width: 520px) {
+  .chat { min-height: min(720px,calc(100dvh - 205px)); border-radius: 20px; }
+  .transcript { padding: 17px 13px; }
+  .bubble { max-width: 88%; }
+  .localLabel { padding: 6px 8px; font-size: 9px; }
+}
