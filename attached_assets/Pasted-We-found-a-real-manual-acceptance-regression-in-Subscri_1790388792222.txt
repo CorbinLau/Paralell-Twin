@@ -1,0 +1,116 @@
+We found a real manual-acceptance regression in Subscriber Experience v0.1.
+
+Do NOT redesign anything and do NOT expand scope.
+
+Observed exact behavior in the authenticated Creator B development preview:
+
+Route:
+ /chat/beta-b?creatorPreview=1
+
+Sequence:
+1. Subscriber sent:
+   "huge presentation tomorrow 😭"
+2. Relationship Memory created one OPEN_LOOP.
+3. Creator was simulated away.
+4. Simulation advanced 25 hours.
+5. First "Evaluate Presence now":
+   SEND · DUE_OPEN_LOOP · TEXT · delivered
+   Timeline showed:
+   "how’d the presentation go?"
+6. Without changing time, memory, relationship, or sending any new message,
+   "Evaluate Presence now" was clicked again.
+
+Development Presence history now shows TWO entries:
+
+1. SEND · DUE_OPEN_LOOP · TEXT · delivered
+2. SEND · DUE_OPEN_LOOP · TEXT · delivered
+
+The visible conversation timeline currently shows only one
+"how’d the presentation go?"
+
+This means the same already-delivered Open Loop opportunity is being
+evaluated as SEND again. The existing delivery/opportunity deduplication
+is therefore not correctly preventing repeat SEND decisions at the
+Presence evaluation layer.
+
+Fix only this bug.
+
+Required behavior:
+
+After a Presence opportunity has been successfully delivered for a
+specific relationship-scoped opportunity identity:
+
+same relationship
++ same underlying Open Loop
++ same opportunity identity
++ no new qualifying evidence
+
+must NOT produce SEND again.
+
+A repeated evaluation must produce:
+
+NO_SEND
+
+with a deterministic reason such as:
+ALREADY_DELIVERED
+or equivalent existing naming.
+
+Important:
+
+- Deduplication must happen before another delivery attempt.
+- Do not rely on timeline/message insertion accidentally suppressing
+  duplicate visible messages.
+- Preserve the first Presence history entry as SEND/delivered.
+- Record the second evaluation as NO_SEND/already-delivered if the
+  existing history model records evaluations.
+- Do not resolve or delete the Open Loop merely because a proactive
+  check-in was delivered.
+- The Open Loop should remain available for resolution when the
+  Subscriber later answers.
+- A genuinely new Open Loop or newly qualifying opportunity must still
+  be eligible for Presence.
+- Preserve the existing stale-open-loop rule.
+- Preserve NO_SEND as a normal outcome.
+
+Add a regression test reproducing exactly:
+
+create fresh Open Loop
+→ advance until due/fresh
+→ first evaluate = SEND
+→ successful delivery
+→ second evaluate with unchanged state = NO_SEND
+→ only one proactive timeline message exists
+→ Open Loop remains unresolved.
+
+Also verify that after the Subscriber later responds with a result,
+the Open Loop can still resolve normally.
+
+Do NOT modify:
+- Conversation Surface v0.3.1
+- Sentiment Authority
+- Creator Linguistic Fingerprint
+- Presence permissions semantics
+- Creator Presence settings
+- unrelated UI
+- production data/schema
+
+Run:
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Do not publish.
+
+Return:
+1. root cause
+2. exact files changed
+3. where the stable opportunity identity is generated
+4. where delivered opportunity identity is checked
+5. why the second evaluation previously returned SEND
+6. regression tests added
+7. final test count
+8. tsc/build/diff-check results
+
+End with:
+READY_FOR_PRESENCE_DEDUPLICATION_MANUAL_RETEST
