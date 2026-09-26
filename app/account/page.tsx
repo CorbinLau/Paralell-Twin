@@ -5,6 +5,7 @@ import Nav from "@/components/Nav";
 import SubscriberALinkOperatorFlow from "@/components/SubscriberALinkOperatorFlow";
 import SubscriberBLinkOperatorFlow from "@/components/SubscriberBLinkOperatorFlow";
 import SubscriberReviewOperatorFlow from "@/components/SubscriberReviewOperatorFlow";
+import DevCookieTransportProbe from "@/components/DevCookieTransportProbe";
 import { CREATOR_B_FINGERPRINT, identityFingerprint } from "@/lib/subscriberALinkPreflight";
 
 export default async function AccountPage() {
@@ -19,6 +20,7 @@ export default async function AccountPage() {
         <p>Authenticated identity fingerprint: <code>{identityFingerprint(userId)}</code></p>
         {process.env.NODE_ENV === "development" && (
           <>
+            <DevCookieTransportProbe />
             <SubscriberALinkOperatorFlow />
             <SubscriberBLinkOperatorFlow />
             {identityFingerprint(userId) === CREATOR_B_FINGERPRINT && <SubscriberReviewOperatorFlow />}
