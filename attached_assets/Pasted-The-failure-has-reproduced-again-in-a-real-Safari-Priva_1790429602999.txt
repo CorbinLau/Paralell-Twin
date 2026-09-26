@@ -1,0 +1,127 @@
+The failure has reproduced again in a real Safari Private session.
+
+DO NOT restart the development workflow yet.
+
+Exact failing URL:
+
+/c/sample-mira?campaign=saturday-coffee-6b15d74f&utm_source=chatgpt.com
+
+Visible result:
+
+"Creator profile is temporarily unavailable."
+
+This proves the previous "stale development-server state" explanation is insufficient.
+
+The failure is intermittent/reproducible and must be diagnosed while it is currently happening.
+
+IMPORTANT:
+Do not restart first.
+Do not change fixture data first.
+Do not reset anything.
+
+Before any restart, capture the actual server-side exception for this exact request.
+
+Please:
+
+1. Inspect the currently running server logs for the failing anonymous request.
+
+2. Reproduce the exact request against the CURRENT running process, including:
+   campaign=saturday-coffee-6b15d74f
+   utm_source=chatgpt.com
+
+3. Also compare against:
+   /c/sample-mira
+   /c/sample-mira?campaign=saturday-coffee-6b15d74f
+
+4. Identify which exact stage fails:
+
+   public Creator lookup
+   → publication gate
+   → campaign lookup
+   → attribution write
+   → visitor/session identification
+   → Treat lookup
+   → offer eligibility
+   → relationship lookup
+   → media entitlement filtering
+   → RelationshipProfileViewModel normalization
+   → response serialization
+
+5. The public-profile catch-all currently converts the real exception into:
+   "Creator profile is temporarily unavailable."
+
+   Add safe server-side diagnostic logging for the underlying exception if necessary.
+   Do NOT expose stack traces or sensitive internals to the browser.
+
+6. Specifically investigate whether anonymous campaign attribution has a repeat-visit/session/deduplication problem.
+
+The previous automated smoke tests already recorded:
+- 3 campaign visits
+- 3 profile views
+- 3 Treat views
+- 3 offer views
+
+A real browser visit is now failing again, so check:
+- visitor/session cookie handling
+- attribution event uniqueness/deduplication
+- transaction conflicts
+- duplicate event insertion
+- ordering constraints
+- nullable anonymous relationship/subscriber IDs
+- repeated campaign/profile/Treat/offer-view recording
+- concurrency/race conditions
+
+7. Confirm that the unrelated:
+   utm_source=chatgpt.com
+parameter is safely ignored and cannot affect campaign resolution.
+
+Make the smallest safe fix for the ACTUAL captured exception.
+
+Do not merely restart the server and report 200 again.
+
+After the fix, repeatedly test the same anonymous campaign URL against the SAME running process, including repeat visits/session behavior.
+
+Add regression coverage for the captured failure.
+
+Preserve all existing rules:
+- exact campaign ownership/status matching
+- no invalid-campaign fallback
+- relationshipStarted != entitled
+- locked subscriber media references withheld
+- Gifts do not alter relationship truth
+- publication gating
+- server-authoritative entitlement
+
+Do NOT:
+- modify/reset beta-b
+- modify frozen Conversation/Brain/Presence/Memory/Creator Learning/Relationship Presence systems
+- run a schema migration
+- delete/recreate Mira
+- delete/recreate the existing Treat/Offer/Campaign merely to make the test pass
+- add real payments
+
+Run:
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Report:
+- captured exception
+- precise root cause
+- precise code fix
+- why restart temporarily appeared to fix it
+- repeat-visit behavior
+- whether utm_source was irrelevant
+- direct-profile result
+- campaign-profile result
+- $7.49 eligibility result
+- attribution result
+- total tests
+- no migration
+- beta-b unchanged
+- frozen systems unchanged
+
+End exactly:
+
+READY_FOR_INTERMITTENT_CAMPAIGN_503_RETEST
