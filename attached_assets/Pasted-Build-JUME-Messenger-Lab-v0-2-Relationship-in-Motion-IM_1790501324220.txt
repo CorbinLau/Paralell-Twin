@@ -1,0 +1,620 @@
+Build JUME Messenger Lab v0.2 — “Relationship in Motion”.
+
+IMPORTANT:
+This is a DEVELOPMENT-ONLY visual/interaction study.
+
+Modify only the existing Messenger Lab inside /dev/brand-lab.
+Do not modify production Conversation or any production/frozen subsystem.
+Do not publish.
+
+v0.1 successfully revealed an important problem:
+
+Relationship Atmosphere cannot be communicated primarily by changing background color.
+
+For v0.2, redesign the four states so atmosphere emerges from:
+
+Relationship Depth
+× Conversation Rhythm
+× Context
+× Human Presence
+× Media Intimacy
+× Surface
+
+Background color is only a supporting layer.
+
+==================================================
+CORE PRODUCT PRINCIPLE
+==================================================
+
+The relationship should be FELT, not scored.
+
+Do not show in proposed product UI:
+- relationship level
+- intimacy score
+- streak
+- day count
+- heat meter
+- XP
+- memory badges
+- “she remembered” badges
+- “human-authored example”
+- debug labels
+
+LAB controls may still show state information outside the Messenger.
+
+The Messenger itself must communicate the state naturally.
+
+==================================================
+IMPORTANT CHANGE FROM v0.1
+==================================================
+
+REMOVE the requirement that all four states use identical conversation text.
+
+That constraint made the prototype unrealistic.
+
+Instead:
+
+Keep constant:
+- same Creator: Mia
+- same subscriber
+- same core visual identity
+- same underlying relationship continuity
+- same Messenger component grammar
+
+But allow conversation content, rhythm, media and context to differ appropriately by relationship state.
+
+The four states should feel like moments from the SAME evolving Mia relationship.
+
+==================================================
+STATE 1 — JUST MET
+==================================================
+
+Internal state:
+Relationship Depth = Low
+Conversation Heat = Light / playful
+Surface = JUME ☀️
+
+Emotional test:
+
+“I notice her.”
+“I want to keep talking.”
+
+This state should sell CHEMISTRY, not HISTORY.
+
+Do not use:
+- remembered presentation
+- Shared Moment
+- Open Loop callback
+- meaningful Human Appearance
+- private relationship history
+
+Use a short playful getting-to-know-you exchange.
+
+For example:
+
+Subscriber:
+“you actually reply fast 😂”
+
+Mia:
+“sometimes. don’t get used to it”
+
+Subscriber:
+“too late”
+
+Mia:
+“dangerous answer”
+
+Continue naturally for only a few messages if needed.
+
+Important:
+Do not over-write it.
+It should feel like a real messaging product, not screenplay dialogue.
+
+Visual:
+- warm ivory
+- restrained violet
+- generous but not editorial whitespace
+- medium-radius subscriber bubbles
+- Mia messages can be more open
+- Mia identity should be visually stronger than in v0.1
+
+Creator > Message > UI.
+
+==================================================
+STATE 2 — ESTABLISHED
+==================================================
+
+Internal state:
+Relationship Depth = Established
+Conversation Heat = Normal
+Surface = JUME ☀️
+
+Emotional test:
+
+“She knows me.”
+
+Use the presentation memory sequence because this was one of the strongest parts of v0.1:
+
+Earlier:
+Subscriber:
+“huge presentation tomorrow 😭”
+
+Later:
+Mia:
+“how’d the presentation go?”
+
+Subscriber:
+“it went really well 😭 I think I nailed it”
+
+Mia:
+“you nailed it 😭 knew you had it in you.”
+
+Later:
+Subscriber:
+“you remembered that I was nervous?”
+
+Mia:
+“of course I did.”
+
+The interface must NOT display a “She remembered” badge.
+
+The fact that Mia remembered IS the UI.
+
+Allow one natural voice moment or private everyday media moment if useful.
+
+This state should feel lived-in without looking dramatically more saturated than Just Met.
+
+Relationship depth should primarily emerge from context.
+
+==================================================
+STATE 3 — HEATED TONIGHT
+==================================================
+
+Internal state:
+Relationship Depth = SAME as Established
+Conversation Heat = Temporarily High
+Surface = JUME ☀️
+
+This is NOT After Dark.
+
+Emotional test:
+
+“I really want to keep talking to her.”
+
+The main difference must be RHYTHM and TENSION, not a pink background.
+
+Use an established relationship having an unusually magnetic conversation tonight.
+
+Example tone:
+
+Mia:
+“you’re still awake?”
+
+Subscriber:
+“you are too”
+
+Mia:
+“that’s not an answer”
+
+Subscriber:
+“maybe you’re the reason”
+
+Mia:
+“careful”
+
+Do not mechanically copy this if better natural dialogue is available.
+
+Requirements:
+- noticeably shorter reply intervals
+- message clustering
+- fewer unnecessary timestamps
+- slightly tighter vertical rhythm
+- subtle increase in warmth
+- richer violet/plum only selectively
+- Creator identity remains dominant
+
+A photo or voice moment may emerge from conversation context.
+
+For example:
+
+Mia:
+“okay wait 😂”
+
+[photo]
+
+The media should feel like something she sent IN THIS MOMENT,
+not a gallery asset inserted into the UI.
+
+Do not make the content explicit.
+
+Do not use:
+- fire icons
+- heat meter
+- relationship score
+- neon
+- automatic After Dark transition
+
+The state should be able to cool naturally back to Established.
+
+==================================================
+STATE 4 — JUME AFTER DARK 🌙
+==================================================
+
+This is the visual study for the separate Web 18+ surface.
+
+It is NOT dark mode.
+It is NOT automatically triggered by Conversation Heat.
+
+Entry must remain an explicit surface change.
+
+Core feeling:
+
+“Same Mia.
+Same relationship.
+Another room.”
+
+Internal emotional test:
+
+“I want her.”
+
+Do NOT display that sentence in product UI.
+
+No explicit sexual imagery is required for this prototype.
+
+We are testing the design language.
+
+--------------------------------
+AFTER DARK VISUAL LANGUAGE
+--------------------------------
+
+Make the difference immediately perceptible.
+
+Use:
+- graphite / near-black foundation
+- deep wine
+- plum
+- orchid
+- ember / warm amber
+- warm skin photography
+
+But DO NOT simply tint the whole UI purple-black.
+
+Creator photography should provide much of the emotional color.
+
+Media may become:
+- larger
+- more immersive
+- closer to edge-to-edge
+- less card-like
+
+Conversation may become:
+- slightly tighter
+- more intimate
+- higher contrast
+- less editorial
+- visually quieter around media
+
+Message corner radius may tighten slightly relative to JUME ☀️.
+
+Composer may feel:
+- darker
+- more integrated into the room
+- closer / more private
+
+But preserve enough shared structure that the user immediately knows:
+“This is still my conversation with Mia.”
+
+Avoid:
+- porn-site black + bright red
+- neon nightclub
+- casino/VIP aesthetics
+- excessive glow
+- excessive emoji
+- generic adult-site visual language
+
+Desired result:
+
+☀️ JUME feels like being together in daylight/evening.
+
+🌙 After Dark feels like the door closed and the room changed.
+
+--------------------------------
+AFTER DARK CONVERSATION
+--------------------------------
+
+Do NOT reuse the presentation conversation as the main After Dark content.
+
+Relationship Memory still exists, but the CURRENT MOMENT must fit the surface.
+
+Use an established relationship and a more private late-night exchange.
+
+Keep it suggestive/flirtatious but non-explicit for this visual prototype.
+
+The purpose is to test atmosphere, not adult-content boundaries.
+
+==================================================
+HUMAN APPEARANCE
+==================================================
+
+v0.1 used:
+“human-authored example”
+
+Remove this from the Messenger.
+
+Create a subtle production-like Human Appearance treatment.
+
+The user should naturally notice:
+“Wait — this is actually Mia.”
+
+Possible ingredients:
+- slightly stronger Creator avatar/presence
+- subtle warmth local to the message
+- tiny understated human distinction if necessary
+- different micro-treatment from Twin continuity
+
+Do NOT use:
+- REAL HUMAN
+- HUMAN ONLINE
+- giant badges
+- confetti
+- gamification
+- fake scarcity
+
+Human Appearance must remain emotionally significant precisely because it is understated.
+
+==================================================
+MESSAGE GRAMMAR
+==================================================
+
+Reduce the “luxury editorial layout” feeling from v0.1.
+
+Remove most horizontal divider lines.
+
+Dates such as:
+Today
+Yesterday
+
+should be quiet text, not large rules spanning the conversation.
+
+Do not turn everything into bubbles.
+
+Target grammar:
+
+Subscriber:
+contained message
+approximately 12–14px radius
+
+Twin / Mia:
+more open message treatment where appropriate
+
+Human Mia:
+open Creator-led treatment
+
+Voice:
+break the bubble
+
+Photo/video:
+break the bubble
+
+Important principle:
+
+“Conversation is soft-edged.
+Moments are allowed to break the bubble.”
+
+==================================================
+CREATOR PRESENCE
+==================================================
+
+Mia is currently visually too small in some v0.1 moments.
+
+Increase the feeling that the USER IS TALKING TO MIA.
+
+Do this without repeating a giant avatar beside every message.
+
+Use natural message clustering.
+
+Possible structure:
+
+[Mia avatar]
+Mia
+message
+message
+
+Then later another cluster when needed.
+
+The user should notice:
+Mia
+before
+typographic design.
+
+Creator → Relationship → Desire → Brand.
+
+==================================================
+VOICE
+==================================================
+
+Simplify the v0.1 boutique/editorial waveform.
+
+Make voice feel like something Mia sent.
+
+Prefer:
+Creator identity
++ play control
++ waveform/progress
++ duration
+
+Transcription may exist but should be visually secondary.
+
+The emotional object is:
+her voice.
+
+Not:
+the audio-player component.
+
+Static only for this lab.
+No playback required.
+
+==================================================
+PRIVATE MEDIA
+==================================================
+
+Keep photography dominant.
+
+Avoid nested cards around photos.
+
+For established/private moments:
+the image should temporarily take over the conversation visually.
+
+Important:
+
+Private ≠ necessarily explicit.
+Private means:
+less public,
+more everyday,
+more personal,
+more contextual.
+
+A photo should feel more valuable because:
+“Mia sent this here.”
+
+Not merely because:
+“this is a beautiful image.”
+
+==================================================
+RELATIONSHIP ATMOSPHERE MODEL
+==================================================
+
+Use this conceptual model in the lab documentation:
+
+Relationship Atmosphere =
+Conversation History
++ Memory Signals
++ Interaction Rhythm
++ Human Presence
++ Media Intimacy
++ Environmental Treatment
+
+Environmental color is supporting evidence, not the primary mechanism.
+
+Do NOT implement a production algorithm.
+
+Use deterministic local fixtures only.
+
+==================================================
+IMPORTANT FUTURE PRINCIPLE
+==================================================
+
+Do not directly map:
+days chatting → intimacy
+
+Do not directly map:
+message count → intimacy
+
+Do not map:
+subscription spend → intimacy
+
+Do not map:
+Gift amount → intimacy
+
+Commercial Value ≠ Relationship Depth.
+
+Relationship depth may later derive from meaningful evidence such as:
+- Shared Moments
+- resolved Open Loops
+- remembered context
+- Human Appearance
+- recurring interaction patterns
+- mutual conversational continuity
+
+But do NOT implement that logic here.
+
+==================================================
+LAB COMPARISON
+==================================================
+
+Keep four selectable states:
+
+01 Just Met
+02 Established
+03 Heated Tonight
+04 After Dark
+
+Keep Lab Information outside the Messenger.
+
+Add one useful comparison capability if practical:
+
+“Hide Lab Labels”
+
+When enabled, the viewer should see only the Messenger.
+
+This is important.
+
+The design test is:
+
+Can someone distinguish the four emotional states WITHOUT reading the labels?
+
+If not, the design is not working yet.
+
+==================================================
+MOBILE-FIRST
+==================================================
+
+The most important view is approximately 390px.
+
+At 390px it must look like a REAL messaging product,
+not a brand-board scaled down.
+
+Also verify:
+768px
+1280px
+
+No horizontal overflow.
+
+==================================================
+DO NOT TOUCH
+==================================================
+
+No production Conversation changes.
+No Relationship Brain changes.
+No Relationship Memory changes.
+No Presence changes.
+No Human Takeover changes.
+No Protected Media changes.
+No Creator Learning changes.
+No payment changes.
+No subscription changes.
+No database changes.
+No API/provider calls.
+No real messages.
+No real media delivery.
+No beta-b mutation.
+No After Dark production implementation.
+No publishing.
+
+==================================================
+FINAL VERIFICATION
+==================================================
+
+Verify:
+
+1. Just Met communicates chemistry without relationship history.
+2. Established communicates familiarity through remembered context.
+3. Heated Tonight has the SAME long-term relationship depth as Established but visibly different temporary rhythm.
+4. After Dark cannot be mistaken for ordinary Dark Mode.
+5. After Dark still unmistakably feels like the SAME Mia relationship.
+6. Human Appearance is noticeable without debug language or gamification.
+7. Photos feel contextual rather than inserted.
+8. Voice feels personal rather than like a design component.
+9. Horizontal divider clutter is substantially reduced.
+10. Creator identity dominates UI decoration.
+11. Hide Lab Labels allows blind visual comparison.
+12. 390 / 768 / 1280 layouts work.
+13. No production/frozen subsystem changed.
+14. TypeScript/build/git diff checks pass.
+15. Report exactly which files changed.
+
+Do not continue beyond this study.
+
+Finish exactly with:
+
+READY_FOR_JUME_MESSENGER_LAB_V0_2_REVIEW
