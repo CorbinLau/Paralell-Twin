@@ -58,7 +58,9 @@ export default function ConversationDesignSystem() {
           <div>
             <strong>JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN</strong>
             <p>Messenger Lab v0.2 is accepted and frozen except for genuine regression fixes.</p>
-            <p>Conversation Design System v1 is provisional and not frozen.</p>
+            <strong>JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN</strong>
+            <p>Conversation Design System v1 is accepted and frozen except for genuine regression fixes.</p>
+            <p>Development-only guidance; no production interface or behavior was changed.</p>
           </div>
         </aside>
 
@@ -102,11 +104,11 @@ export default function ConversationDesignSystem() {
                   <div className={styles.youMessage}>I did. It actually went better than I expected.</div>
                   <time>7:44 pm</time>
                 </div>
-                <div className={`${styles.cluster} ${styles.fromMia} ${styles.humanCluster}`}>
+                <div className={`${styles.cluster} ${styles.fromMia}`}>
                   <Avatar small />
                   <div className={styles.clusterBody}>
-                    <span className={styles.creatorName}>Mia</span>
-                    <p className={styles.humanMessage}>I had a feeling you’d find your footing once you got started.</p>
+                    <span className={styles.creatorName}>Mia<span className={styles.creatorPresenceMark} aria-hidden="true" /></span>
+                    <p className={styles.twinMessage}>I had a feeling you’d find your footing once you got started.</p>
                     <time>7:46 pm</time>
                   </div>
                 </div>
@@ -272,7 +274,8 @@ export default function ConversationDesignSystem() {
                 <p className={styles.miniLabel}>Visual exploration vocabulary</p>
                 <div className={styles.vocabTags}><span>Everyday</span><span>Personal</span><span>Flirty</span><span>Suggestive</span></div>
                 <p>These are visual explorations, not a moderation taxonomy. The value is “Mia sent this here.” Privacy never implies explicitness.</p>
-                <p>A human appearance is a personal moment in the thread, not a guaranteed subscription or gift benefit. No “REAL HUMAN” or “ONLINE” label, scarcity trick, countdown, or confetti.</p>
+                <p>Human Appearance is a presence change, not a message type. The signature belongs to the Creator cluster identity, not to every message.</p>
+                <p>Human presence is scarce and understated, never guaranteed by subscription or Gift and never purchased through spend. No “HUMAN,” “REAL,” or “ONLINE” badge, countdown, scarcity indicator, or confetti.</p>
               </div>
               <div className={styles.photoLimit}>
                 <span className={styles.limitMark} aria-hidden="true">↗</span>
@@ -351,7 +354,7 @@ export default function ConversationDesignSystem() {
 
         <footer className={styles.footer}>
           <span>JUME · CONVERSATION DESIGN · LOCAL SPECIMEN</span>
-          <p>READY_FOR_JUME_CONVERSATION_DESIGN_SYSTEM_V1_REVIEW</p>
+          <p>JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN</p>
         </footer>
       </div>
     </section>

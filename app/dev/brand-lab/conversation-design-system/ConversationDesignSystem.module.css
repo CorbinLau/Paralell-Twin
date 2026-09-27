@@ -319,6 +319,16 @@
   font-weight: 650;
 }
 
+.creatorPresenceMark {
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--jcds-warm);
+  vertical-align: middle;
+}
+
 .youMessage,
 .subscriberSample {
   max-width: 100%;
@@ -335,8 +345,7 @@
   border-radius: 13px 13px 5px 13px;
 }
 
-.twinMessage,
-.humanMessage {
+.twinMessage {
   max-width: 100%;
   margin: 0;
   padding: 3px 5px 4px 2px;
@@ -344,25 +353,6 @@
   font-size: 13px;
   line-height: 1.52;
   overflow-wrap: anywhere;
-}
-
-.humanMessage {
-  color: #4c3b3c;
-}
-
-.humanCluster .clusterBody {
-  position: relative;
-}
-
-.humanCluster .clusterBody::before {
-  position: absolute;
-  top: 17px;
-  left: -7px;
-  width: 2px;
-  height: 17px;
-  border-radius: 2px;
-  background: #bd8d7f;
-  content: "";
 }
 
 .cluster time,
@@ -1297,8 +1287,7 @@
   }
 
   .youMessage,
-  .twinMessage,
-  .humanMessage {
+  .twinMessage {
     font-size: 12px;
   }
 
@@ -1306,8 +1295,7 @@
     padding: 8px 10px;
   }
 
-  .twinMessage,
-  .humanMessage {
+  .twinMessage {
     padding-top: 2px;
   }
 

@@ -1,0 +1,206 @@
+Perform the FINAL review correction for JUME Conversation Design System v1, then freeze it.
+
+This is a very small, targeted correction.
+
+DO NOT redesign the Design System.
+DO NOT create v2.
+DO NOT modify Messenger Lab v0.2.
+DO NOT modify production UI.
+DO NOT publish.
+
+==================================================
+FINAL REVIEW RESULT
+==================================================
+
+Manual review accepted:
+
+01 Conversation / real-feeling thread — ACCEPTED
+02 Message Grammar — ACCEPTED
+03 Rhythm, Not a Score — ACCEPTED
+04 Human Presence & Media — ACCEPTED conceptually
+05 Twin Continuity — ACCEPTED
+06 Commerce & Care — ACCEPTED
+07 After Dark Surface — ACCEPTED
+08 Provisional Tokens — ACCEPTED
+
+The core model is accepted:
+
+Relationship Depth
+× Conversation Heat
+× Surface
+
+These are separate dimensions.
+
+Commercial Value is NOT a relationship dimension.
+
+==================================================
+ONE REQUIRED CORRECTION
+==================================================
+
+The current Human Creator specimen uses a coral vertical line beside the human-authored message.
+
+This is not the desired final design-system rule.
+
+A vertical line can read as:
+- highlighted message
+- quotation
+- important message
+
+rather than:
+“The real Creator personally entered the conversation.”
+
+Replace this concept with:
+
+HUMAN APPEARANCE = CREATOR-PRESENCE MICRO-SIGNATURE
+
+Core rule:
+
+Human Appearance is a presence change,
+not a different message type.
+
+Twin Mia and Human Mia remain the SAME Mia,
+inside the SAME conversation identity.
+
+Do NOT create:
+- HUMAN badge
+- REAL badge
+- HUMAN ONLINE
+- different account styling
+- giant icon
+- colored message box
+- special human bubble
+- confetti
+- glow effect
+- countdown
+- scarcity indicator
+
+Instead, create one extremely subtle and reusable
+cluster-level Creator-presence signature.
+
+It should appear at the BEGINNING of a Human Creator cluster,
+not beside every human-authored message.
+
+Possible visual ingredients may include:
+- Mia’s normal cluster avatar
+- Mia’s normal name
+- one tiny warm presence mark near the cluster identity
+- extremely subtle local warmth around identity only
+
+Keep the message body using the same Creator conversation grammar.
+
+The mark should be:
+
+subtle enough that it does not interrupt conversation,
+consistent enough that a subscriber can learn its meaning over time.
+
+The emotional discovery should be:
+
+“Wait — this is actually Mia.”
+
+not:
+
+“The UI is announcing a human operator.”
+
+==================================================
+DOCUMENT THE RULE
+==================================================
+
+Update the Human Appearance design-system text to explicitly state:
+
+“Human Appearance is a presence change, not a message type.”
+
+And:
+
+“The signature belongs to the Creator cluster identity, not to every message.”
+
+Keep:
+
+“A moment, not a promise.”
+
+Human Appearance remains:
+- scarce
+- understated
+- not guaranteed by subscription
+- not guaranteed by Gift
+- not purchased through spend
+
+==================================================
+PRESERVE ACCEPTED PRINCIPLES
+==================================================
+
+Do not alter these accepted principles:
+
+“The interface recedes. Mia stays.”
+
+“Conversation is soft-edged.
+Moments are allowed to break the bubble.”
+
+“Relationship depth is felt, never scored.”
+
+“Rhythm first. Color second.”
+
+“Twin makes Mia more present, not more perfect.”
+
+“Variation without substitution.”
+
+“Spend cannot tell the story.”
+
+“After Dark is a different room.”
+
+“Same Mia. Same relationship. Another room.”
+
+Preserve:
+
+Relationship Depth × Conversation Heat × Surface
+
+Do not introduce a fourth relationship axis for money.
+
+==================================================
+TOKENS
+==================================================
+
+Keep current token values provisional.
+
+Do not spend this task tuning individual pixel values.
+
+They are accepted as a useful starting scale for future production implementation.
+
+==================================================
+FREEZE
+==================================================
+
+After making ONLY the Human Creator visual-signature correction:
+
+Mark:
+
+JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN
+
+Create/update appropriate project status/memory documentation.
+
+Conversation Design System v1 is then frozen except for genuine regression fixes.
+
+Do NOT apply it to production in this task.
+
+==================================================
+VERIFY
+==================================================
+
+Verify:
+
+1. Human Creator no longer uses the coral vertical-line message treatment as the defining signature.
+2. Human Appearance is represented at Creator cluster identity level.
+3. Twin and Human still unmistakably appear as the same Mia.
+4. No Human/Real/Online badge was introduced.
+5. Messenger Lab v0.2 remains unchanged.
+6. No production Conversation UI changed.
+7. No product behavior changed.
+8. No database/schema/API/provider changes.
+9. 390 / 768 / 1280 layouts remain valid.
+10. TypeScript/build/git diff checks pass.
+11. Report exactly which files changed.
+
+Do not begin production migration.
+
+Finish exactly with:
+
+JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN
