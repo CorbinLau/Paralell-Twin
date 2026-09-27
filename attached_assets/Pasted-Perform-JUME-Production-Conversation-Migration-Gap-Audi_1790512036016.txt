@@ -1,0 +1,359 @@
+Perform:
+
+JUME Production Conversation Migration Gap Audit v0.1
+
+IMPORTANT:
+AUDIT ONLY.
+
+Do NOT modify production UI.
+Do NOT modify production behavior.
+Do NOT migrate components.
+Do NOT refactor.
+Do NOT publish.
+
+The following are now frozen:
+
+JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN
+
+JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN
+
+The Brand Lab phase is complete.
+
+We are now preparing a controlled migration of the accepted Conversation Design System into the real JUME Conversation Surface.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Inspect the CURRENT production Conversation implementation and compare it against:
+
+JUME Conversation Design System v1
+
+Produce a precise migration gap audit.
+
+Answer:
+
+“What must change visually in production Conversation to conform to the frozen Design System, while preserving all existing product behavior?”
+
+Do NOT make the changes yet.
+
+==================================================
+PRIMARY PRODUCTION SURFACES TO INSPECT
+==================================================
+
+Inspect the actual current implementation used by:
+
+/chat/emma
+
+and the shared production Conversation components/styles it depends on.
+
+Also inspect beta-b only where needed to understand existing behavior:
+
+/chat/beta-b?creatorPreview=1
+
+Do NOT mutate beta-b data.
+
+Determine whether these routes share the same Conversation component architecture.
+
+==================================================
+PROTECT FROZEN BEHAVIOR
+==================================================
+
+The migration must NOT alter the semantics or behavior of:
+
+Conversation Surface v0.3.1
+Relationship Brain
+Relationship Memory
+Open Loops
+Presence
+Presence delivery/deduplication
+Human Takeover
+Human Appearance event semantics
+Protected Media authorization
+Creator Learning
+Creator Dashboard
+subscription
+Gift
+commercial events
+authentication
+media authorization
+database/schema
+provider/API behavior
+
+Identify any visual change that could accidentally interfere with these systems.
+
+==================================================
+AUDIT AGAINST DESIGN SYSTEM
+==================================================
+
+Compare production against these accepted areas:
+
+1. Conversation container / viewport
+2. Creator header / identity
+3. Subscriber message grammar
+4. Twin message grammar
+5. message clustering
+6. Creator cluster identity
+7. Human Appearance micro-signature
+8. timestamps
+9. Today / Yesterday markers
+10. spacing / density
+11. voice messages
+12. Creator photo
+13. Creator video if currently supported
+14. utility/system messages
+15. composer
+16. mobile layout
+17. desktop layout
+18. temporary Conversation Heat presentation capability
+19. JUME ☀️ atmosphere
+20. future After Dark compatibility
+
+==================================================
+HUMAN APPEARANCE
+==================================================
+
+Pay special attention to the current production Human Takeover / Human Appearance rendering.
+
+The frozen rule is:
+
+Human Appearance is a presence change,
+not a message type.
+
+The signature belongs to the Creator cluster identity,
+not to every human message.
+
+Determine:
+
+- how human-authored messages are currently identified in data
+- how they are currently rendered
+- whether rendering changes can be made without changing event semantics
+- whether multiple consecutive human messages can form one Creator cluster
+- where the tiny Creator-presence micro-signature should eventually attach
+
+DO NOT implement it.
+
+==================================================
+MESSAGE CLUSTERING
+==================================================
+
+Inspect whether current production messages are rendered independently or already grouped.
+
+Determine what would be required to achieve:
+
+Creator identity carried by a cluster.
+
+Example conceptual structure:
+
+Mia
+message
+message
+
+instead of:
+
+Mia + message
+Mia + message
+
+Important:
+
+Do not change message ordering.
+Do not change message ownership.
+Do not change persisted messages.
+Do not change provider output.
+
+This must eventually be presentation-only.
+
+==================================================
+VOICE + MEDIA
+==================================================
+
+Inspect how voice and protected media are currently rendered.
+
+Determine whether the Design System can be applied without touching:
+
+media authorization
+entitlement checks
+signed access
+HUMAN_ONLY semantics
+Content Library permissions
+storage
+
+The migration should change presentation only.
+
+Flag anything where styling and authorization are currently too tightly coupled.
+
+==================================================
+CONVERSATION HEAT
+==================================================
+
+Do NOT implement Heat logic.
+
+Determine only whether the current component architecture could later support a presentation state such as:
+
+normal
+temporary-heated
+
+without modifying Relationship Depth.
+
+Heat is temporary presentation context.
+
+It must never automatically trigger After Dark.
+
+If no production Heat state exists, record:
+
+FUTURE CAPABILITY — NOT REQUIRED FOR INITIAL MIGRATION
+
+Do not invent a production algorithm.
+
+==================================================
+AFTER DARK
+==================================================
+
+Do NOT implement After Dark.
+
+Audit whether the current Conversation architecture can eventually support an explicit surface variant:
+
+JUME ☀️
+JUME After Dark 🌙
+
+while sharing:
+
+Creator identity
+relationship
+history
+memory
+conversation grammar
+
+Record architectural blockers only.
+
+After Dark is NOT part of the initial production migration.
+
+==================================================
+MOBILE FIRST
+==================================================
+
+Treat approximately 390px as the primary production target.
+
+Also inspect:
+768px
+1280px
+
+Identify any existing production layout assumptions that conflict with the frozen system.
+
+==================================================
+CLASSIFY EVERY GAP
+==================================================
+
+For every identified gap assign:
+
+P0 — required for Design System correctness
+
+P1 — important polish / identity
+
+P2 — optional / future
+
+Also assign migration risk:
+
+LOW
+MEDIUM
+HIGH
+
+And identify likely files/components involved.
+
+==================================================
+MIGRATION PHASES
+==================================================
+
+Propose the smallest safe migration sequence.
+
+Prefer something like:
+
+Phase A
+Foundation:
+spacing
+typography
+message radius
+timestamps
+date markers
+composer
+container
+
+Phase B
+Message grammar:
+Subscriber
+Twin
+Creator clusters
+
+Phase C
+Human Appearance micro-signature
+
+Phase D
+Voice + media presentation
+
+Phase E
+optional future Heat presentation capability
+
+After Dark must remain a separate future project.
+
+But inspect the actual code first and change this sequence if the architecture requires it.
+
+==================================================
+IMPORTANT
+==================================================
+
+Do not assume Brand Lab components should be copied into production.
+
+The Design System defines principles and behavior-independent visual grammar.
+
+Production should adapt those principles to the existing production architecture.
+
+Avoid unnecessary component rewrites.
+
+Prefer:
+
+small presentation changes
+over
+large structural refactors.
+
+==================================================
+DELIVERABLE
+==================================================
+
+Create a development/audit document containing:
+
+1. Current production Conversation architecture
+2. Frozen Design System target
+3. Gap matrix
+4. Risk matrix
+5. Files/components affected
+6. Frozen behavior dependencies
+7. Proposed migration phases
+8. Explicit DO-NOT-TOUCH boundaries
+9. Recommended first implementation slice
+10. Rollback strategy
+
+The recommended first implementation slice should be SMALL and visually meaningful.
+
+Do NOT execute it.
+
+==================================================
+VERIFY
+==================================================
+
+Confirm:
+
+- no production file changed
+- no production UI changed
+- no database/schema changed
+- no beta-b mutation
+- no API/provider behavior changed
+- no frozen subsystem changed
+- Messenger Lab v0.2 unchanged
+- Conversation Design System v1 unchanged
+- nothing published
+
+If documentation/memory files are added or updated, report them exactly.
+
+Finish exactly with:
+
+READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1_REVIEW
