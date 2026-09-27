@@ -100,7 +100,7 @@
 .checkboxRow input { width: 18px !important; min-height: 18px !important; margin: 2px 0 0; accent-color: #80678a; }
 .checkboxRow span { display: grid; gap: 4px; }
 .checkboxRow small { color: var(--muted); font-size: 12px; line-height: 1.4; }
-.fieldNote { padding: 11px 13px; border-radius: 12px; color: #716377; background: #f7f2f7; font-size: 13px; line-height: 1.5; }
+.fieldNote { display: block; margin-top: 8px; padding: 11px 13px; border-radius: 12px; color: #716377; background: #f7f2f7; font-size: 13px; line-height: 1.5; }
 .previewControls { display: grid; gap: 15px; }
 .previewControls h2 { margin: 0 0 7px; }
 .previewControls p { margin: 0; }
