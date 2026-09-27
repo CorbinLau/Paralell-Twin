@@ -1,16 +1,16 @@
 .lab {
-  --paper: #eeece7;
-  --surface: #f7f5f0;
-  --surface-2: #e6e3de;
+  --paper: #ddd9d2;
+  --surface: #ece9e3;
+  --surface-2: #d1cec8;
   --ink: #302f32;
-  --ink-soft: #57555a;
-  --muted: #858188;
-  --line: #d8d5d0;
+  --ink-soft: #504d54;
+  --muted: #69666e;
+  --line: #c4c0bb;
   --accent: #898394;
   --accent-deep: #5c5766;
-  --accent-wash: #e2dfe8;
-  --signal: #9b987f;
-  --night: #37353a;
+  --accent-wash: #cac5d0;
+  --signal: #94927d;
+  --night: #333237;
   min-height: 100dvh;
   color: var(--ink);
   background:
@@ -21,38 +21,38 @@
 }
 
 .lab[data-theme="slate"] {
-  --paper: #e9e9e6;
-  --surface: #f5f5f1;
-  --surface-2: #dddfdd;
+  --paper: #d8dbd8;
+  --surface: #e8ebe7;
+  --surface-2: #cdd3d0;
   --ink: #303435;
-  --ink-soft: #535a5b;
-  --muted: #7c8584;
-  --line: #d0d5d3;
+  --ink-soft: #4b5353;
+  --muted: #5f6968;
+  --line: #bfc8c5;
   --accent: #7d8989;
   --accent-deep: #4e6060;
-  --accent-wash: #d9e0de;
-  --signal: #a18e74;
-  --night: #343b3b;
+  --accent-wash: #c2cbc8;
+  --signal: #95836b;
+  --night: #303637;
 }
 
 .lab[data-theme="mauve"] {
-  --paper: #ebe9eb;
-  --surface: #f6f3f5;
-  --surface-2: #e1dce2;
+  --paper: #ded9dd;
+  --surface: #ebe6eb;
+  --surface-2: #d1cbd3;
   --ink: #353137;
-  --ink-soft: #5d5660;
-  --muted: #89818a;
-  --line: #d9d2d9;
+  --ink-soft: #514b55;
+  --muted: #6f6872;
+  --line: #c6bdc7;
   --accent: #918495;
   --accent-deep: #625665;
-  --accent-wash: #e5dfe7;
-  --signal: #a1947f;
-  --night: #3a353b;
+  --accent-wash: #cbc4ce;
+  --signal: #978970;
+  --night: #343036;
 }
 
 .lab[data-contrast="clear"] {
-  --muted: #65636a;
-  --line: #c8c4c0;
+  --muted: #55525a;
+  --line: #b8b3b0;
 }
 
 .lab *,
@@ -364,7 +364,7 @@
   font-weight: 400;
 }
 
-.paletteNotes > p {
+.paletteNotes p {
   max-width: 340px;
   margin: 10px 0 20px;
   color: var(--muted);
@@ -390,7 +390,7 @@
   background: var(--swatch);
 }
 
-.swatch label {
+.swatchMeta {
   display: block;
   margin-top: 8px;
   overflow: hidden;
@@ -400,7 +400,7 @@
   text-overflow: ellipsis;
 }
 
-.swatch label strong {
+.swatchMeta strong {
   display: block;
   color: var(--ink-soft);
   font-size: 9px;
@@ -495,7 +495,7 @@
 .specimenHeader {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: flex-end;
   gap: 20px;
   margin-bottom: 16px;
 }
@@ -1148,8 +1148,8 @@
     height: 42px;
   }
 
-  .swatch label,
-  .swatch label strong {
+  .swatchMeta,
+  .swatchMeta strong {
     font-size: 8px;
   }
 

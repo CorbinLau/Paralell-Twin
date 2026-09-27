@@ -14,25 +14,25 @@ const palettes: { id: PaletteName; name: string; dot: string }[] = [
 
 const paletteSwatches: Record<PaletteName, { label: string; hex: string }[]> = {
   lilac: [
-    { label: "Ground", hex: "#eeece7" },
-    { label: "Mist", hex: "#e2dfe8" },
+    { label: "Ground", hex: "#ddd9d2" },
+    { label: "Mist", hex: "#cac5d0" },
     { label: "Mauve", hex: "#898394" },
-    { label: "Ink", hex: "#57555a" },
-    { label: "Night", hex: "#37353a" },
+    { label: "Ink", hex: "#504d54" },
+    { label: "Night", hex: "#333237" },
   ],
   slate: [
-    { label: "Ground", hex: "#e9e9e6" },
-    { label: "Mist", hex: "#d9e0de" },
+    { label: "Ground", hex: "#d8dbd8" },
+    { label: "Mist", hex: "#c2cbc8" },
     { label: "Slate", hex: "#7d8989" },
-    { label: "Ink", hex: "#535a5b" },
-    { label: "Night", hex: "#343b3b" },
+    { label: "Ink", hex: "#4b5353" },
+    { label: "Night", hex: "#303637" },
   ],
   mauve: [
-    { label: "Ground", hex: "#ebe9eb" },
-    { label: "Mist", hex: "#e5dfe7" },
+    { label: "Ground", hex: "#ded9dd" },
+    { label: "Mist", hex: "#cbc4ce" },
     { label: "Mauve", hex: "#918495" },
-    { label: "Ink", hex: "#5d5660" },
-    { label: "Night", hex: "#3a353b" },
+    { label: "Ink", hex: "#514b55" },
+    { label: "Night", hex: "#343036" },
   ],
 };
 
@@ -92,7 +92,7 @@ export default function BrandLab() {
           JUME
         </a>
         <div className={styles.mastMeta}>
-          <span>Identity studies · 2025</span>
+          <span>Identity studies · v0.1</span>
           <span className={styles.devStamp}>Development only</span>
         </div>
       </header>
@@ -104,7 +104,7 @@ export default function BrandLab() {
             <h1 id="page-title">Closer, with<br /><span>room to be.</span></h1>
           </div>
           <div className={styles.heroAside}>
-            <p>JUME is a private place to meet someone with care. The identity should feel composed, warm, and quietly assured—never performative.</p>
+            <p>JUME is a private place for connection to grow. The identity should feel composed, warm, and quietly assured—never performative.</p>
             <small>Human at the center. Technology in the margins.</small>
           </div>
         </section>
@@ -159,7 +159,7 @@ export default function BrandLab() {
                 {paletteSwatches[palette].map((swatch) => (
                   <div className={styles.swatch} key={swatch.label}>
                     <span className={styles.swatchColor} style={{ "--swatch": swatch.hex } as CSSProperties & { "--swatch": string }} />
-                    <label><strong>{swatch.label}</strong>{swatch.hex}</label>
+                    <span className={styles.swatchMeta}><strong>{swatch.label}</strong>{swatch.hex}</span>
                   </div>
                 ))}
               </div>
