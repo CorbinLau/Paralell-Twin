@@ -162,7 +162,6 @@ const states: Record<StateId, LabState> = {
             id: "heat-you-1",
             speaker: "you",
             moments: [{ type: "text", text: "you’re still here too" }],
-            time: "11:42 PM",
           },
           {
             id: "heat-mia-2",
@@ -177,7 +176,6 @@ const states: Record<StateId, LabState> = {
             id: "heat-you-2",
             speaker: "you",
             moments: [{ type: "text", text: "maybe you’re the reason" }],
-            time: "11:43 PM",
           },
           {
             id: "heat-mia-3",
@@ -193,7 +191,6 @@ const states: Record<StateId, LabState> = {
             id: "heat-you-3",
             speaker: "you",
             moments: [{ type: "text", text: "that doesn’t sound like a warning" }],
-            time: "11:44 PM",
           },
           {
             id: "heat-mia-4",
