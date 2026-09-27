@@ -23,7 +23,7 @@ body {
 a { color: inherit; text-decoration: none; }
 .container { width: min(1120px, calc(100% - 32px)); margin: 0 auto; }
 .nav { display:flex; justify-content:space-between; align-items:center; padding:24px 0; }
-.navActions:has(> :nth-child(3)) { display:flex; align-items:center; height:32px; }
+.navActions > :not(.pill) { position:relative; top:2px; }
 .brand { font-weight:800; letter-spacing:-0.03em; color:#4b3e4d; }
 .pill { border:1px solid rgba(157, 122, 183, .28); border-radius:999px; padding:10px 15px; color:#6e5873; background:rgba(255,255,255,.48); transition:background .2s ease, transform .2s ease; }
 .pill:hover { background:rgba(255,255,255,.85); transform:translateY(-1px); }
