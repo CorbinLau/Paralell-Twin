@@ -1,0 +1,422 @@
+We are starting:
+
+JUME PRODUCT POLISH v0.1
+
+This is a consolidation and product-coherence pass.
+
+Do NOT add new monetization systems.
+Do NOT publish.
+Do NOT reopen frozen Conversation / Presence / Relationship behavior.
+
+The goal is to make the existing Creator Platform feel like one coherent JUME product rather than multiple prototypes stitched together.
+
+==================================================
+1. GLOBAL BRAND: PARALLEL TWIN → JUME
+==================================================
+
+Current issue:
+The product decision is now:
+
+JUME = platform brand
+Mira / Mia / Emma / other names = individual Creators
+
+“Parallel Twin” is an internal working codename and should no longer appear in user-facing product surfaces.
+
+Replace user-facing references to:
+- Parallel Twin
+- Working codename
+- prototype branding where it reads like the product name
+
+with:
+JUME
+
+Examples:
+Top-left product brand:
+JUME
+
+Footer:
+JUME · v0.1
+or another minimal dev-appropriate version
+
+Do NOT rename internal code identifiers, database tables, or architecture concepts unless necessary.
+
+Do NOT perform a risky repo-wide symbol rename.
+
+Only change user-facing branding.
+
+==================================================
+2. UNIFY CREATOR NAVIGATION
+==================================================
+
+Current issue:
+
+/creator/dashboard currently has one navigation system:
+- Dashboard
+- What my Twin knows
+- How my Twin sounds
+- Calibrate my Twin
+- Relationship Brain
+
+Creator Platform routes use another navigation:
+- Your space
+- Profile
+- Content
+- Creator Treat
+- Gifts
+- Private presence
+- Preview
+- Calibrate my Twin
+
+This feels like two separate products.
+
+Goal:
+Create ONE coherent Creator navigation experience.
+
+The Creator should feel like they are in one Creator Studio / Creator Space.
+
+Preferred structure:
+
+Overview
+Profile
+Content
+Creator Treat
+Gifts
+Presence
+Twin
+Relationships
+Preview
+
+You may group Twin sub-tools and Relationship tools if that reduces clutter.
+
+Possible mapping:
+
+Overview
+→ /creator/dashboard or /creator/platform
+
+Profile
+→ /creator/profile
+
+Content
+→ /creator/content
+
+Creator Treat
+→ /creator/treat
+
+Gifts
+→ /creator/gifts
+
+Presence
+→ /creator/presence
+
+Twin
+→ entry point containing:
+   - What my Twin knows
+   - How my Twin sounds
+   - Calibrate my Twin
+
+Relationships
+→ existing relationship / Relationship Brain views
+
+Preview
+→ /creator/preview
+
+Important:
+Do not delete functional routes.
+Do not duplicate logic.
+Prefer reusing existing navigation components.
+
+If full route consolidation would be risky, first unify the visible navigation layer while keeping underlying routes intact.
+
+The Creator should be able to reach all major Creator tools from the main Creator area without manually knowing URLs.
+
+==================================================
+3. PROFILE TERMINOLOGY: PRESENCE LINE
+==================================================
+
+Current issue:
+
+Creator Profile currently uses the field label:
+
+“Your presence line”
+
+Example:
+“Here, when I can be.”
+
+But “Private Presence” now means a separate proactive Twin capability.
+
+This creates terminology conflict.
+
+Rename the profile field to something human-facing such as:
+
+“Profile status line”
+or
+“Availability line”
+
+Preferred:
+“Profile status line”
+
+Keep the actual default text:
+“Here, when I can be.”
+
+Do NOT change Presence behavior.
+
+This is only a terminology/UI clarification.
+
+==================================================
+4. CONTENT: AUDIENCE vs TWIN PERMISSION
+==================================================
+
+Current issue:
+
+Content currently has one combined audience control:
+
+Who should see this?
+- Everyone
+- My subscribers
+- One relationship
+- Only me — not shown to subscribers or the Twin
+
+This incorrectly combines two different dimensions:
+
+A. Audience
+B. Whether Twin may use the content
+
+JUME needs both separately.
+
+Implement the smallest safe content-authoring improvement.
+
+A. Audience
+
+Options:
+- Everyone
+- My subscribers
+- One relationship
+- Only me
+
+B. Twin permission
+
+Add an independent control:
+
+“Can your Twin use this?”
+
+Options:
+- Twin may use this
+- Human only
+
+Human only means:
+- Creator may personally use/share the content where otherwise allowed
+- Twin may NEVER autonomously select or send it
+- Presence may NEVER autonomously select or send it
+
+This should make combinations possible such as:
+
+My subscribers
++
+Human only
+
+Important:
+Do not conflate Human only with Creator-only visibility.
+
+Preserve existing security and content authorization behavior.
+
+If the current data model already has equivalent permissions, expose them correctly in the Creator UI rather than inventing duplicate state.
+
+If a schema change is necessary, keep it additive and Development-only.
+
+==================================================
+5. DASHBOARD: REMOVE MIA-SPECIFIC ECONOMY DEMO
+==================================================
+
+Current issue:
+
+Creator Dashboard currently shows a large section labeled:
+
+“Mia relationship economy”
+
+even when the logged-in Creator is:
+TEST ONLY - Indigo Creator B
+
+This is confusing and clearly demo-specific.
+
+Replace this with Creator-generic commercial/relationship summary.
+
+Examples:
+
+“Your relationship economy”
+or
+“Your Creator business”
+
+Preferred:
+“Your relationship economy”
+
+Use the currently authenticated Creator’s own data source where available.
+
+Do not display Mia-specific labels inside another Creator’s dashboard.
+
+If certain economy values are still mock/dev-only, clearly label them as development/demo values without referencing Mia.
+
+Also reconsider visual priority:
+
+Relationship activity should be at least as prominent as commercial metrics.
+
+Prefer the dashboard order to emphasize:
+
+1. What happened while you were away
+2. Conversations continued
+3. Pending for you
+4. Recent relationship activity
+5. Subscribers / subscriptions
+6. Gifts / spend
+7. Top supporter / commercial detail
+
+Do not turn the dashboard into a finance-first screen.
+
+==================================================
+6. PRESENCE COPY POLISH
+==================================================
+
+Do not change Presence logic.
+
+Only improve Creator-facing language.
+
+Current:
+“Allow proactive presence preparation”
+
+Preferred:
+“Let my Twin check in when it makes sense”
+
+Supporting copy:
+“Your Twin can follow up on things your subscribers told you, even when you’re away.”
+
+Current:
+“Intensity”
+
+Preferred presentation:
+“Presence rhythm”
+
+Possible labels:
+- Quiet
+- Balanced
+- More present
+
+If the underlying enum uses existing values, map labels in UI only.
+Do not change frozen Presence semantics unless required.
+
+Keep:
+- timezone
+- quiet windows
+- independent flirting permission
+- independent suggestive media permission
+- independent synthetic voice permission
+
+==================================================
+7. FREE PROFILE ORDER / PREVIEW CONSISTENCY
+==================================================
+
+Current issue:
+
+Creator Preview Free visitor state currently places Creator Treat immediately under Hero.
+
+But the accepted subscriber-facing profile direction is:
+
+Hero
+→ public personality/content
+→ subscriber-only/private previews
+→ Creator Treat
+→ other profile sections
+
+Adjust the Preview / public profile composition where practical so the profile does not feel like “pay before getting to know me.”
+
+Preferred order:
+
+Hero
+A little bit of me / public content
+A little more of me / private subscriber preview
+Creator Treat
+additional personality / benefits
+
+Do not invent content where none exists.
+
+If a Creator has no public/private content yet, use graceful empty-state spacing rather than forcing Treat immediately below Hero solely to fill space.
+
+Subscriber state should remain:
+
+Relationship Home
+→ Continue conversation
+→ unlocked content / relationship content
+→ optional Gift support
+
+No repeated Creator Treat sales for active subscribers.
+
+==================================================
+8. DO NOT TOUCH
+==================================================
+
+Do NOT:
+- implement protected media storage yet
+- publish
+- integrate real payments
+- add After Dark
+- add tokens/coins
+- add new subscription tiers
+- reopen frozen Conversation Surface
+- modify frozen Presence lifecycle
+- change Relationship Brain sentiment rules
+- modify beta-b fixture semantics
+- special-case Mira
+- redesign Gift Economy beyond what already exists
+
+==================================================
+9. TESTS
+==================================================
+
+Add focused tests for:
+
+- user-facing brand is JUME on major public/Creator surfaces
+- Creator main navigation exposes all major Creator tools
+- Profile no longer labels status text as “presence line”
+- Audience and Twin permission are independent
+- Human-only content cannot become Twin-eligible
+- subscriber-visible + Human-only combination works
+- Dashboard does not render Mia-specific economy label for another Creator
+- Presence defaults and permission semantics remain unchanged
+- Subscriber preview does not repeat Creator Treat for active subscriber
+- free visitor preview ordering remains coherent
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+10. REPORT
+==================================================
+
+Report:
+
+1. User-facing branding changes
+2. Creator navigation consolidation
+3. Profile terminology change
+4. Content permission model/UI change
+5. Dashboard changes
+6. Presence copy changes
+7. Preview ordering changes
+8. Files changed
+9. Tests added
+10. Final test count
+11. TypeScript result
+12. Build result
+13. git diff --check result
+14. Confirmation that:
+   - protected media was not implemented
+   - no publishing occurred
+   - frozen Conversation / Presence / Relationship semantics were not changed
+   - Gift Economy behavior remains intact
+
+Do NOT freeze Creator Platform Foundation yet.
+
+End exactly with:
+
+READY_FOR_JUME_PRODUCT_POLISH_V0_1_MANUAL_REVIEW
