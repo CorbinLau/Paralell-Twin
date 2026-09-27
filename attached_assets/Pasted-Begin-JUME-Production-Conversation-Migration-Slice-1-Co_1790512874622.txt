@@ -1,0 +1,279 @@
+Begin:
+
+JUME Production Conversation Migration
+Slice 1 — Conversation Foundation
+
+The following references are authoritative and frozen:
+
+JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN
+JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN
+
+The migration audit is verified:
+
+JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1_VERIFIED
+
+This is the FIRST production migration slice.
+
+==================================================
+GOAL
+==================================================
+
+Migrate only the foundational visual grammar of the existing production
+Conversation renderer toward Conversation Design System v1.
+
+This is a presentation-layer migration.
+
+Do NOT redesign the product.
+
+Do NOT copy the Brand Lab documentation page itself.
+
+Translate the frozen conversation principles into the existing production
+Conversation shell.
+
+==================================================
+SLICE 1 SCOPE
+==================================================
+
+Implement only:
+
+1. Conversation container / thread proportions
+
+2. Conversation vertical rhythm and whitespace
+
+3. Message width and line-length behavior
+
+4. Subscriber message visual treatment
+
+5. Twin Mia conversational text treatment
+
+6. Message cluster spacing
+
+7. Date separators
+
+8. Timestamp typography / visual priority
+
+9. Basic Creator identity placement at the start of a cluster
+
+10. Composer visual alignment only where this can be achieved without
+    changing composer behavior
+
+The resulting production Conversation should feel:
+
+quiet
+personal
+lightweight
+relationship-first
+
+The interface should recede.
+
+Mia should remain the focal point.
+
+==================================================
+IMPORTANT IDENTITY RULE
+==================================================
+
+Preserve the frozen principle:
+
+Creator identity is carried by a cluster.
+
+Do NOT place Mia's avatar/name beside every individual message.
+
+At the beginning of an appropriate Mia cluster, identity may appear.
+
+Subsequent messages in the same cluster should visually continue naturally.
+
+Do not implement new cluster logic if production data does not already expose
+the required grouping.
+
+If grouping behavior requires logic changes, preserve existing behavior and
+limit this slice to styling what already exists.
+
+Document the limitation instead of expanding scope.
+
+==================================================
+DO NOT IMPLEMENT YET
+==================================================
+
+Do NOT migrate or redesign:
+
+Human Appearance visual signature
+Human Takeover semantics
+voice
+photos
+video
+protected media
+Presence
+Relationship Memory
+Open Loops
+Conversation Heat
+Relationship Depth
+After Dark
+Creator Treat
+Gift
+subscription surfaces
+commercial prompts
+system-message redesign
+
+Do NOT add relationship scores, levels, meters, XP, streaks, hearts,
+intimacy percentages, or Heat indicators.
+
+==================================================
+BEHAVIOR MUST NOT CHANGE
+==================================================
+
+Do not change:
+
+message generation
+message persistence
+message ordering
+streaming
+send behavior
+retry behavior
+composer behavior
+authentication
+authorization
+media authorization
+Protected Media
+Twin behavior
+Creator behavior
+Human Takeover
+Presence
+Relationship Brain
+Relationship Memory
+Creator Learning
+subscriptions
+payments
+Gift
+database/schema
+APIs/providers
+
+This slice must not require a schema migration.
+
+==================================================
+FROZEN STUDIES
+==================================================
+
+Do NOT edit the frozen Messenger Lab or Conversation Design System.
+
+Their files must remain hash-identical.
+
+Use them only as visual references.
+
+==================================================
+PRODUCTION ROUTES
+==================================================
+
+Apply the change to the shared production Conversation renderer identified
+by the migration audit.
+
+This should naturally affect the production routes that use that renderer,
+including /chat/emma and beta-b preview when authorized.
+
+Do NOT create a second Conversation renderer.
+
+Do NOT fork beta-b into a separate visual implementation.
+
+==================================================
+VISUAL PRINCIPLES
+==================================================
+
+Use Conversation Design System v1 as the visual authority.
+
+Important:
+
+The large editorial typography used by the Brand Lab documentation itself
+is NOT production Messenger UI.
+
+Do not copy documentation typography into the conversation.
+
+Production Messenger should be simpler, quieter, and more invisible.
+
+Real Creator photography and presence should eventually carry emotional
+weight, not decorative UI chrome.
+
+This slice should create the neutral foundation for that later work.
+
+==================================================
+RESPONSIVE
+==================================================
+
+Verify approximately:
+
+390px
+768px
+1280px
+
+No horizontal overflow.
+
+Conversation must remain comfortable on mobile first.
+
+Avoid desktop-only spacing assumptions.
+
+==================================================
+VERIFICATION
+==================================================
+
+Run:
+
+TypeScript
+production build
+existing automated tests
+whitespace/diff checks
+
+Also verify:
+
+- frozen Messenger Lab hashes unchanged
+- frozen Conversation Design System v1 hashes unchanged
+- no schema migration
+- no API/provider changes
+- no beta-b data mutation
+- no publishing
+
+Because authenticated populated conversation runtime was unavailable during
+the audit, do NOT claim that populated-thread behavior has been manually
+verified unless an authorized existing session becomes available during
+this task.
+
+If unavailable, state that limitation explicitly.
+
+==================================================
+ROLLBACK BOUNDARY
+==================================================
+
+Keep this slice mechanically easy to revert.
+
+Prefer localized styling changes over structural refactors.
+
+Avoid unrelated cleanup.
+
+Do not opportunistically refactor surrounding Conversation code.
+
+==================================================
+DOCUMENTATION
+==================================================
+
+Create:
+
+docs/JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_1_STATUS.md
+
+Record:
+
+- exact files changed
+- exact visual rules migrated
+- anything intentionally deferred
+- tests/checks performed
+- runtime verification status
+- rollback boundary
+- frozen-study hash verification
+
+Do NOT freeze Slice 1 yet.
+
+==================================================
+FINAL MARKER
+==================================================
+
+Finish with:
+
+READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_1_REVIEW
+
+Do not publish.
