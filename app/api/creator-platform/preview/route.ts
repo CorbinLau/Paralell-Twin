@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
-import { CREATOR_GIFT_OPTIONS } from "@/lib/creatorGifts";
+import { activeCreatorGiftOptions } from "@/lib/creatorGiftMenuModel";
+import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const { creatorId } = await requireCreator();
-    const [profileResult, contentResult, treatResult] = await Promise.all([
+    const [profileResult, contentResult, treatResult, giftMenu] = await Promise.all([
       getDb().query(
         `SELECT c.id, c.display_name, c.slug, COALESCE(p.bio, '') AS bio,
           COALESCE(p.short_line, '') AS short_line,
@@ -27,6 +28,7 @@ export async function GET() {
          FROM creator_treats WHERE creator_id = $1`,
         [creatorId],
       ),
+      getCreatorGiftMenu(creatorId),
     ]);
     const profile = profileResult.rows[0] as Record<string, unknown> | undefined;
     if (!profile) return NextResponse.json({ error: "Creator profile not found." }, { status: 404 });
@@ -49,7 +51,7 @@ export async function GET() {
           publicationState: row.publication_state,
         };
       }),
-      gifts: CREATOR_GIFT_OPTIONS,
+      gifts: activeCreatorGiftOptions(giftMenu.items),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Preview unavailable." }, { status: 503 });

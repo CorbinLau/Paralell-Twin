@@ -6,7 +6,8 @@ import {
   hasActiveEntitlementFor,
   isPublishedCreator,
 } from "@/lib/creatorPlatform";
-import { CREATOR_GIFT_OPTIONS } from "@/lib/creatorGifts";
+import { activeCreatorGiftOptions } from "@/lib/creatorGiftMenuModel";
+import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
 import {
   attributionKeyForRequest,
   hasRecentCommercialEvent,
@@ -46,6 +47,8 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     if (!profile || !isPublishedCreator(profile.publication_status)) {
       return NextResponse.json({ error: "Creator not found." }, { status: 404 });
     }
+    stage = "Creator Gift menu lookup";
+    const giftMenu = await getCreatorGiftMenu(String(profile.id));
 
     stage = "visitor identity resolution";
     const userId = await optionalCurrentUserId();
@@ -312,7 +315,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       entitlementStatus,
       subscribedAt,
       developmentPreview: subscriber?.developmentPreview ?? false,
-      gifts: CREATOR_GIFT_OPTIONS,
+      gifts: activeCreatorGiftOptions(giftMenu.items),
       storageConnected: false,
     }, { headers: { "Cache-Control": "no-store", "Vary": "Cookie" } });
     setAttributionCookie(response, visitorKey, attribution.shouldSetCookie);

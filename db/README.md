@@ -5,13 +5,16 @@ schema source of truth; apply it only to the development database. Do not run DD
 from HTTP handlers, at startup, or during a build. Publishing handles the managed
 production schema diff.
 
-Creator Platform Foundation v0.1 and Creator Promotions v0.1 are additive
-extensions. Their Development DDL is recorded in
-`migrations/001_creator_platform_foundation.sql` and
-`migrations/002_creator_promotions_attribution.sql`. Do not replay the legacy
-full schema against an existing database. Production schema changes are applied
-through the normal Publish diff, not by running these Development migrations
-against Production.
+Creator Platform Foundation v0.1, Creator Promotions v0.1, and Creator Gift Menu
+v0.1 are additive extensions. Their Development DDL is recorded in numbered
+migrations under `migrations/`. Do not replay the legacy full schema against an
+existing database. Production schema changes are applied through the normal
+Publish diff, not by running these Development migrations against Production.
+
+Gift menus are Creator-scoped. Creators without saved menu rows use the Coffee
+($5) and Flowers ($10) defaults; saved menu items are not seeded automatically.
+Gift menu configuration is separate from Treats, Offers, and relationship
+sentiment.
 
 `creators`, `subscribers`, and `relationships` remain separate business records.
 `account_links` connects a verified Clerk user ID to **one** existing Creator or

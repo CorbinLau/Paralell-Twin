@@ -508,8 +508,8 @@ CREATE TABLE IF NOT EXISTS gift_events (
   creator_id text NOT NULL REFERENCES creators(id) ON DELETE CASCADE,
   subscriber_id text NOT NULL REFERENCES subscribers(id) ON DELETE CASCADE,
   relationship_id text REFERENCES relationships(id) ON DELETE SET NULL,
-  gift_type text NOT NULL CHECK (gift_type IN ('COFFEE', 'FLOWERS')),
-  amount_cents integer NOT NULL CHECK (amount_cents IN (500, 1000)),
+  gift_type text NOT NULL CHECK (length(trim(gift_type)) BETWEEN 1 AND 80),
+  amount_cents integer NOT NULL CHECK (amount_cents BETWEEN 100 AND 10000),
   currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   created_at timestamptz NOT NULL DEFAULT now()
 );
@@ -517,6 +517,22 @@ CREATE INDEX IF NOT EXISTS gift_events_by_creator
   ON gift_events (creator_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS gift_events_by_subscriber_creator
   ON gift_events (subscriber_id, creator_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS creator_gift_menu_items (
+  creator_id text NOT NULL REFERENCES creators(id) ON DELETE CASCADE,
+  item_id text NOT NULL CHECK (item_id ~ '^[A-Za-z0-9_-]{1,80}$'),
+  label text NOT NULL CHECK (length(trim(label)) BETWEEN 1 AND 80),
+  emoji text NOT NULL CHECK (length(trim(emoji)) BETWEEN 1 AND 16),
+  amount_cents integer NOT NULL CHECK (amount_cents BETWEEN 100 AND 10000),
+  active boolean NOT NULL DEFAULT true,
+  display_order integer NOT NULL CHECK (display_order >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (creator_id, item_id),
+  UNIQUE (creator_id, display_order)
+);
+CREATE INDEX IF NOT EXISTS creator_gift_menu_items_by_creator
+  ON creator_gift_menu_items (creator_id, active, display_order);
 
 ALTER TABLE conversation_messages ADD COLUMN IF NOT EXISTS delivery_payload jsonb;
 DO $$

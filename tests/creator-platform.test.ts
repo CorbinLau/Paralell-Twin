@@ -49,14 +49,14 @@ test("conversation readiness requires a published Creator and at least one activ
 });
 
 test("mock Gifts are scoped to Creator and Subscriber and contain no relationship sentiment", () => {
-  const gift = buildMockGiftRecord("creator-a", "subscriber-a", "relationship-a", "COFFEE");
+  const gift = buildMockGiftRecord("creator-a", "subscriber-a", "relationship-a", "COFFEE", 500);
   assert.deepEqual(gift, {
     creatorId: "creator-a", subscriberId: "subscriber-a", relationshipId: "relationship-a",
     giftType: "COFFEE", amountCents: 500, currency: "USD",
   });
   assert.equal("sentiment" in gift, false);
   assert.equal("relationshipDepth" in gift, false);
-  assert.equal(buildMockGiftRecord("creator-b", "subscriber-a", null, "FLOWERS").creatorId, "creator-b");
+  assert.equal(buildMockGiftRecord("creator-b", "subscriber-a", null, "FLOWERS", 1000).creatorId, "creator-b");
 });
 
 test("subscriber media references are withheld until the current Creator entitlement is active", () => {

@@ -10,6 +10,7 @@ const creatorNavigationItems: CreatorPlatformNavigationItem[] = [
   { href: "/creator/profile", label: "Profile" },
   { href: "/creator/content", label: "Content" },
   { href: "/creator/treat", label: "Creator Treat" },
+  { href: "/creator/gifts", label: "Gifts" },
   { href: "/creator/presence", label: "Private presence" },
   { href: "/creator/preview", label: "Preview" },
   { href: "/creator/twin/calibrate", label: "Calibrate my Twin" },

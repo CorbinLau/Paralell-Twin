@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
 import { buildMockGiftRecord } from "@/lib/creatorPlatform";
-import { isCreatorGiftType } from "@/lib/creatorGifts";
+import { activeCreatorGiftOptions, isCreatorGiftMenuItemId } from "@/lib/creatorGiftMenuModel";
+import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
 import {
   attributionKeyForRequest,
   latestCampaignTouch,
@@ -18,12 +19,16 @@ export async function POST(request: Request) {
   try { userId = await currentUserId(); } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   }
-  let body: Record<string, unknown>;
+  let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
-  if (Object.keys(body).some((key) => !["slug", "giftType"].includes(key)) ||
-      typeof body.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(body.slug) ||
-      !isCreatorGiftType(body.giftType)) {
-    return NextResponse.json({ error: "Choose a supported mock Gift." }, { status: 400 });
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+  }
+  const giftRequest = body as Record<string, unknown>;
+  if (Object.keys(giftRequest).some((key) => !["slug", "giftId"].includes(key)) ||
+      typeof giftRequest.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(giftRequest.slug) ||
+      !isCreatorGiftMenuItemId(giftRequest.giftId)) {
+    return NextResponse.json({ error: "Choose an available Gift." }, { status: 400 });
   }
   const subscriber = await subscriberForUser(userId);
   if (!subscriber) return NextResponse.json({ error: "Subscriber access is not linked to this account." }, { status: 403 });
@@ -45,18 +50,25 @@ export async function POST(request: Request) {
        JOIN relationship_subscriptions rs ON rs.creator_id = c.id AND rs.subscriber_id = $2 AND rs.status = 'ACTIVE'
        LEFT JOIN relationships r ON r.creator_id = c.id AND r.subscriber_id = $2
        WHERE c.slug = $1 AND p.publication_status = 'PUBLISHED'`,
-      [body.slug, subscriber.subscriberId],
+      [giftRequest.slug, subscriber.subscriberId],
     );
     const row = pair.rows[0] as Record<string, unknown> | undefined;
     if (!row) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "Mock Gifts are available after joining this Creator relationship." }, { status: 403 });
     }
+    const giftMenu = await getCreatorGiftMenu(String(row.creator_id), client);
+    const selectedGift = activeCreatorGiftOptions(giftMenu.items).find((item) => item.id === giftRequest.giftId);
+    if (!selectedGift) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "That Gift is no longer available." }, { status: 400 });
+    }
     const gift = buildMockGiftRecord(
       String(row.creator_id),
       subscriber.subscriberId,
       typeof row.relationship_id === "string" ? row.relationship_id : null,
-      body.giftType,
+      selectedGift.id,
+      selectedGift.amountCents,
     );
     await client.query(
       `INSERT INTO gift_events (id, creator_id, subscriber_id, relationship_id, gift_type, amount_cents, currency)

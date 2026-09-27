@@ -25,8 +25,8 @@ export type MockGiftRecord = {
   creatorId: string;
   subscriberId: string;
   relationshipId: string | null;
-  giftType: "COFFEE" | "FLOWERS";
-  amountCents: 500 | 1000;
+  giftType: string;
+  amountCents: number;
   currency: "USD";
 };
 
@@ -57,14 +57,15 @@ export function buildMockGiftRecord(
   creatorId: string,
   subscriberId: string,
   relationshipId: string | null,
-  giftType: "COFFEE" | "FLOWERS",
+  giftType: string,
+  amountCents: number,
 ): MockGiftRecord {
   return {
     creatorId,
     subscriberId,
     relationshipId,
     giftType,
-    amountCents: giftType === "COFFEE" ? 500 : 1000,
+    amountCents,
     currency: "USD",
   };
 }

@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import CanonicalRelationshipProfile, {
   type RelationshipProfileActions,
 } from "@/components/relationship-profile/CanonicalRelationshipProfile";
-import { isCreatorGiftType } from "@/lib/creatorGifts";
 import {
   mapCreatorPublicProfile,
   type CreatorPublicProfilePayload,
@@ -118,8 +117,8 @@ export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: str
     }),
     continueConversation: () => action("/api/creator-platform/relationship", { slug }, true),
     sendGift: (giftId) => {
-      if (!isCreatorGiftType(giftId)) throw new Error("That Gift is not available.");
-      return action("/api/creator-platform/gift", { slug, giftType: giftId });
+      if (!model.gifts.some((gift) => gift.id === giftId)) throw new Error("That Gift is not available.");
+      return action("/api/creator-platform/gift", { slug, giftId });
     },
   };
 
