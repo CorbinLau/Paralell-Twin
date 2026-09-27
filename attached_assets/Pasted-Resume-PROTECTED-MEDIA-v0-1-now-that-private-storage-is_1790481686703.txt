@@ -1,0 +1,322 @@
+Resume PROTECTED MEDIA v0.1 now that private storage is verified.
+
+Storage is confirmed:
+
+Display name:
+jume-private-media
+
+Configured defaultBucketID:
+replit-objstore-71d93c76-7b3f-45b4-9571-2f6da20c9e1c
+
+Verified SDK:
+@replit/object-storage
+
+Verified delivery direction:
+authenticated server-side entitlement check + downloadAsStream / server streaming
+
+Do NOT use the display name as the bucket ID.
+Use the configured defaultBucketID / Replit default bucket configuration.
+
+Use the lowest-cost suitable Agent mode.
+Stay on Free mode unless a stronger mode is genuinely required.
+
+==================================================
+IMPLEMENT THE ORIGINAL PROTECTED MEDIA v0.1 SCOPE
+==================================================
+
+Implement the previously specified Protected Media v0.1 architecture, with these now-frozen storage decisions:
+
+1. Add `@replit/object-storage` as a project dependency.
+
+2. Store protected Creator media only in the verified private App Storage bucket.
+
+3. Do NOT place protected originals under:
+   - /public
+   - static assets
+   - any permanent public URL path
+
+4. Use internal object/storage identifiers only server-side.
+
+5. Delivery must be:
+
+request
+→ authenticate actor
+→ load media/content record
+→ verify Creator ownership / relationship / subscription entitlement
+→ verify audience rules
+→ stream media server-side
+
+Do not expose permanent storage URLs.
+
+6. Since the SDK does not provide a signed-URL method in the verified public API, use authenticated server streaming rather than inventing signed URLs.
+
+==================================================
+ACCESS MODEL
+==================================================
+
+Preserve the existing independent dimensions:
+
+Audience:
+- Everyone
+- My subscribers
+- One relationship
+- Only me
+
+Twin permission:
+- Twin may use this
+- Human only
+
+Rules:
+
+Everyone:
+- public-safe content may use ordinary delivery
+
+My subscribers:
+- full protected media only for active entitled subscribers of the matching Creator
+
+One relationship:
+- only the exact matching Subscriber/relationship
+
+Only me:
+- Creator only
+
+Human only:
+- does NOT block an otherwise entitled subscriber from viewing
+- DOES block autonomous Twin / Presence selection and sending
+
+Twin permission never grants audience access.
+
+Commercial spend must not affect media access beyond the existing subscription entitlement model.
+
+==================================================
+UPLOAD
+==================================================
+
+Implement the smallest safe Creator image upload flow.
+
+For v0.1:
+- image support is sufficient
+- video may remain v0.2 unless it reuses exactly the same safe mechanism without meaningful extra complexity
+
+Creator can:
+- choose a real test image
+- choose Audience
+- choose Twin permission
+- upload/save
+
+Validate server-side:
+- authenticated linked Creator ownership
+- allowed image MIME types
+- reasonable size limit
+- filename/extension where useful
+- never trust client-provided Creator ownership
+
+Do not allow an unlinked Creator to upload for another Creator.
+
+==================================================
+DATA MODEL
+==================================================
+
+Use additive Development-only migration(s).
+
+Media record should include at minimum:
+- media id
+- creator id
+- content item id
+- internal storage key/object identifier
+- media type
+- MIME type
+- original filename if needed
+- created_at
+- protection/access class as appropriate
+
+Do not rewrite existing legacy/sample reference-only fixtures.
+
+Keep them clearly development/sample-only.
+
+Do NOT touch Production schema.
+
+==================================================
+LOCKED / TEASER STATE
+==================================================
+
+Critical:
+
+Do NOT send the protected original to an unentitled browser and blur it with CSS.
+
+For unentitled viewers:
+- use existing sample artwork / safe placeholder for v0.1
+OR
+- use a separately safe derivative only if it can be generated securely without expanding scope
+
+Placeholder is acceptable and preferred over insecure derivative logic.
+
+No recoverable original bytes may reach unauthorized clients.
+
+==================================================
+DELIVERY ENDPOINT
+==================================================
+
+Add a dedicated protected media delivery route, for example:
+
+GET /api/media/[mediaId]
+
+or equivalent.
+
+It must:
+
+1. authenticate request
+2. load media record server-side
+3. load Creator/content ownership
+4. evaluate audience entitlement
+5. reject unauthorized access without leaking storage metadata
+6. stream bytes from App Storage only after authorization
+7. send correct content type and safe response headers
+
+Do not return storage key, bucket ID, or permanent object URL in public responses.
+
+==================================================
+CREATOR PREVIEW
+==================================================
+
+Creator Preview must continue to support:
+
+- Free visitor
+- Relationship started
+- Subscriber
+
+Preview must not expose permanent protected storage URLs.
+
+Creator preview access, if needed, must remain explicit and Creator-scoped.
+
+Do not add beta-b-only special cases.
+
+==================================================
+TWIN / PRESENCE
+==================================================
+
+Do not change frozen Conversation or Presence behavior.
+
+Only connect media eligibility where necessary.
+
+If Twin permission = Human only:
+- Twin cannot select it
+- Presence cannot select it
+
+If Twin permission = Twin may use this:
+- it must still pass audience / relationship / content eligibility
+
+Do not create a new autonomous media-sending system in this slice.
+
+==================================================
+AUDIT
+==================================================
+
+Add minimal safe Development diagnostics for protected media access:
+
+- media id
+- actor type
+- Creator/content owner
+- allowed / denied
+- reason code
+- timestamp
+
+Do not log:
+- storage credentials
+- raw object data
+- permanent internal secrets
+- any future auth token
+- unnecessary full identifiers where existing conventions sanitize them
+
+==================================================
+MANDATORY TESTS
+==================================================
+
+Add focused tests for:
+
+- protected media not stored under /public
+- anonymous access denied
+- wrong subscriber denied
+- correct active subscriber allowed
+- inactive subscription denied
+- wrong Creator denied
+- one-relationship media denied to other relationships
+- only-me denied to subscriber
+- Creator self-access allowed
+- Human only remains viewable to entitled subscriber
+- Human only is not Twin eligible
+- public/locked payload does not expose storage key
+- unauthorized response does not expose bucket ID
+- teaser/locked state does not expose protected original
+- deactivated/deleted content inaccessible
+- Creator Preview does not expose permanent private URLs
+- no cross-Creator leakage
+- existing legacy/sample content remains functional
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+MANUAL REVIEW PREP
+==================================================
+
+Prepare a Development-only manual review path.
+
+We will manually test exactly:
+
+A. linked Creator uploads one real test image
+B. Audience = My subscribers
+C. Twin permission = Human only
+D. free visitor sees locked/placeholder state only
+E. entitled subscriber sees the full protected image
+F. anonymous/wrong subscriber cannot retrieve it
+G. Creator can still view/manage it
+H. unauthorized API/page payload never exposes:
+   - storage key
+   - bucket ID
+   - permanent object URL
+I. Twin/Presence cannot autonomously use the Human-only media
+
+Do not create a new account.
+
+Reuse existing linked development identities where possible.
+
+Do not publish.
+
+==================================================
+REPORT
+==================================================
+
+Report:
+
+1. storage integration implemented
+2. upload architecture
+3. streaming/delivery architecture
+4. entitlement rules
+5. teaser strategy
+6. schema migration(s)
+7. API/routes added or changed
+8. Creator UI changes
+9. Twin/Human-only enforcement
+10. audit/logging
+11. files changed
+12. tests added
+13. final test count
+14. TypeScript result
+15. build result
+16. git diff --check result
+17. exact manual review route and identity/state needed
+18. confirm:
+   - no Production migration
+   - no publishing
+   - no frozen semantics changed
+   - no protected original under /public
+   - no permanent protected object URL exposed
+
+End exactly with:
+
+READY_FOR_PROTECTED_MEDIA_V0_1_MANUAL_REVIEW
