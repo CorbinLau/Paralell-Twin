@@ -2,13 +2,15 @@
 
 import Nav from "@/components/Nav";
 import CreatorBPresencePreview from "@/components/CreatorBPresencePreview";
+import { getConversationTimestampDisplay } from "@/lib/conversationPresentation";
 import { useParams } from "next/navigation";
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Fragment, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
 type Message = {
   id: string;
   sender: "them" | "me";
   text: string;
+  createdAt?: string;
   source?: "human" | "twin";
   delivery?: {
     modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
@@ -165,6 +167,9 @@ export default function ChatPage() {
     }
   }
 
+  const timestampReference = new Date();
+  let previousMessageDay: string | null = null;
+
   return (
     <>
       <Nav />
@@ -229,28 +234,50 @@ export default function ChatPage() {
               <span className="chatDayline">A little moment, just for this conversation</span>
               <button type="button" className="chatRefresh" onClick={() => void refreshMessages()} disabled={loadingHistory || isTyping}>Refresh conversation</button>
               {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
-              {messages.map((message) => (
-                 <div className={`bubble ${message.sender}`} key={message.id}>
-                   {message.text}
-                   {message.delivery && message.delivery.modality !== "TEXT" && (
-                     <div className="deliveryCard" aria-label={`Attached ${message.delivery.modality.toLowerCase().replace("_", " ")}`}>
-                      <strong>
-                        {message.delivery.modality === "SYNTHETIC_VOICE" ? "Synthetic Twin voice preview" :
-                          message.delivery.modality === "RECORDED_VOICE" ? "Creator-recorded voice preview" :
-                            message.delivery.modality === "PHOTO" ? "Photo preview" :
-                              message.delivery.modality === "SHORT_VIDEO" ? "Short-video preview" :
-                                message.delivery.modality === "TEXT_MEDIA" ? "Photo with text" :
-                                  message.delivery.modality === "VOICE_MEDIA" ? "Voice preview" : "Media preview"}
-                      </strong>
-                      {message.delivery.modality === "SYNTHETIC_VOICE" &&
-                        <small>Synthetic Twin voice; not a Creator recording.</small>}
-                      {message.delivery.modality === "RECORDED_VOICE" &&
-                        <small>Creator-recorded voice; not recorded for this moment.</small>}
-                      {message.delivery.fixture && <small>Development preview only — no audio or media file attached.</small>}
-                     </div>
-                   )}
-                 </div>
-              ))}
+              {messages.map((message) => {
+                const timestamp = message.createdAt
+                  ? getConversationTimestampDisplay(message.createdAt, timestampReference)
+                  : null;
+                const startsNewDay = Boolean(timestamp && timestamp.dayKey !== previousMessageDay);
+                if (timestamp) previousMessageDay = timestamp.dayKey;
+
+                return (
+                  <Fragment key={message.id}>
+                    {startsNewDay && timestamp && (
+                      <time className="chatDateSeparator" dateTime={message.createdAt}>
+                        {timestamp.dayLabel}
+                      </time>
+                    )}
+                    <div className={`messageItem ${message.sender}`}>
+                      <div className={`bubble ${message.sender}`}>
+                        {message.text}
+                        {message.delivery && message.delivery.modality !== "TEXT" && (
+                          <div className="deliveryCard" aria-label={`Attached ${message.delivery.modality.toLowerCase().replace("_", " ")}`}>
+                            <strong>
+                              {message.delivery.modality === "SYNTHETIC_VOICE" ? "Synthetic Twin voice preview" :
+                                message.delivery.modality === "RECORDED_VOICE" ? "Creator-recorded voice preview" :
+                                  message.delivery.modality === "PHOTO" ? "Photo preview" :
+                                    message.delivery.modality === "SHORT_VIDEO" ? "Short-video preview" :
+                                      message.delivery.modality === "TEXT_MEDIA" ? "Photo with text" :
+                                        message.delivery.modality === "VOICE_MEDIA" ? "Voice preview" : "Media preview"}
+                            </strong>
+                            {message.delivery.modality === "SYNTHETIC_VOICE" &&
+                              <small>Synthetic Twin voice; not a Creator recording.</small>}
+                            {message.delivery.modality === "RECORDED_VOICE" &&
+                              <small>Creator-recorded voice; not recorded for this moment.</small>}
+                            {message.delivery.fixture && <small>Development preview only — no audio or media file attached.</small>}
+                          </div>
+                        )}
+                      </div>
+                      {timestamp && (
+                        <time className="chatMessageTime" dateTime={message.createdAt}>
+                          {timestamp.timeLabel}
+                        </time>
+                      )}
+                    </div>
+                  </Fragment>
+                );
+              })}
               {isTyping && (
                 <div className="bubble them typing" role="status" aria-label={`${creatorName} is composing a reply`}>
                   <span className="typingDots" aria-hidden="true"><i /><i /><i /></span>
