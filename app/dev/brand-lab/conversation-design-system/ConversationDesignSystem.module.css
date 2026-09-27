@@ -4,8 +4,8 @@
   --jcds-raised: #fbf9f5;
   --jcds-ink: #302d32;
   --jcds-soft-ink: #514b53;
-  --jcds-muted: #716b73;
-  --jcds-quiet: #89838a;
+  --jcds-muted: #69646b;
+  --jcds-quiet: #69646b;
   --jcds-line: #d6d0ca;
   --jcds-violet: #76697e;
   --jcds-violet-wash: #eee9f1;
@@ -114,7 +114,7 @@
   color: var(--jcds-muted);
 }
 
-.intro h1 {
+.intro h2 {
   margin: 13px 0 0;
   font-family: "Instrument Serif", Georgia, serif;
   font-size: clamp(46px, 6vw, 73px);
@@ -123,7 +123,7 @@
   line-height: .92;
 }
 
-.intro h1 em {
+.intro h2 em {
   color: var(--jcds-violet);
   font-weight: 400;
 }
@@ -187,8 +187,8 @@
   margin-bottom: 18px;
 }
 
-.sectionIntro h2,
-.principlesGrid h2 {
+.sectionIntro h3,
+.principlesGrid h3 {
   margin: 8px 0 0;
   font-family: "Instrument Serif", Georgia, serif;
   font-size: clamp(27px, 3vw, 37px);
@@ -224,13 +224,12 @@
 
 .avatar,
 .avatarSmall {
-  display: grid;
+  display: block;
   flex: 0 0 auto;
-  place-items: center;
   border-radius: 50%;
-  color: #f6f1ee;
   background: #827781;
-  font-family: "Instrument Serif", Georgia, serif;
+  object-fit: cover;
+  object-position: 50% 28%;
 }
 
 .avatar {
@@ -318,13 +317,6 @@
   color: #62566a;
   font-size: 9px;
   font-weight: 650;
-}
-
-.humanNote {
-  margin-left: 5px;
-  color: #8c726d;
-  font-size: 8px;
-  font-weight: 450;
 }
 
 .youMessage,
@@ -935,7 +927,7 @@
   border-left: 1px solid var(--jcds-line);
 }
 
-.principlesGrid h2 {
+.principlesGrid h3 {
   max-width: 370px;
   font-size: clamp(24px, 2.6vw, 31px);
   line-height: 1.04;
@@ -1125,7 +1117,7 @@
     padding: 37px 0 22px;
   }
 
-  .intro h1 {
+  .intro h2 {
     font-size: clamp(46px, 10vw, 64px);
   }
 
@@ -1211,7 +1203,7 @@
     font-size: 8px;
   }
 
-  .intro h1 {
+  .intro h2 {
     margin-top: 11px;
     font-size: clamp(44px, 12vw, 55px);
   }
@@ -1249,7 +1241,7 @@
     font-size: 8px;
   }
 
-  .sectionIntro h2 {
+  .sectionIntro h3 {
     font-size: 29px;
   }
 
@@ -1302,10 +1294,6 @@
 
   .creatorName {
     font-size: 8px;
-  }
-
-  .humanNote {
-    font-size: 7px;
   }
 
   .youMessage,
@@ -1438,7 +1426,7 @@
     border-left: 0;
   }
 
-  .principlesGrid h2 {
+  .principlesGrid h3 {
     font-size: 27px;
   }
 

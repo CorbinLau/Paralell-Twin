@@ -9,3 +9,4 @@
 - [Mia relationship economy freeze](mia-relationship-economy-ux.md) — accepted/frozen as RELATIONSHIP_ECONOMY_V0_1_ACCEPTED_FROZEN; preserve its relationship-first and separate-economics rules.
 - [Subscriber review session](subscriber-review-session.md) — development review must resolve to a real linked fixture identity and retain normal account-link authorization.
 - [Brand-lab study IDs](brand-lab-study-ids.md) — namespace headings and aria-labelledby targets across stacked studies to prevent cross-study references.
+- [JUME conversation design status](conversation-design-system-v1.md) — Messenger Lab v0.2 is frozen; Conversation Design System v1 remains development-only and provisional.

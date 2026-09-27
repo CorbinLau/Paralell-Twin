@@ -5,6 +5,7 @@ import styles from "./BrandLab.module.css";
 import MagneticIntimacy from "./MagneticIntimacy";
 import RelationshipTemperature from "./RelationshipTemperature";
 import MessengerLab from "./messenger-lab/MessengerLab";
+import ConversationDesignSystem from "./conversation-design-system/ConversationDesignSystem";
 
 type PaletteName = "lilac" | "slate" | "mauve";
 type SpecimenName = "connection" | "profile" | "messages";
@@ -92,6 +93,7 @@ export default function BrandLab() {
       <MagneticIntimacy />
       <RelationshipTemperature />
       <MessengerLab />
+      <ConversationDesignSystem />
       <header className={styles.masthead}>
         <a className={styles.wordmark} href="#top" aria-label="JUME brand lab, back to top">
           <span className={styles.mark} aria-hidden="true">j</span>

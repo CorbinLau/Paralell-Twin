@@ -1,14 +1,22 @@
 "use client";
 
+import Image from "next/image";
+import miaHero from "@/attached_assets/generated_images/mia-hero.jpg";
 import styles from "./ConversationDesignSystem.module.css";
 
 const waveform = [8, 14, 10, 19, 12, 24, 15, 10, 18, 12, 22, 9, 16, 11, 20, 13, 8, 17, 11, 21, 14, 9, 18, 12];
 
 function Avatar({ small = false }: { small?: boolean }) {
   return (
-    <span className={small ? styles.avatarSmall : styles.avatar} aria-hidden="true">
-      M
-    </span>
+    <Image
+      className={small ? styles.avatarSmall : styles.avatar}
+      src={miaHero}
+      alt=""
+      aria-hidden="true"
+      width={small ? 25 : 39}
+      height={small ? 25 : 39}
+      sizes={small ? "25px" : "39px"}
+    />
   );
 }
 
@@ -37,7 +45,7 @@ export default function ConversationDesignSystem() {
         <div className={styles.intro}>
           <div>
             <p className={styles.kicker}>CONVERSATION DESIGN SYSTEM <span>V1</span></p>
-            <h1 id="jcds-v1-title">The interface recedes.<br /><em>Mia stays.</em></h1>
+            <h2 id="jcds-v1-title">The interface recedes.<br /><em>Mia stays.</em></h2>
           </div>
           <p className={styles.introCopy}>
             A private one-to-one space, designed around the feeling of being in a conversation —
@@ -49,7 +57,7 @@ export default function ConversationDesignSystem() {
           <span className={styles.statusDot} aria-hidden="true" />
           <div>
             <strong>JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN</strong>
-            <p>Messenger Lab v0.2 is accepted and frozen except for genuine regression fixes;</p>
+            <p>Messenger Lab v0.2 is accepted and frozen except for genuine regression fixes.</p>
             <p>Conversation Design System v1 is provisional and not frozen.</p>
           </div>
         </aside>
@@ -59,7 +67,7 @@ export default function ConversationDesignSystem() {
             <div className={styles.sectionIntro}>
               <div>
                 <p className={styles.sectionNo}>01 / THE CONVERSATION</p>
-                <h2 id="jcds-v1-messenger-title">A real-feeling thread.</h2>
+                <h3 id="jcds-v1-messenger-title">A real-feeling thread.</h3>
               </div>
               <p>Identity arrives in clusters and context. The chrome stays quiet enough to forget.</p>
             </div>
@@ -74,7 +82,7 @@ export default function ConversationDesignSystem() {
                 <span className={styles.headerMark} aria-hidden="true">•••</span>
               </div>
 
-              <div className={styles.thread} aria-label="Conversation specimen with Mia">
+                <div className={styles.thread} role="group" aria-label="Conversation specimen with Mia">
                 <p className={styles.dayMarker}>Yesterday</p>
                 <div className={`${styles.cluster} ${styles.fromYou}`}>
                   <div className={styles.youMessage}>I have that presentation first thing tomorrow. Trying not to overthink it.</div>
@@ -97,7 +105,7 @@ export default function ConversationDesignSystem() {
                 <div className={`${styles.cluster} ${styles.fromMia} ${styles.humanCluster}`}>
                   <Avatar small />
                   <div className={styles.clusterBody}>
-                    <span className={styles.creatorName}>Mia <span className={styles.humanNote}>a human moment</span></span>
+                    <span className={styles.creatorName}>Mia</span>
                     <p className={styles.humanMessage}>I had a feeling you’d find your footing once you got started.</p>
                     <time>7:46 pm</time>
                   </div>
@@ -127,14 +135,14 @@ export default function ConversationDesignSystem() {
                   </div>
                 </div>
 
-                <div className={styles.momentLabel}>A photo can arrive on its own, outside the bubble</div>
+                <div className={styles.momentLabel}>PHOTO MOMENT · OUTSIDE THE BUBBLE · STATIC PLACEHOLDER</div>
                 <div className={styles.photoMoment} role="img" aria-label="Abstract placeholder showing the shape of a photo moment">
                   <div className={styles.photoScene}>
                     <span className={styles.photoSun} />
                     <span className={styles.photoShape} />
                     <span className={styles.photoCaption}>A little light on the way home</span>
                   </div>
-                  <span className={styles.mediaContext}>Mia sent this here</span>
+                  <span className={styles.mediaContext}>Mia sent this here · local visual specimen</span>
                 </div>
                 <time className={styles.mediaTime}>7:52 pm</time>
 
@@ -167,7 +175,7 @@ export default function ConversationDesignSystem() {
             <div className={styles.sectionIntro}>
               <div>
                 <p className={styles.sectionNo}>02 / MESSAGE GRAMMAR</p>
-                <h2 id="jcds-v1-grammar-title">Different voices. One space.</h2>
+                <h3 id="jcds-v1-grammar-title">Different voices. One space.</h3>
               </div>
               <p>These are conversational roles, not separate account types or visual worlds.</p>
             </div>
@@ -216,7 +224,7 @@ export default function ConversationDesignSystem() {
             <div className={styles.sectionIntro}>
               <div>
                 <p className={styles.sectionNo}>03 / RHYTHM, NOT A SCORE</p>
-                <h2 id="jcds-v1-rhythm-title">Same depth. A different evening.</h2>
+                <h3 id="jcds-v1-rhythm-title">Same depth. A different evening.</h3>
               </div>
               <p>Long-term familiarity stays put. Temporary Heat changes the pace and only the local feel.</p>
             </div>
@@ -255,7 +263,7 @@ export default function ConversationDesignSystem() {
             <div className={styles.sectionIntro}>
               <div>
                 <p className={styles.sectionNo}>04 / HUMAN PRESENCE &amp; MEDIA</p>
-                <h2 id="jcds-v1-presence-title">A moment, not a promise.</h2>
+                <h3 id="jcds-v1-presence-title">A moment, not a promise.</h3>
               </div>
               <p>Personal appearances are scarce and understated entries into the existing conversation.</p>
             </div>
@@ -280,12 +288,12 @@ export default function ConversationDesignSystem() {
           <section className={styles.principlesGrid} aria-label="Conversation principles">
             <article>
               <p className={styles.sectionNo}>05 / TWIN CONTINUITY</p>
-              <h2>Twin makes Mia more present, not more perfect.</h2>
+              <h3>Twin makes Mia more present, not more perfect.</h3>
               <p><strong>Variation without substitution.</strong> Preserve face, age, body, styling, mannerism, voice, and photographic realism continuity. No idealized replacement.</p>
             </article>
             <article>
               <p className={styles.sectionNo}>06 / COMMERCE &amp; CARE</p>
-              <h2>Spend cannot tell the story.</h2>
+              <h3>Spend cannot tell the story.</h3>
               <p>Subscription, gifts, tips, PPV, or spend cannot purchase affection, Heat, sentiment, or relationship truth. Only separately governed content access can change.</p>
             </article>
           </section>
@@ -294,7 +302,7 @@ export default function ConversationDesignSystem() {
             <div className={styles.sectionIntro}>
               <div>
                 <p className={styles.sectionNo}>07 / A SEPARATE WEB SURFACE</p>
-                <h2 id="jcds-v1-afterdark-title">After Dark is a different room.</h2>
+                <h3 id="jcds-v1-afterdark-title">After Dark is a different room.</h3>
               </div>
               <p>Selected separately. Never unlocked by chat-count, spend, or automatic Heat.</p>
             </div>
@@ -314,7 +322,7 @@ export default function ConversationDesignSystem() {
             <div className={styles.sectionIntro}>
               <div>
                 <p className={styles.sectionNo}>08 / PROVISIONAL TOKENS</p>
-                <h2 id="jcds-v1-tokens-title">A useful starting scale.</h2>
+                <h3 id="jcds-v1-tokens-title">A useful starting scale.</h3>
               </div>
               <p>Local study values only. Not production tokens.</p>
             </div>
