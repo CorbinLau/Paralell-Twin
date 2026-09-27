@@ -22,6 +22,8 @@ export default function ProtectedMediaReviewOperatorFlow() {
   const [report, setReport] = useState<ReviewReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sessionBusy, setSessionBusy] = useState(false);
+  const [sessionError, setSessionError] = useState("");
 
   async function refresh() {
     setBusy(true);
@@ -73,6 +75,58 @@ export default function ProtectedMediaReviewOperatorFlow() {
     }
   }
 
+  async function enterSubscriberBForMediaReview() {
+    const expectedFingerprint = report?.authenticatedIdentityFingerprint;
+    if (!expectedFingerprint) return;
+    setSessionBusy(true);
+    setSessionError("");
+    try {
+      const response = await fetch("/api/dev/protected-media-review/session", {
+        method: "POST",
+        credentials: "same-origin",
+        redirect: "error",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedFingerprint }),
+      });
+      const issued = await response.json() as {
+        status?: string;
+        target?: { subscriberId: string; creatorSlug: string };
+      };
+      if (
+        !response.ok ||
+        issued.status !== "SESSION_ISSUED" ||
+        issued.target?.subscriberId !== "beta-fixture-subscriber-b" ||
+        issued.target?.creatorSlug !== "beta-b"
+      ) {
+        throw new Error("Subscriber B identity checks stopped the media review session.");
+      }
+
+      const verificationResponse = await fetch("/api/dev/protected-media-review/session", {
+        cache: "no-store",
+        credentials: "same-origin",
+        redirect: "error",
+      });
+      const verification = await verificationResponse.json() as {
+        reviewSessionActive?: boolean;
+        resolvedReviewTarget?: { subscriberId: string; creatorSlug: string } | null;
+      };
+      if (
+        !verificationResponse.ok ||
+        verification.reviewSessionActive !== true ||
+        verification.resolvedReviewTarget?.subscriberId !== "beta-fixture-subscriber-b" ||
+        verification.resolvedReviewTarget?.creatorSlug !== "beta-b"
+      ) {
+        throw new Error("Subscriber B review session could not be verified; no navigation occurred.");
+      }
+
+      window.location.assign("/c/beta-b");
+    } catch (cause) {
+      setSessionError(cause instanceof Error ? cause.message : "Subscriber B review session could not be started.");
+    } finally {
+      setSessionBusy(false);
+    }
+  }
+
   const state = report?.state;
   const stateCopy = state === "READY"
     ? "Ready. No beta-b subscription row exists; the Creator profile and content are drafts."
@@ -93,6 +147,11 @@ export default function ProtectedMediaReviewOperatorFlow() {
         the normal media authorization can reach the subscription check. It creates no payment,
         commercial event, Gift, relationship, or account link.
       </p>
+      <p>
+        Entering Subscriber B for this review uses the existing signed, four-hour Development review
+        session. Its identity checks do not depend on Mira&apos;s clean-state message preflight. It
+        changes no account links, relationships, subscriptions, or conversation messages.
+      </p>
       {report?.priorState && (
         <p>
           Recorded prior state: subscription {report.priorState.subscription}; Creator profile{" "}
@@ -108,11 +167,23 @@ export default function ProtectedMediaReviewOperatorFlow() {
         </ul>
       )}
       {error && <p role="alert">{error}</p>}
+      {sessionError && <p role="alert">{sessionError}</p>}
+      {report?.authenticatedIdentityFingerprint && (
+        <div style={{ marginTop: "1rem" }}>
+          <button
+            type="button"
+            onClick={() => void enterSubscriberBForMediaReview()}
+            disabled={busy || sessionBusy}
+          >
+            {sessionBusy ? "Starting Subscriber B review…" : "Enter Subscriber B for media review"}
+          </button>
+        </div>
+      )}
       {state === "ACTIVE" || state === "INACTIVE" ? (
         <p>
           Subscriber B review route: <a href="/c/beta-b">/c/beta-b</a>. Direct protected stream:{" "}
           <a href={mediaRoute}>{mediaRoute}</a>. The stream should return 200 when ACTIVE and 404 when ENDED.
-          Start the existing Subscriber B review session above before testing these links.
+          Start the Subscriber B media review session above before testing these links.
         </p>
       ) : null}
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem" }}>

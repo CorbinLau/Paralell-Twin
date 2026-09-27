@@ -10,3 +10,9 @@ Treat the two `/account` checks separately. The "Subscriber B read-only prefligh
 **Why:** Free Creator Platform conversations need a legitimate Subscriber identity, while the existing isolated preview identity is intentionally not entitled to use persistent chat. Both controls appear on the same account page, so their opposite link preconditions can look contradictory unless their purpose is distinguished. Changing or merging the beta-b Creator ownership link would compromise fixture isolation.
 
 **How to apply:** Reuse an existing Subscriber fixture and its `account_links` row; use the review-specific preflight before issuing a development-only session. Keep relationship creation unentitled, do not subscribe automatically, and leave the frozen Conversation Surface and schema unchanged. In Replit development, if a successful action is followed by a route bounce, inspect Fast Refresh logs and confirm whether `/api/chat/messages` was reached before diagnosing authorization; cold route compilation can force a full reload during client navigation.
+
+Protected Media manual review uses a separate identity-and-relationship preflight, then issues the same signed Subscriber B review cookie and navigates to beta-b. It must not call the Mira clean-state preflight: existing Mira messages are irrelevant to protected-media authorization. Keep the original Subscriber review UI and preflight unchanged.
+
+**Why:** The older Mira review needs a clean conversation baseline, while the media test needs only the existing linked Subscriber identity and beta-b relationship. Sharing the cookie mechanism is safe; sharing that clean-state gate blocks the unrelated test.
+
+**How to apply:** For future media-only review entry, validate the beta-b Creator operator, Subscriber B link, and exact existing relationship without reading or changing messages. Reuse `createDevSubscriberReviewToken` and its cookie diagnostics; do not loosen `readSubscriberReviewPreflight`.
