@@ -726,6 +726,7 @@
 
 .treatContent h2 {
   margin: 11px 0 0;
+  color: #fbf4ed;
   font-family: "Instrument Serif", Georgia, serif;
   font-size: clamp(37px, 5vw, 58px);
   font-weight: 400;

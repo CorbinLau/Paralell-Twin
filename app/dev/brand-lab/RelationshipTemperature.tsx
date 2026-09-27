@@ -45,7 +45,7 @@ export default function RelationshipTemperature() {
   const isSubscriber = mediaState === "subscriber";
 
   return (
-    <section className={styles.study} aria-labelledby="temperature-title">
+    <section className={styles.study} aria-labelledby="d2-temperature-title">
       <header className={styles.masthead}>
         <div className={styles.wordmark} aria-label="JUME">
           <Mark />
@@ -61,7 +61,7 @@ export default function RelationshipTemperature() {
         <header className={styles.intro}>
           <div>
             <p className={styles.eyebrow}><span>D2 / 05</span> Relationship temperature</p>
-            <h1 id="temperature-title">A little closer.<br /><em>A little more alive.</em></h1>
+            <h1 id="d2-temperature-title">A little closer.<br /><em>A little more alive.</em></h1>
           </div>
           <div className={styles.introAside}>
             <p>One relationship, six temperatures. The interface holds its shape; the warmth arrives only when there is something to feel.</p>
@@ -83,7 +83,7 @@ export default function RelationshipTemperature() {
           </div>
         </aside>
 
-        <section className={styles.chapter} aria-labelledby="discover-title">
+        <section className={styles.chapter} aria-labelledby="d2-discover-title">
           <ChapterHead index="01" title="Discover" temperature="Ambient · curiosity" />
           <article className={styles.discover}>
             <div className={styles.discoverImage}>
@@ -92,13 +92,12 @@ export default function RelationshipTemperature() {
                 alt="Mia holding an iced coffee beside a café window"
                 fill
                 sizes="(max-width: 700px) 100vw, 58vw"
-                priority
               />
               <span className={styles.imageNote}>A face, a feeling, a beginning</span>
             </div>
             <div className={styles.discoverCopy}>
               <p className={styles.microLabel}>A new introduction</p>
-              <h2 id="discover-title">Meet Mia.<br /><em>Stay a moment.</em></h2>
+               <h2 id="d2-discover-title">Meet Mia.<br /><em>Stay a moment.</em></h2>
               <p>Slow mornings, long playlists, and conversations that take the scenic route.</p>
               <div className={styles.creatorLine}>
                 <span className={styles.avatar}>
@@ -111,12 +110,12 @@ export default function RelationshipTemperature() {
           </article>
         </section>
 
-        <section className={styles.chapter} aria-labelledby="conversation-title">
+        <section className={styles.chapter} aria-labelledby="d2-conversation-title">
           <ChapterHead index="02" title="Conversation" temperature="Warm · familiarity" />
           <article className={styles.conversation}>
             <div className={styles.conversationIntro}>
               <p className={styles.microLabel}>A place to return</p>
-              <h2 id="conversation-title">The small things<br /><em>become ours.</em></h2>
+               <h2 id="d2-conversation-title">The small things<br /><em>become ours.</em></h2>
               <p>Ivory stays in the room. A little warmth gathers around the moments that matter.</p>
             </div>
             <div className={styles.chat} aria-label="Conversation visual example">
@@ -134,7 +133,7 @@ export default function RelationshipTemperature() {
           </article>
         </section>
 
-        <section className={styles.chapter} aria-labelledby="human-title">
+        <section className={styles.chapter} aria-labelledby="d2-human-title">
           <ChapterHead index="03" title="Human appearance" temperature="Noticeable · significant" />
           <article className={styles.human}>
             <div className={styles.humanImage}>
@@ -147,7 +146,7 @@ export default function RelationshipTemperature() {
             </div>
             <div className={styles.humanCopy}>
               <p className={styles.microLabel}>A little more present</p>
-              <h2 id="human-title">She actually<br /><em>showed up.</em></h2>
+               <h2 id="d2-human-title">She actually<br /><em>showed up.</em></h2>
               <p>A subtle shift in the room. Still the same relationship, now with a distinctly human moment.</p>
               <blockquote className={styles.humanNote}>
                 “I saw your note about the rainy-day playlist. I made one for the walk home.”
@@ -158,13 +157,13 @@ export default function RelationshipTemperature() {
           </article>
         </section>
 
-        <section className={styles.chapter} aria-labelledby="private-title">
+        <section className={styles.chapter} aria-labelledby="d2-private-title">
           <ChapterHead index="04" title="Private moment" temperature="Magnetic · closeness" />
           <article className={styles.private}>
             <div className={styles.privateIntro}>
               <div>
                 <p className={styles.microLabel}>A more personal corner</p>
-                <h2 id="private-title">A moment, <em>kept close.</em></h2>
+               <h2 id="d2-private-title">A moment, <em>kept close.</em></h2>
               </div>
               <div className={styles.switcher} role="group" aria-label="Private media visual states">
                 <button
@@ -172,14 +171,14 @@ export default function RelationshipTemperature() {
                   aria-pressed={!isSubscriber}
                   onClick={() => setMediaState("teaser")}
                 >
-                  Preview
+                  Not subscribed
                 </button>
                 <button
                   type="button"
                   aria-pressed={isSubscriber}
                   onClick={() => setMediaState("subscriber")}
                 >
-                  Subscriber
+                  Subscribed
                 </button>
               </div>
             </div>
@@ -225,7 +224,7 @@ export default function RelationshipTemperature() {
           </article>
         </section>
 
-        <section className={styles.chapter} aria-labelledby="treat-title">
+        <section className={styles.chapter} aria-labelledby="d2-treat-title">
           <ChapterHead index="05" title="Creator treat" temperature="Magnetic · small gesture" />
           <article className={styles.treat}>
             <div className={styles.treatPortrait}>
@@ -239,7 +238,7 @@ export default function RelationshipTemperature() {
             </div>
             <div className={styles.treatContent}>
               <p className={styles.microLabel}>A little gesture, no grand occasion</p>
-              <h2 id="treat-title">Keep my coffee<br />habit alive?</h2>
+               <h2 id="d2-treat-title">Keep my coffee<br />habit alive?</h2>
               <div className={styles.priceLine}>
                 <span className={styles.price}>$14.99/month</span>
               </div>
@@ -252,7 +251,7 @@ export default function RelationshipTemperature() {
           </article>
         </section>
 
-        <section className={styles.chapter} aria-labelledby="night-title">
+        <section className={styles.chapter} aria-labelledby="d2-night-title">
           <ChapterHead index="06" title="After dark" temperature="Night · identity comparison" />
           <article className={styles.night}>
             <div className={styles.nightImage}>
@@ -265,7 +264,7 @@ export default function RelationshipTemperature() {
             </div>
             <div className={styles.nightCopy}>
               <p className={styles.microLabel}>JUME · after hours</p>
-              <h2 id="night-title">Same pulse.<br /><em>Later hours.</em></h2>
+               <h2 id="d2-night-title">Same pulse.<br /><em>Later hours.</em></h2>
               <p>Same Creator, relationship, and memory identity. A quieter surface with distinct permissions—shown here as an identity study only.</p>
               <span className={styles.nightRule} aria-hidden="true" />
             </div>

@@ -8,3 +8,4 @@
 - [Relationship Presence v0.2 freeze](presence-lifecycle-review.md) — accepted after five manual lifecycle scenarios; preserve opportunity-scoped deduplication and trace-only semantics.
 - [Mia relationship economy freeze](mia-relationship-economy-ux.md) — accepted/frozen as RELATIONSHIP_ECONOMY_V0_1_ACCEPTED_FROZEN; preserve its relationship-first and separate-economics rules.
 - [Subscriber review session](subscriber-review-session.md) — development review must resolve to a real linked fixture identity and retain normal account-link authorization.
+- [Brand-lab study IDs](brand-lab-study-ids.md) — namespace headings and aria-labelledby targets across stacked studies to prevent cross-study references.
