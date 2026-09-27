@@ -111,10 +111,6 @@ export default function ConversationPresentation({
         </header>
         {headerAddon}
         <div className="personaSpace">
-          <div className="personaSpaceIntro">
-            <span>Different sides. Same {creatorName}.</span>
-            <p>A glimpse of my moods, depending on the moment.</p>
-          </div>
           <div
             className="personaPreviewOptions"
             role="group"
@@ -134,13 +130,12 @@ export default function ConversationPresentation({
             ))}
           </div>
         </div>
-        <p className="personaPreviewDescription" aria-live="polite">
+        <p className="personaPreviewDescription" aria-live="polite" aria-atomic="true">
           {personas.find((item) => item.key === selectedPersona)?.tagline ??
             "The same person, with a different mood."}
-          {" "}<span>· For the next reply</span>
+          {" · For the next reply"}
         </p>
         <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
-          <span className="chatDayline">A little moment, just for this conversation</span>
           {onRefresh && (
             <button
               type="button"
