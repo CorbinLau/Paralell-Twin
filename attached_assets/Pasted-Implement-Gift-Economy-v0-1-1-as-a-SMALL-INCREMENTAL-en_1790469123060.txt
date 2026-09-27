@@ -1,0 +1,188 @@
+Implement Gift Economy v0.1.1 as a SMALL INCREMENTAL enhancement on top of the already-completed Creator Gift Menu v0.1.
+
+Do NOT redesign or replace the existing Gift system.
+
+Current accepted foundation:
+- /creator/gifts exists
+- Gift menus are Creator-scoped
+- stable id / emoji / label / USD price / active state / ordering already exist
+- fallback Coffee $5 / Flowers $10 exists
+- public profile, Relationship Home, Preview and Gift submission use the same menu source
+- server uses saved Gift price, not client-supplied price
+- Gifts remain separate from Treats / Offers / relationship sentiment
+
+GOAL
+
+Add only the minimum architecture needed for future contextual, relationship-aware Gift presentation.
+
+==================================================
+1. ADD OPTIONAL CONTEXT TAGS
+==================================================
+
+Each Gift item may optionally have lightweight context tags.
+
+Examples:
+- coffee
+- late-night
+- celebration
+- comfort
+- everyday
+- food
+- pet
+- travel
+- music
+- recovery
+- just-because
+
+Requirements:
+- optional
+- simple multi-select or lightweight text/tag UI
+- max a reasonable small number per Gift
+- normalize values safely
+- no free-form behavioral automation yet
+
+These tags are metadata only in v0.1.1.
+
+Do NOT build a recommendation engine.
+
+==================================================
+2. SUPPORT “JUST BECAUSE”
+==================================================
+
+Make sure Creators can create a neutral Gift such as:
+
+✨ A little something · $5
+
+with context tag:
+
+just-because
+
+Do not create a special hard-coded product type unless necessary.
+Prefer this to work through the normal Gift item model.
+
+==================================================
+3. GIFT EVENT CONTEXT
+==================================================
+
+Extend Gift event records, where practical, with lightweight optional context metadata such as:
+
+- source surface
+  - relationship_home
+  - creator_profile
+  - creator_preview/dev
+  - campaign if already available
+- related relationship id
+- related Creator id
+- Gift item id
+- Gift label at time of send
+- amount at time of send
+- optional contextual reason/tag if explicitly provided by the surface
+
+Do not infer emotional reasons.
+
+Do not backfill fake context.
+
+==================================================
+4. CREATOR-PRIVATE GIFT ACTIVITY
+==================================================
+
+If there is already a Creator commercial/activity view, expose enough Gift detail so the Creator can understand:
+
+- who sent it
+- what Gift
+- amount
+- when
+- which relationship
+- source surface if known
+
+Do not create a large analytics dashboard.
+
+Do not expose this to subscribers.
+
+Do not add a public leaderboard.
+
+Existing private Top Supporter / spend summaries may remain.
+
+==================================================
+5. FUTURE CONTEXTUAL SELECTION CONTRACT
+==================================================
+
+Add only a small domain/API helper or contract for future safe contextual Gift selection.
+
+It should enforce:
+
+- only active Creator-authorized Gift items may be selected
+- saved price cannot be altered
+- no new Gift can be invented
+- no emotional vulnerability targeting
+- no loneliness / jealousy / insecurity / distress-based sales trigger
+- no implication that the Creator personally asked for the Gift unless there is real human evidence
+
+For v0.1.1:
+do NOT automatically surface contextual Gifts in production UI.
+
+If useful, add an isolated dev/test helper only.
+
+==================================================
+6. DO NOT ADD
+==================================================
+
+Do not add:
+- coins
+- tokens
+- wallet top-ups
+- arbitrary tip amount
+- public Top Tipper ranking
+- King / Queen mechanics
+- gift-triggered intimacy
+- gift-triggered relationship stage changes
+- guaranteed replies
+- guaranteed Human Appearance
+- physical Gift fulfillment
+- Gift-triggered subscriber content unlock
+- recommendation AI
+- automated emotional upselling
+
+==================================================
+7. TESTS
+==================================================
+
+Add focused tests for:
+
+- context tags save/load correctly
+- Creator isolation still holds
+- inactive Gifts remain excluded
+- “just-because” works through the normal Gift model
+- Gift event source/context metadata is stored when supplied
+- Gift event works when context metadata is absent
+- contextual selection helper never returns inactive/unowned Gift items
+- Gift price remains server-authoritative
+- Gift still does not mutate relationship sentiment
+- subscriber-facing APIs do not expose Creator-private commercial metadata
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+Do not publish.
+
+Do not freeze Creator Platform Foundation yet.
+
+Report:
+1. files changed
+2. schema/model change
+3. Creator UI change
+4. Gift event context fields
+5. any private Creator activity changes
+6. contextual-selection contract/helper
+7. tests added
+8. final test count
+9. TypeScript/build/diff results
+10. confirmation no tokens, public ranking, or relationship-semantic changes were added
+
+End exactly with:
+
+READY_FOR_GIFT_ECONOMY_V0_1_1_REVIEW
