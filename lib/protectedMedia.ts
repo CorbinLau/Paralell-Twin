@@ -83,6 +83,13 @@ export function protectedMediaIdFromReference(reference: string): string | null 
   return match?.[1] ?? null;
 }
 
+export function isProtectedMediaContentTypeCompatible(
+  mediaType: string,
+  protectedMediaId: string | null,
+): boolean {
+  return protectedMediaId === null || mediaType === "PHOTO";
+}
+
 export type ProtectedMediaAccessRecord = {
   creatorId: string;
   visibility: CreatorContentVisibility;

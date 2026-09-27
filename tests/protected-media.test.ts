@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   canTwinUseProtectedMedia,
   decideProtectedMediaAccess,
+  isProtectedMediaContentTypeCompatible,
   PROTECTED_IMAGE_MAX_BYTES,
   projectProtectedMediaContent,
   protectedMediaObjectKey,
@@ -65,6 +66,12 @@ test("upload validation checks actual image signatures, supported MIME types, an
   );
   assert.equal(sanitizeOriginalFilename("../../secret\r\n.png", "png"), "secret.png");
   assert.equal(sanitizeOriginalFilename("holiday.exe", "png"), "holiday.png");
+});
+
+test("content with an attached protected image cannot be relabelled as video", () => {
+  assert.equal(isProtectedMediaContentTypeCompatible("PHOTO", mediaId), true);
+  assert.equal(isProtectedMediaContentTypeCompatible("VIDEO", mediaId), false);
+  assert.equal(isProtectedMediaContentTypeCompatible("VIDEO", null), true);
 });
 
 test("anonymous and unentitled viewers cannot read subscriber media", () => {

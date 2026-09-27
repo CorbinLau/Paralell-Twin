@@ -7,7 +7,10 @@ import {
   type CreatorTwinPermission,
 } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
-import { protectedMediaIdFromReference } from "@/lib/protectedMedia";
+import {
+  isProtectedMediaContentTypeCompatible,
+  protectedMediaIdFromReference,
+} from "@/lib/protectedMedia";
 import { getProtectedMediaStorage } from "@/lib/protectedMediaStorage";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +57,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       (!existingProtectedId && requestedProtectedId !== null)
     ) {
       return NextResponse.json({ error: "Uploaded image references cannot be changed here." }, { status: 400 });
+    }
+    if (!isProtectedMediaContentTypeCompatible(String(body.mediaType), existingProtectedId)) {
+      return NextResponse.json({ error: "Uploaded images must remain photo content." }, { status: 400 });
     }
     if (body.visibility === "SPECIFIC_RELATIONSHIP") {
       const target = await getDb().query(
