@@ -1,0 +1,264 @@
+Create:
+
+JUME Production Conversation Slice 1
+Deterministic Visual Review Fixture v0.1
+
+PURPOSE:
+Allow manual visual review of the actual Slice 1 production Conversation
+presentation without requiring authentication or production data.
+
+THIS IS DEVELOPMENT-ONLY.
+
+Do NOT change Slice 1 production behavior.
+Do NOT change authentication.
+Do NOT bypass authentication on /chat routes.
+Do NOT modify beta-b.
+Do NOT publish.
+
+==================================================
+CRITICAL REQUIREMENT
+==================================================
+
+This must NOT be a separately recreated mock Messenger.
+
+The fixture must render through the SAME production conversation
+presentation components / helpers / CSS used by the real /chat/[slug]
+Conversation wherever technically possible.
+
+We are testing the production presentation layer.
+
+We are NOT creating another Brand Lab specimen.
+
+If production architecture prevents clean reuse, document the exact blocker
+rather than duplicating the Messenger implementation.
+
+==================================================
+ROUTE
+==================================================
+
+Create a development-only review route such as:
+
+/dev/conversation-slice-1-review
+
+It must not require an authenticated account because it contains only
+deterministic local fixture data.
+
+It must not call production conversation APIs.
+
+It must not write anything.
+
+==================================================
+FIXTURE CREATOR
+==================================================
+
+Use Mia.
+
+Use the same visual identity direction already established for Mia.
+
+This is a deterministic visual fixture only.
+
+==================================================
+FIXTURE CONVERSATION
+==================================================
+
+Populate enough conversation to evaluate real production density.
+
+Use a conversation approximately like this:
+
+Yesterday
+
+Subscriber:
+huge presentation tomorrow 😭
+
+Mia:
+how’d the presentation go?
+
+Subscriber:
+it went really well 😭 I think I nailed it
+
+Mia:
+you nailed it 😭
+knew you had it in you.
+
+Subscriber:
+you remembered I was nervous?
+
+Mia:
+of course I did.
+
+Mia:
+I could hear you smiling when you told me.
+You were ready.
+
+Today
+
+Subscriber:
+okay that was annoyingly sweet
+
+Mia:
+dangerous feedback
+
+Subscriber:
+don't get used to it
+
+Mia:
+too late
+
+The purpose is NOT copywriting review.
+
+The purpose is to expose:
+
+- short messages
+- medium messages
+- consecutive Creator messages
+- Subscriber bubbles
+- Creator open text
+- timestamps
+- date separators
+- realistic vertical density
+- scrolling
+- composer placement
+
+==================================================
+IMPORTANT: DO NOT FAKE CLUSTER LOGIC
+==================================================
+
+Slice 1 intentionally deferred Creator cluster identity because production
+does not expose an explicit cluster boundary.
+
+Preserve that limitation.
+
+Do NOT invent production clustering behavior merely for this fixture.
+
+Render messages using the current production presentation semantics.
+
+If Mia identity still repeats because production currently renders each
+message independently, LET IT REPEAT.
+
+That is something we need to see.
+
+==================================================
+COMPOSER
+==================================================
+
+Show the real production composer presentation.
+
+But disable actual sending in this development fixture.
+
+Typing may be local-only if already easy to support.
+
+No network request.
+
+No message persistence.
+
+==================================================
+MEDIA
+==================================================
+
+Do NOT add:
+
+voice
+photo
+video
+protected media
+Human Appearance
+
+Those belong to later migration slices.
+
+This fixture is specifically for Slice 1 foundation review.
+
+==================================================
+NO LAB CHROME AROUND THE CHAT
+==================================================
+
+This is important.
+
+Do not surround the Conversation with:
+
+design documentation
+token tables
+large editorial headings
+lab control panels
+explanatory cards
+
+I want to judge it like an actual product screen.
+
+A tiny development-only marker is sufficient, for example:
+
+DEV · Slice 1 Visual Review
+
+Keep it visually unobtrusive.
+
+==================================================
+RESPONSIVE
+==================================================
+
+Verify:
+
+390 × 844
+768 × 1024
+1280 × 900
+
+At 390px especially, make sure we can evaluate:
+
+message width
+line wrapping
+vertical rhythm
+composer
+Creator presence
+Subscriber bubble proportions
+
+No horizontal overflow.
+
+==================================================
+DO NOT CHANGE
+==================================================
+
+Do not change:
+
+app/chat/[slug]/page.tsx behavior
+Conversation API
+authentication
+database/schema
+message generation
+Relationship Brain
+Relationship Memory
+Presence
+Open Loops
+Human Takeover
+Protected Media
+subscriptions
+Gift
+payments
+providers
+
+Do not change frozen:
+
+JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN
+
+JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN
+
+Do not freeze Slice 1.
+
+==================================================
+VERIFICATION
+==================================================
+
+Run:
+
+TypeScript
+existing tests
+production build
+whitespace/diff check
+
+Confirm frozen study hashes unchanged.
+
+Report exactly which files were added or changed.
+
+==================================================
+FINAL MARKER
+==================================================
+
+Finish with:
+
+READY_FOR_JUME_CONVERSATION_SLICE_1_DETERMINISTIC_VISUAL_REVIEW

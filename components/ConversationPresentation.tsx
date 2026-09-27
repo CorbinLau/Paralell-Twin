@@ -1,0 +1,235 @@
+"use client";
+
+import { Fragment } from "react";
+import type {
+  FormEventHandler,
+  KeyboardEventHandler,
+  ReactNode,
+  RefObject,
+} from "react";
+import { getConversationTimestampDisplay } from "@/lib/conversationPresentation";
+
+export type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
+
+export type ConversationPersona = {
+  key: PersonaKey;
+  name: string;
+  tagline: string;
+};
+
+export type ConversationMessage = {
+  id: string;
+  sender: "them" | "me";
+  text: string;
+  createdAt?: string;
+  source?: "human" | "twin";
+  delivery?: {
+    modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
+    voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
+    fixture?: boolean;
+  };
+};
+
+type ConversationPresentationProps = {
+  creatorName: string;
+  creatorPreview: boolean;
+  personas: ConversationPersona[];
+  selectedPersona: PersonaKey | null;
+  onSelectPersona: (key: PersonaKey) => void;
+  messages: ConversationMessage[];
+  messagesRef: RefObject<HTMLDivElement | null>;
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+  onDraftKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
+  isTyping: boolean;
+  loadingHistory: boolean;
+  chatError: string | null;
+  onRefresh?: () => void;
+  onRetryLoading?: () => void;
+  headerAddon?: ReactNode;
+  introMarker?: string;
+  timestampReference?: Date;
+  disableSendButton?: boolean;
+};
+
+export default function ConversationPresentation({
+  creatorName,
+  creatorPreview,
+  personas,
+  selectedPersona,
+  onSelectPersona,
+  messages,
+  messagesRef,
+  draft,
+  onDraftChange,
+  onSubmit,
+  onDraftKeyDown,
+  isTyping,
+  loadingHistory,
+  chatError,
+  onRefresh,
+  onRetryLoading,
+  headerAddon,
+  introMarker,
+  timestampReference: timestampReferenceProp,
+  disableSendButton = false,
+}: ConversationPresentationProps) {
+  const timestampReference = timestampReferenceProp ?? new Date();
+  const composerDisabled = isTyping || loadingHistory || !selectedPersona || Boolean(chatError);
+  let previousMessageDay: string | null = null;
+
+  return (
+    <div className="chatScene">
+      <div className="chatIntro">
+        {introMarker && <span className="chatReviewMarker">{introMarker}</span>}
+        <span className="kicker">A space with {creatorName}</span>
+        <h1>Stay a little longer.</h1>
+        <p>A conversation that feels like your own little corner of the world.</p>
+      </div>
+      <section className="chatShell" aria-label={`Conversation with ${creatorName}`}>
+        <header className="chatHeader">
+          <div className="profile">
+            <div className="profilePhoto" aria-label={`${creatorName} profile photo placeholder`}>
+              {creatorName.charAt(0).toUpperCase()}
+            </div>
+            <div className="profileDetails">
+              <strong className="profileName">{creatorName}</strong>
+              <div className="profileMeta">
+                {creatorPreview
+                  ? "Development preview · isolated Subscriber relationship"
+                  : <><span className="statusDot" aria-hidden="true" /> Here, when I can be.</>}
+              </div>
+            </div>
+          </div>
+          <span className="chatHeaderMark" aria-hidden="true">✦</span>
+        </header>
+        {headerAddon}
+        <div className="personaSpace">
+          <div className="personaSpaceIntro">
+            <span>Different sides. Same {creatorName}.</span>
+            <p>A glimpse of my moods, depending on the moment.</p>
+          </div>
+          <div
+            className="personaPreviewOptions"
+            role="group"
+            aria-label={`Choose a side of ${creatorName} for the next reply`}
+          >
+            {personas.map((option) => (
+              <button
+                className={`personaPreviewButton ${selectedPersona === option.key ? "selected" : ""}`}
+                key={option.key}
+                type="button"
+                aria-pressed={selectedPersona === option.key}
+                disabled={isTyping || loadingHistory}
+                onClick={() => onSelectPersona(option.key)}
+              >
+                {option.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="personaPreviewDescription" aria-live="polite">
+          {personas.find((item) => item.key === selectedPersona)?.tagline ??
+            "The same person, with a different mood."}
+          {" "}<span>· For the next reply</span>
+        </p>
+        <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
+          <span className="chatDayline">A little moment, just for this conversation</span>
+          {onRefresh && (
+            <button
+              type="button"
+              className="chatRefresh"
+              onClick={onRefresh}
+              disabled={loadingHistory || isTyping}
+            >
+              Refresh conversation
+            </button>
+          )}
+          {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
+          {messages.map((message) => {
+            const timestamp = message.createdAt
+              ? getConversationTimestampDisplay(message.createdAt, timestampReference)
+              : null;
+            const startsNewDay = Boolean(timestamp && timestamp.dayKey !== previousMessageDay);
+            if (timestamp) previousMessageDay = timestamp.dayKey;
+
+            return (
+              <Fragment key={message.id}>
+                {startsNewDay && timestamp && (
+                  <time className="chatDateSeparator" dateTime={message.createdAt}>
+                    {timestamp.dayLabel}
+                  </time>
+                )}
+                <div className={`messageItem ${message.sender}`}>
+                  <div className={`bubble ${message.sender}`}>
+                    {message.text}
+                    {message.delivery && message.delivery.modality !== "TEXT" && (
+                      <div
+                        className="deliveryCard"
+                        aria-label={`Attached ${message.delivery.modality.toLowerCase().replace("_", " ")}`}
+                      >
+                        <strong>
+                          {message.delivery.modality === "SYNTHETIC_VOICE" ? "Synthetic Twin voice preview" :
+                            message.delivery.modality === "RECORDED_VOICE" ? "Creator-recorded voice preview" :
+                              message.delivery.modality === "PHOTO" ? "Photo preview" :
+                                message.delivery.modality === "SHORT_VIDEO" ? "Short-video preview" :
+                                  message.delivery.modality === "TEXT_MEDIA" ? "Photo with text" :
+                                    message.delivery.modality === "VOICE_MEDIA" ? "Voice preview" : "Media preview"}
+                        </strong>
+                        {message.delivery.modality === "SYNTHETIC_VOICE" &&
+                          <small>Synthetic Twin voice; not a Creator recording.</small>}
+                        {message.delivery.modality === "RECORDED_VOICE" &&
+                          <small>Creator-recorded voice; not recorded for this moment.</small>}
+                        {message.delivery.fixture &&
+                          <small>Development preview only — no audio or media file attached.</small>}
+                      </div>
+                    )}
+                  </div>
+                  {timestamp && (
+                    <time className="chatMessageTime" dateTime={message.createdAt}>
+                      {timestamp.timeLabel}
+                    </time>
+                  )}
+                </div>
+              </Fragment>
+            );
+          })}
+          {isTyping && (
+            <div className="bubble them typing" role="status" aria-label={`${creatorName} is composing a reply`}>
+              <span className="typingDots" aria-hidden="true"><i /><i /><i /></span>
+            </div>
+          )}
+        </div>
+        <div className="chatComposer">
+          <form className="chatInput" onSubmit={onSubmit}>
+            <textarea
+              rows={1}
+              value={draft}
+              onChange={(event) => onDraftChange(event.target.value)}
+              onKeyDown={onDraftKeyDown}
+              placeholder={creatorPreview ? "Write a development Subscriber message…" : `Write to ${creatorName}…`}
+              aria-label={creatorPreview ? "Write a simulated Subscriber message" : `Message ${creatorName}`}
+              disabled={composerDisabled}
+            />
+            <button
+              type="submit"
+              disabled={disableSendButton || composerDisabled || !draft.trim()}
+            >
+              Send <span aria-hidden="true">↗</span>
+            </button>
+          </form>
+          {chatError && (
+            <p className="chatError" role="alert">
+              {chatError}{" "}
+              {onRetryLoading && (
+                <button type="button" onClick={onRetryLoading}>Retry loading</button>
+              )}
+            </p>
+          )}
+          <p className="chatDisclosure">{creatorName} and her authorised Twin may both be here.</p>
+        </div>
+      </section>
+    </div>
+  );
+}
