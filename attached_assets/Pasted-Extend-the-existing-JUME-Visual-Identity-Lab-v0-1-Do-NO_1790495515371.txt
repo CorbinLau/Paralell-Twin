@@ -1,0 +1,352 @@
+Extend the existing JUME Visual Identity Lab v0.1.
+
+Do NOT replace or redesign Directions A/B/C yet.
+
+Add a fourth visual direction:
+
+D — MAGNETIC INTIMACY
+
+This remains a Development-only visual experiment inside:
+
+/dev/brand-lab
+
+VISUAL ONLY.
+
+Do NOT change:
+- production routes
+- auth
+- database
+- Protected Media behavior
+- subscription logic
+- Creator Treat behavior
+- Gifts behavior
+- Conversation behavior
+- Presence
+- Relationship Brain
+- frozen semantics
+- existing product data
+- deployment
+
+==================================================
+WHY D EXISTS
+==================================================
+
+The existing muted Morandi direction is elegant but may be too emotionally quiet.
+
+JUME is not a spa, cosmetics brand, boutique hotel, or minimalist lifestyle magazine.
+
+It is a relationship product.
+
+People should feel:
+
+attraction
+curiosity
+warmth
+anticipation
+intimacy
+a little tension
+a desire to come back
+
+Direction D should test whether JUME can increase emotional energy and attraction WITHOUT becoming cheap, pornographic, neon, or visually exhausting.
+
+Core principle:
+
+80% sophistication
+20% desire
+
+The interface itself remains controlled.
+Emotionally important moments become more saturated.
+
+==================================================
+DIRECTION D — MAGNETIC INTIMACY
+==================================================
+
+BASE
+
+Use sophisticated neutral foundations:
+
+- deep ink
+- graphite
+- charcoal
+- warm near-black
+- warm ivory / bone for light surfaces
+
+Do NOT make lavender-grey the dominant background.
+
+EMOTIONAL ACCENTS
+
+Introduce richer colors such as:
+
+- electric violet
+- orchid
+- deep magenta
+- berry
+- restrained coral
+- warm rose
+- occasional warm amber / champagne for gifts
+
+These should feel luminous and emotionally alive,
+not fluorescent.
+
+Explore gradients such as:
+
+deep violet → orchid
+berry → violet
+magenta → plum
+
+Use them selectively.
+
+Do NOT flood every surface with gradients.
+
+==================================================
+EMOTIONAL HIERARCHY
+==================================================
+
+Demonstrate a clear hierarchy:
+
+NEUTRAL:
+navigation
+settings
+background surfaces
+long-form reading
+Creator Studio tools
+
+WARM:
+Creator presence
+relationship memories
+voice
+personal moments
+
+MAGNETIC:
+primary CTA
+new Creator media
+subscriber-only teaser
+Creator Treat
+Gift moments
+important relationship re-entry moments
+
+The eye should naturally move toward the emotionally important action.
+
+==================================================
+REAL HUMAN IMAGERY
+==================================================
+
+Creator imagery should be the strongest emotional element.
+
+The UI should support the human rather than compete with them.
+
+Show how the palette behaves around:
+- warm skin tones
+- low-light portraits
+- daylight lifestyle photography
+- male Creator photography
+- female Creator photography
+
+Do not design JUME as female-only.
+
+==================================================
+CREATE THESE SPECIMENS
+==================================================
+
+Build complete Direction D specimens for:
+
+1. JUME header
+
+2. Creator discovery card
+
+3. Creator profile hero
+
+Use:
+JUME
+Here, when I can be.
+
+4. Relationship Home
+
+Use:
+Stay a little closer.
+
+5. Conversation
+
+Show:
+text
+voice
+Creator photo moment
+subtle online/presence state
+
+6. Subscriber-only media
+
+Section:
+A little more of me
+
+Show BOTH:
+- subscribed / visible state
+- unsubscribed / protected teaser state
+
+The teaser should create curiosity using the REAL visual character of the content.
+
+Do not imply more explicit content than actually exists.
+
+7. Creator Treat
+
+Make this noticeably more emotionally compelling than the current prototype.
+
+Example:
+
+Keep my coffee habit alive?
+
+Three coffees would make my month a little better.
+
+$14.99/month
+
+Coffee's on me
+
+Then clearly but quietly show:
+
+Renews monthly · Cancel anytime
+
+The invitation may feel playful and intimate.
+The recurring transaction must remain unmistakably clear.
+
+8. Gift moment
+
+Show a one-time Gift interaction.
+
+It should feel celebratory and emotionally warm rather than like an ecommerce checkout.
+
+9. Creator Studio
+
+Demonstrate that the SAME brand can become calmer and more functional for Creator tools.
+
+Do not make the Creator backend visually seductive everywhere.
+
+==================================================
+LIGHT + DARK
+==================================================
+
+Direction D must work in BOTH:
+
+D1 — Day / light relationship experience
+D2 — Night / dark relationship experience
+
+They must clearly belong to the same brand.
+
+Do not treat dark mode as simply inverted colors.
+
+==================================================
+IMPORTANT: JUME vs AFTER DARK
+==================================================
+
+Do NOT build After Dark functionality.
+
+However, include one small BRAND COMPARISON specimen showing how the same visual DNA could eventually deepen from:
+
+JUME ☀️
+→
+JUME After Dark 🌙
+
+JUME:
+alive, attractive, intimate, welcoming
+
+After Dark:
+deeper, warmer, more nocturnal, more sensual
+
+Do NOT add After Dark links, discovery, promotion, or functionality to the real product.
+
+This is only a visual identity comparison inside the Development Brand Lab.
+
+==================================================
+LOGO
+==================================================
+
+The current small circled lowercase "j" is not considered final.
+
+For Direction D, explore a stronger JUME mark.
+
+It should communicate some abstraction of:
+
+human + Twin
+two presences
+continuity
+connection
+
+Avoid:
+- hearts
+- robot heads
+- chat bubbles
+- male/female symbols
+- literal infinity symbols
+- generic AI sparkles
+
+The mark must work:
+- at app-icon size
+- monochrome
+- dark background
+- light background
+
+==================================================
+MOBILE FIRST
+==================================================
+
+The existing Brand Lab mobile introduction is too vertically long before users reach real specimens.
+
+For Direction D, prioritize the actual visual specimen much earlier.
+
+On ~390px mobile width, the user should quickly see:
+
+JUME identity
++
+real Creator/product interface
+
+without scrolling through a long manifesto first.
+
+Do not alter A/B/C merely to achieve this.
+
+==================================================
+COMPARISON PANEL
+==================================================
+
+At the end, create a compact comparison:
+
+CURRENT MUTED DIRECTION
+vs
+D — MAGNETIC INTIMACY
+
+Compare visually:
+
+Emotional energy
+Gender neutrality
+Premium perception
+Human attraction
+CTA prominence
+Relationship warmth
+Creator imagery
+Dark-mode character
+
+Do NOT automatically declare a winner.
+
+This is for human review.
+
+==================================================
+VERIFICATION
+==================================================
+
+Check approximately:
+
+390px
+768px
+1280px
+
+Report:
+- files changed
+- Direction D color tokens
+- typography strategy
+- logo concept
+- confirmation that A/B/C remain available
+- confirmation that this is Development-only
+- confirmation no product behavior or frozen subsystem changed
+
+Do not publish.
+
+End exactly:
+
+READY_FOR_JUME_MAGNETIC_INTIMACY_D_REVIEW
