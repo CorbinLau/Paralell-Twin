@@ -1,0 +1,67 @@
+JUME Production Conversation Migration Slice 1 — ACCEPT AND FREEZE
+
+The deterministic mobile visual review has been manually accepted after the header-compression refinement.
+
+Freeze the current Production Conversation Migration Slice 1 exactly as reviewed.
+
+Accepted scope includes:
+- Shared production ConversationPresentation used by `/chat/[slug]` and the deterministic development review fixture
+- Compact Mia presence header
+- Mia identity and `Here, when I can be.`
+- Existing Real Me / Midnight Me / Parallel Me controls and behavior
+- Subscriber contained-message treatment
+- Creator/Mia open-text treatment
+- Existing chronological ordering
+- Existing local-time production timestamp behavior
+- Date separators
+- Current conversation spacing and mobile density
+- Current composer presentation and behavior
+- Current Twin disclosure, without redesigning it
+- Development-only deterministic review route
+
+Do NOT add new visual refinements during this freeze step.
+
+Do NOT implement:
+- inferred Creator message clustering
+- new Creator cluster identity
+- Human Appearance visual treatment
+- voice/photo/video presentation
+- protected media changes
+- After Dark
+- Twin disclosure redesign
+- monetization changes
+- API/auth/schema/provider changes
+- beta-b data changes
+
+Create or update the appropriate status documentation to record:
+- deterministic visual review completed
+- header compression manually accepted
+- mobile visual review accepted
+- Slice 1 frozen
+- verification results
+- exact frozen scope and deferred items
+
+Preserve all previously frozen Brand Lab, Messenger Lab, Conversation Design System, Presence, Relationship, and security work unchanged.
+
+Run:
+- TypeScript
+- full test suite
+- production build
+- whitespace/diff checks
+- frozen-study hash checks
+
+Do not publish.
+
+Record the exact freeze marker:
+
+JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_1_ACCEPTED_FROZEN
+
+Report:
+- verification results
+- documentation changed
+- any other files changed
+- confirmation that no product behavior was changed during the freeze step
+- confirmation that nothing was published
+
+Final marker:
+JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_1_ACCEPTED_FROZEN
