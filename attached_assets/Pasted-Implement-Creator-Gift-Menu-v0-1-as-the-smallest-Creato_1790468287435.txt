@@ -1,0 +1,241 @@
+Implement Creator Gift Menu v0.1 as the smallest Creator-scoped extension to Creator Platform Foundation.
+
+Current state:
+
+- Subscriber Gift picker already exists.
+- Current Gift options come from global static CREATOR_GIFT_OPTIONS.
+- Current examples:
+  Coffee · $5
+  Flowers · $10
+- Creators currently cannot configure their own Gift menu.
+- Gift semantics are already separate from relationship truth.
+
+GOAL
+
+Allow each properly linked Creator to configure a small personalized Gift menu that is then used by:
+- public/subscriber Creator profile responses
+- Creator Preview
+- Subscriber Relationship Home Gift picker
+
+Do not redesign Gifts broadly.
+
+==================================================
+1. CREATOR-SCOPED GIFT MENU
+==================================================
+
+Add Creator-scoped persistence for Gift menu items.
+
+Each item should support:
+
+- stable id
+- icon / emoji
+- label
+- price in USD
+- active/inactive
+- display order
+
+For v0.1:
+
+- minimum 1 active item
+- maximum 5 active items
+- reasonable price validation
+- no custom images
+- no physical fulfillment
+- no inventory
+- no tiers
+- no gifting subscriptions
+- no free-text amount yet
+
+Keep this lightweight.
+
+==================================================
+2. DEFAULTS
+==================================================
+
+Existing Creators without a saved custom Gift menu should continue to work.
+
+Use current global defaults as fallback:
+
+☕ Coffee · $5
+💐 Flowers · $10
+
+Do not require a migration that breaks existing fixtures.
+
+Saved Creator-specific configuration should override the fallback for that Creator only.
+
+==================================================
+3. CREATOR UI
+==================================================
+
+Add the smallest Creator Platform UI for Gift configuration.
+
+Preferred location:
+
+A dedicated section or page accessible from Creator tools.
+
+Suggested route:
+
+/creator/gifts
+
+or another clean Creator Platform route consistent with existing structure.
+
+Add navigation label:
+
+Gifts
+
+The Creator should be able to:
+
+- see current Gift items
+- edit label
+- edit emoji/icon
+- edit price
+- enable/disable
+- reorder if practical
+- add/remove items up to the v0.1 limit
+- save
+
+Use simple human-facing language.
+
+Avoid:
+- SKU
+- product catalog
+- inventory
+- monetization engine
+- tipping configuration
+
+This should feel like:
+
+“What little things can people send you?”
+
+not an ecommerce admin panel.
+
+==================================================
+4. SUBSCRIBER EXPERIENCE
+==================================================
+
+Do not redesign the accepted Gift placement.
+
+Keep:
+
+IF YOU FEEL LIKE IT
+If you’d like to send a little something
+Send a small Gift
+
+The picker should read the Creator-specific saved menu.
+
+If no Creator-specific menu exists, use the current fallback Coffee / Flowers defaults.
+
+Do not show inactive items.
+
+Do not expose another Creator’s Gift menu.
+
+==================================================
+5. COMMERCIAL / RELATIONSHIP SEPARATION
+==================================================
+
+Preserve the existing rule:
+
+Commercial Value ≠ Relationship Depth.
+
+Gift configuration and Gift events must NOT automatically change:
+
+- affection
+- attraction
+- intimacy
+- exclusivity
+- relationship stage
+- Creator sentiment
+- Human Appearance probability as a guaranteed rule
+
+Gift remains support / expression only.
+
+Do not modify Relationship Brain sentiment logic.
+
+==================================================
+6. SEPARATE FROM OTHER MONETIZATION
+==================================================
+
+Gift menu remains independent from:
+
+- Creator Treat monthly subscription
+- Offers
+- Campaigns
+- subscription pricing
+
+Do not merge them into one pricing model.
+
+==================================================
+7. AUTHORIZATION
+==================================================
+
+Use the existing Creator ownership model.
+
+Only the linked Creator may manage their own Gift menu.
+
+Do not:
+- bypass requireCreator()
+- special-case Mira
+- modify account links
+- modify beta-b ownership
+- expose cross-Creator configuration
+
+==================================================
+8. TESTS
+==================================================
+
+Add focused tests for:
+
+- Creator with no saved menu gets default Coffee / Flowers fallback
+- linked Creator can save a custom Gift menu
+- saved Creator menu replaces defaults for that Creator
+- another Creator cannot modify the menu
+- inactive Gift items are not subscriber-visible
+- price/active-item limits validate correctly
+- Gift menu changes do not mutate relationship sentiment
+- Creator Preview and subscriber-facing profile use the same menu source
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+9. DO NOT DO
+==================================================
+
+Do not:
+- add real payments
+- add payouts
+- change frozen Conversation Surface
+- change frozen Presence behavior
+- change Relationship Brain sentiment logic
+- add public rankings
+- add gift-based relationship progression
+- implement custom media/image gifts
+- implement physical fulfillment
+- implement arbitrary custom-tip amount yet
+- freeze Creator Platform Foundation yet
+
+==================================================
+10. REPORT
+==================================================
+
+Report:
+
+1. route for Creator Gift configuration
+2. persistence/model used
+3. default fallback behavior
+4. how public profile / Preview / Subscriber Gift picker now resolve Gift menus
+5. files changed
+6. tests added
+7. final test count
+8. TypeScript result
+9. build result
+10. git diff --check result
+11. confirmation that relationship semantics were untouched
+
+End exactly with:
+
+READY_FOR_CREATOR_GIFT_MENU_V0_1_MANUAL_REVIEW
