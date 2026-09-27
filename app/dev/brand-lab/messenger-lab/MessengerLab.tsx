@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import miaHero from "@/attached_assets/generated_images/mia-hero.jpg";
 import miaMirror from "@/attached_assets/generated_images/mia-private-mirror.jpg";
@@ -48,7 +48,28 @@ export default function MessengerLab() {
   const state = states[currentIndex];
   const isAfterDark = activeState === "after-dark";
   const isEstablished = activeState !== "day-one";
-  const isHeated = activeState === "heated";
+  const isHeated = activeState === "heated" || isAfterDark;
+  const coolingTimer = useRef<number | null>(null);
+
+  function selectState(nextState: StateId) {
+    if (coolingTimer.current !== null) {
+      window.clearTimeout(coolingTimer.current);
+      coolingTimer.current = null;
+    }
+    setActiveState(nextState);
+  }
+
+  function previewHeatCycle() {
+    selectState("heated");
+    coolingTimer.current = window.setTimeout(() => {
+      coolingTimer.current = null;
+      setActiveState("established");
+    }, 1600);
+  }
+
+  useEffect(() => () => {
+    if (coolingTimer.current !== null) window.clearTimeout(coolingTimer.current);
+  }, []);
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -64,11 +85,11 @@ export default function MessengerLab() {
         : (current + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
     tabs[next]?.focus();
     const id = tabs[next]?.id.replace("jml-tab-", "") as StateId | undefined;
-    if (id) setActiveState(id);
+    if (id) selectState(id);
   }
 
   return (
-    <main className={styles.lab} data-state={activeState}>
+    <section className={styles.lab} data-state={activeState} aria-labelledby="jml-title">
       <div className={styles.shell}>
         <header className={styles.labHeader}>
           <div className={styles.brandLockup}>
@@ -81,7 +102,7 @@ export default function MessengerLab() {
         <div className={styles.intro}>
           <div>
             <p className={styles.eyebrow}>V0.1 · RELATIONSHIP ATMOSPHERE</p>
-            <h1>Same Mia.<br className={styles.mobileBreak} /> Different room.</h1>
+            <h2 id="jml-title">Same Mia.<br className={styles.mobileBreak} /> Different room.</h2>
           </div>
           <p className={styles.introNote}>
             One conversation, held constant. Feel how familiarity and the moment shift the space around it.
@@ -111,7 +132,7 @@ export default function MessengerLab() {
                     aria-controls="jml-messenger-panel"
                     tabIndex={activeState === item.id ? 0 : -1}
                     className={styles.stateTab}
-                    onClick={() => setActiveState(item.id)}
+                    onClick={() => selectState(item.id)}
                     onKeyDown={handleTabKeyDown}
                   >
                     <span className={styles.tabIndex}>0{index + 1}</span>
@@ -149,23 +170,22 @@ export default function MessengerLab() {
             <div className={styles.previewControls}>
               <span className={styles.sectionLabel}>Transition preview</span>
               <div className={styles.transitionRow}>
-                <button type="button" onClick={() => setActiveState("established")} aria-label="Return to Established">
-                  Established
-                </button>
-                <span aria-hidden="true">→</span>
-                <button type="button" onClick={() => setActiveState("heated")} aria-label="Preview temporary heat in JUME">
-                  Heated
-                </button>
-                <span aria-hidden="true">→</span>
-                <button type="button" onClick={() => setActiveState("established")} aria-label="Cool back to Established">
-                  Cool
+                <span className={styles.transitionSequence}>
+                  Established <i aria-hidden="true">→</i> Heated Tonight <i aria-hidden="true">→</i> Established
+                </span>
+                <button
+                  type="button"
+                  onClick={previewHeatCycle}
+                  aria-label="Preview Established, temporary Heated Tonight, then Established again"
+                >
+                  Preview
                 </button>
               </div>
               <p className={styles.controlCaption}>A temporary change. The relationship depth stays established.</p>
               <button
                 type="button"
                 className={styles.darkSwitch}
-                onClick={() => setActiveState("after-dark")}
+                onClick={() => selectState("after-dark")}
                 aria-label="Explicitly switch from Heated Tonight to the After Dark surface"
               >
                 <span className={styles.darkSwitchIcon}><MoonMark /></span>
@@ -180,7 +200,6 @@ export default function MessengerLab() {
             className={styles.messenger}
             role="tabpanel"
             aria-labelledby={`jml-tab-${state.id}`}
-            aria-live="polite"
           >
             <div className={styles.chatTopbar}>
               <div className={styles.backMark} aria-hidden="true">‹</div>
@@ -211,6 +230,15 @@ export default function MessengerLab() {
             )}
 
             <div className={styles.messages}>
+              <div className={styles.dateDivider}><span>Yesterday</span></div>
+
+              <div className={`${styles.messageRow} ${styles.subscriberRow}`}>
+                <div className={styles.messageContent}>
+                  <p className={styles.subscriberBubble}>huge presentation tomorrow 😭</p>
+                  <time>9:14 PM</time>
+                </div>
+              </div>
+
               <div className={styles.dateDivider}><span>Today</span></div>
 
               <div className={`${styles.messageRow} ${styles.creatorRow}`}>
@@ -232,7 +260,7 @@ export default function MessengerLab() {
               <div className={`${styles.messageRow} ${styles.creatorRow} ${styles.humanMoment}`}>
                 <Image className={styles.messageAvatar} src={miaHero} alt="" />
                 <div className={styles.messageContent}>
-                  <div className={styles.humanByline}><span className={styles.authoredMark} /> Mia <span>· personally</span></div>
+                  <div className={styles.humanByline}><span className={styles.authoredMark} /> Mia <span>· human-authored example</span></div>
                   <p className={styles.humanMessage}>you nailed it 😭 knew you had it in you.</p>
                   <time>7:45 PM</time>
                 </div>
@@ -274,7 +302,7 @@ export default function MessengerLab() {
                   alt="Mia sharing a casual mirror photo in her lavender top"
                   sizes="(max-width: 767px) 82vw, 390px"
                 />
-                <figcaption><span>Just for you</span><span>·</span><span>8:02 PM</span></figcaption>
+                <figcaption><span>Private photo · visual example</span><span>·</span><span>8:02 PM</span></figcaption>
               </figure>
 
               <div className={`${styles.messageRow} ${styles.creatorRow} ${styles.lastMessage}`}>
@@ -302,6 +330,6 @@ export default function MessengerLab() {
           <span>Local deterministic fixture</span>
         </footer>
       </div>
-    </main>
+    </section>
   );
 }

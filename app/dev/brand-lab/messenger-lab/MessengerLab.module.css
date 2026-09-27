@@ -137,7 +137,7 @@
 
 .intro {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
   padding: 33px 0 26px;
@@ -151,8 +151,9 @@
   letter-spacing: .17em;
 }
 
-.intro h1 {
+.intro h2 {
   margin: 0;
+  color: var(--ink);
   font-family: "Instrument Serif", Georgia, serif;
   font-size: clamp(37px, 4.5vw, 55px);
   font-weight: 400;
@@ -189,7 +190,7 @@
 
 .panelHeading {
   display: flex;
-  align-items: start;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
 }
@@ -364,15 +365,24 @@
 }
 
 .transitionRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   margin-top: 9px;
 }
 
 .transitionRow > span {
-  color: var(--quiet);
-  font-size: 9px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.4;
+}
+
+.transitionSequence i {
+  margin: 0 2px;
+  color: var(--lilac);
+  font-style: normal;
 }
 
 .transitionRow button {
@@ -1035,7 +1045,7 @@
     font-size: 8px;
   }
 
-  .intro h1 {
+  .intro h2 {
     font-size: 38px;
   }
 
@@ -1078,12 +1088,12 @@
   }
 
   .tabs {
-    display: flex;
-    gap: 5px;
-    margin: 7px -1px 0;
-    overflow-x: auto;
-    padding-bottom: 2px;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 7px 0 0;
+    overflow: visible;
+    padding-bottom: 0;
   }
 
   .tabs::-webkit-scrollbar {
@@ -1091,15 +1101,16 @@
   }
 
   .stateTab {
-    display: flex;
-    flex: 0 0 auto;
-    gap: 5px;
+    display: grid;
+    grid-template-columns: 17px minmax(0, 1fr);
+    gap: 4px;
+    min-width: 0;
     min-height: 31px;
-    padding: 0 8px;
+    padding: 0 6px;
   }
 
   .stateTab > span:nth-child(2) {
-    font-size: 9px;
+    font-size: 8px;
   }
 
   .tabIndex {
@@ -1145,7 +1156,12 @@
   }
 
   .modelNote {
-    display: none;
+    display: flex;
+    margin: 7px 1px;
+  }
+
+  .modelNote p {
+    font-size: 8px;
   }
 
   .previewControls {
