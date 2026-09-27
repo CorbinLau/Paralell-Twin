@@ -1,0 +1,654 @@
+Freeze the accepted JUME Messenger Lab v0.2 study and create:
+
+JUME Conversation Design System v1
+
+IMPORTANT:
+This task is DOCUMENTATION + DEVELOPMENT-ONLY DESIGN SYSTEM SPECIFICATION.
+
+Do NOT modify production Conversation UI.
+Do NOT copy Messenger Lab CSS directly into production.
+Do NOT modify product behavior.
+Do NOT publish.
+
+==================================================
+PART 1 — FREEZE MESSENGER LAB v0.2
+==================================================
+
+JUME Messenger Lab v0.2 has completed manual review.
+
+Its purpose was to test whether relationship atmosphere can be communicated through:
+
+Relationship Depth
+× Conversation Rhythm
+× Context
+× Human Presence
+× Media Intimacy
+× Surface
+
+Manual review conclusions:
+
+01 JUST MET — ACCEPTED
+Chemistry is communicated without fabricated relationship history.
+
+02 ESTABLISHED — ACCEPTED
+Remembered context naturally communicates:
+“She knows me.”
+
+03 HEATED TONIGHT — ACCEPTED
+This was the strongest finding.
+
+Established and Heated Tonight have the SAME long-term Relationship Depth.
+
+The difference is temporary Conversation Heat expressed primarily through:
+- shorter reply intervals
+- message clustering
+- tighter conversational rhythm
+- playful tension
+- reduced timestamp prominence
+- contextual media timing
+- only subtle environmental warmth
+
+Important finding:
+
+Conversation Heat should change RHYTHM before COLOR.
+
+04 AFTER DARK — ACCEPTED AS SURFACE DIRECTION
+It successfully communicates:
+“Same Mia. Same relationship. Another room.”
+
+It is clearly more than ordinary Dark Mode.
+
+However:
+the current Mia photo is still closer to Everyday / Personal than true After Dark visual intimacy.
+
+Do NOT keep iterating this prototype merely to solve that.
+
+Future After Dark work should solve this through:
+- surface-eligible Creator media
+- visual intimacy
+- context
+- content permissions
+- appropriate Creator photography
+
+NOT by making the current lab more explicit.
+
+Mark Messenger Lab v0.2:
+
+JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN
+
+Do not change it after this task except for genuine regression fixes.
+
+Add/update appropriate project memory/status documentation.
+
+==================================================
+PART 2 — CREATE CONVERSATION DESIGN SYSTEM v1
+==================================================
+
+Create a development-only design-system section:
+
+JUME Conversation Design System v1
+
+It may live inside /dev/brand-lab, preferably AFTER Messenger Lab v0.2.
+
+Do NOT create another giant brand direction.
+
+This is a PRODUCT CONVERSATION SYSTEM.
+
+The purpose is to define reusable rules that can later be applied to the real Conversation Surface.
+
+Do not implement production components yet.
+
+==================================================
+NORTH STAR
+==================================================
+
+JUME is not trying to make users admire the chat UI.
+
+The interface should disappear behind:
+
+Creator
+→ Relationship
+→ Desire
+→ Brand
+
+Internal principle:
+
+Premium people.
+Invisible interface.
+
+The user should remember Mia,
+not the message bubble design.
+
+==================================================
+1 — MESSAGE GRAMMAR
+==================================================
+
+Define visual specimens for:
+
+A. Subscriber message
+
+B. Twin message
+
+C. Human Creator message
+
+D. Voice
+
+E. Creator Photo
+
+F. Creator Video placeholder
+
+G. System / relationship utility message
+
+Use realistic Mia examples.
+
+Do not create giant pill-shaped bubbles everywhere.
+
+Preferred grammar:
+
+SUBSCRIBER
+- contained
+- approximately 12–14px corner radius
+- quiet violet/warm-neutral surface
+- clear ownership
+
+TWIN
+- generally more open
+- less boxed-in where appropriate
+- conversational
+- Creator identity remains present
+
+HUMAN CREATOR
+- belongs to the SAME conversation
+- should not look like a different account
+- subtle distinction from Twin continuity
+- stronger Creator presence
+- no giant badge
+
+VOICE
+- breaks ordinary bubble grammar
+- Creator identity + play + waveform/progress + duration
+- transcription visually secondary
+- static specimen only
+
+PHOTO / VIDEO
+- break the bubble
+- media should become visually dominant
+- avoid nested cards
+- avoid excessive borders
+
+UTILITY
+- quiet
+- rare
+- must not interrupt intimacy unnecessarily
+
+Core rule:
+
+“Conversation is soft-edged.
+Moments are allowed to break the bubble.”
+
+==================================================
+2 — CREATOR PRESENCE
+==================================================
+
+Define how Mia remains visually present without repeating her avatar beside every single message.
+
+Use message clusters.
+
+Example:
+
+[Mia identity]
+message
+message
+
+rather than:
+
+avatar + message
+avatar + message
+avatar + message
+
+The interface should feel like:
+“I am talking to Mia.”
+
+Not:
+“I am reading generated text.”
+
+Creator identity must visually outrank typography and decorative UI.
+
+==================================================
+3 — RELATIONSHIP EXPRESSION
+==================================================
+
+Document the accepted rule:
+
+Relationship Depth is FELT, not SCORED.
+
+Never make the normal product depend on:
+
+- Relationship Level
+- XP
+- intimacy percentage
+- day counter
+- streak
+- hearts meter
+- heat meter
+
+Just Met should communicate:
+CHEMISTRY WITHOUT HISTORY.
+
+Established should communicate:
+FAMILIARITY THROUGH CONTEXT.
+
+Example:
+
+Subscriber:
+“huge presentation tomorrow 😭”
+
+Later Mia:
+“how’d the presentation go?”
+
+The product should NOT need to display:
+“She remembered.”
+
+Her remembering IS the experience.
+
+==================================================
+4 — CONVERSATION RHYTHM
+==================================================
+
+Create a visual comparison:
+
+NORMAL RHYTHM
+vs
+HEATED RHYTHM
+
+Keep the SAME Relationship Depth.
+
+Normal:
+- easier spacing
+- longer intervals
+- fewer clusters
+
+Heated:
+- shorter replies
+- consecutive Creator messages
+- tighter rhythm
+- timestamps become quieter
+- more conversational tension
+- contextual media can arrive naturally
+
+Important:
+
+Conversation Heat is TEMPORARY.
+
+It does not mean the relationship permanently advanced.
+
+It can cool back down.
+
+Core rule:
+
+RHYTHM FIRST.
+COLOR SECOND.
+
+==================================================
+5 — TIMESTAMPS + DIVIDERS
+==================================================
+
+Formalize the v0.2 learning.
+
+Avoid editorial horizontal rules throughout chat.
+
+Use:
+Today
+Yesterday
+or other date markers
+
+as quiet text.
+
+Do not timestamp every message unless useful.
+
+Time information should support conversation,
+not visually fragment it.
+
+==================================================
+6 — HUMAN APPEARANCE
+==================================================
+
+Create a dedicated specimen.
+
+Human Appearance means:
+the real Creator personally entered the existing relationship conversation.
+
+It should feel emotionally significant but visually understated.
+
+The user should naturally notice:
+
+“Wait — this is actually Mia.”
+
+Possible tools:
+- Creator identity emphasis
+- subtle local warmth
+- tiny production-appropriate human distinction if necessary
+- change in micro-presence
+
+Do NOT use:
+- REAL HUMAN
+- HUMAN ONLINE
+- giant badge
+- confetti
+- flashing state
+- countdown
+- fake scarcity
+
+Do NOT imply Human Appearance is guaranteed by subscription or Gift.
+
+Human Appearance remains scarce because human attention is scarce.
+
+==================================================
+7 — MEDIA MOMENTS
+==================================================
+
+Define:
+
+EVERYDAY
+PERSONAL
+FLIRTY
+SUGGESTIVE
+
+as a visual-intimacy vocabulary for design exploration.
+
+This is NOT a production moderation taxonomy yet.
+
+Important:
+
+More private does NOT automatically mean more explicit.
+
+Relationship media value can increase through:
+
+public
+→ less public
+→ everyday
+→ personal
+→ contextual
+→ personally sent
+
+Media should feel valuable because:
+
+“Mia sent this here.”
+
+not simply:
+
+“This image is attractive.”
+
+Real Creator photography should remain the strongest emotional color source.
+
+==================================================
+8 — HUMAN / TWIN VISUAL CONTINUITY
+==================================================
+
+Add a short design principle section:
+
+The Twin should make the Creator more present,
+not more perfect.
+
+Human Appearance must never feel visually disappointing because the Twin has become an idealized replacement for the real Creator.
+
+Internal principle:
+
+Variation without substitution.
+
+Do not implement AI image generation.
+
+This is a design-system principle only.
+
+Future Creator identity work should preserve:
+- recognizable face identity
+- realistic apparent age
+- realistic body identity
+- Creator styling
+- Creator mannerisms
+- voice identity
+- photographic realism
+
+Do not turn this into a new implementation project.
+
+==================================================
+9 — JUME ☀️ ATMOSPHERE
+==================================================
+
+Do NOT make ordinary Relationship Depth cause dramatic background-color progression.
+
+The v0.2 study showed that relationship depth is better communicated through:
+
+history
+memory
+rhythm
+human presence
+media context
+
+Therefore:
+
+JUME ☀️ base atmosphere remains relatively stable.
+
+Relationship depth may later cause only extremely subtle environmental variation.
+
+Do NOT design:
+
+Day 1 = white
+Day 30 = pink
+Day 90 = purple
+
+Avoid obvious visual gamification.
+
+==================================================
+10 — HEAT
+==================================================
+
+Temporary Conversation Heat may slightly influence:
+
+- rhythm
+- density
+- spacing
+- media timing
+- local warmth
+- subtle violet/plum intensity
+
+But the environment should not become dramatically red/purple.
+
+Heat should be emotionally noticeable
+before it is analytically noticeable.
+
+==================================================
+11 — JUME AFTER DARK 🌙
+==================================================
+
+Define the shared and different parts.
+
+SHARED WITH JUME:
+- same Creator
+- same identity
+- same relationship
+- same history
+- same memory
+- recognizable conversation grammar
+
+DIFFERENT:
+- explicit separate Web surface
+- darker environment
+- higher visual intimacy
+- more immersive media
+- tighter spatial rhythm
+- graphite / wine / plum / orchid / ember family
+- surface-eligible content
+
+Core feeling:
+
+Same Mia.
+Same relationship.
+Another room.
+
+After Dark is NOT:
+- Dark Mode
+- an automatic heat level
+- unlocked by chatting more
+- triggered by spending more
+
+High Conversation Heat must NEVER automatically transition into After Dark.
+
+Surface transition is explicit.
+
+==================================================
+12 — AFTER DARK MEDIA PRINCIPLE
+==================================================
+
+Record the v0.2 limitation:
+
+The existing purple-shirt Mia photo is useful as Personal media,
+but does not fully communicate After Dark visual intimacy.
+
+Do NOT solve this by artificially sexualizing the lab.
+
+Future After Dark media should rely on appropriately authorized Creator content with stronger contextual intimacy, such as:
+
+- nighttime lighting
+- more private setting
+- closer framing
+- evening styling
+- more personal composition
+
+Do not equate After Dark with nudity.
+
+The media context should match the room.
+
+==================================================
+13 — COMMERCIAL SEPARATION
+==================================================
+
+Document:
+
+Commercial Value ≠ Relationship Depth.
+
+Subscription,
+Gift,
+Tip,
+PPV,
+or total spend
+
+must NOT automatically:
+
+- increase Relationship Depth
+- increase affection
+- increase Conversation Heat
+- change Mia’s sentiment
+- unlock fake emotional intimacy
+
+Commercial mechanics may unlock access/content according to product rules.
+
+They do not purchase relationship truth.
+
+==================================================
+14 — MOBILE-FIRST SPECIMENS
+==================================================
+
+The Design System must prioritize a realistic approximately 390px Messenger viewport.
+
+Do not make the system primarily a desktop brand board.
+
+Desktop may show annotations around the mobile specimen.
+
+The conversation itself should remain product-realistic.
+
+Also verify approximately:
+390px
+768px
+1280px
+
+==================================================
+15 — DESIGN TOKENS
+==================================================
+
+Extract only the minimum useful tokens from the accepted studies.
+
+Do NOT create an enormous design-token project.
+
+Document practical conversation tokens such as:
+
+- message radius
+- cluster spacing
+- conversation spacing
+- avatar sizes
+- media radius
+- composer height
+- typography hierarchy
+- JUME surface/background
+- subscriber message surface
+- Creator text
+- muted timestamp
+- Human Appearance accent
+- After Dark surface
+- After Dark message surface
+- After Dark warm accent
+
+These are provisional design-system values.
+
+Do not push them into production yet.
+
+==================================================
+16 — DESIGN SYSTEM STATUS
+==================================================
+
+This task does NOT mean Conversation Design System v1 is frozen.
+
+Messenger Lab v0.2 is frozen.
+
+Conversation Design System v1 should end in:
+
+READY_FOR_JUME_CONVERSATION_DESIGN_SYSTEM_V1_REVIEW
+
+We will manually review the system before deciding whether to freeze it or apply it to production.
+
+==================================================
+DO NOT TOUCH
+==================================================
+
+Do not modify:
+
+production /chat routes
+Conversation Surface production behavior
+Relationship Brain
+Relationship Memory
+Presence
+Human Takeover
+Protected Media
+Creator Learning
+Creator Dashboard
+subscription
+Gift
+payments
+database/schema
+API/provider integrations
+beta-b state
+production data
+
+No publishing.
+
+==================================================
+VERIFICATION
+==================================================
+
+After implementation:
+
+1. Confirm Messenger Lab v0.2 is unchanged except freeze/status documentation if necessary.
+2. Confirm exact marker:
+   JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN
+3. Verify Design System is development-only.
+4. Verify mobile-first approximately 390px.
+5. Verify 768px and 1280px.
+6. Verify no horizontal overflow.
+7. Verify no production/frozen subsystem changed.
+8. Run TypeScript/build/git diff checks.
+9. Report exactly which files changed.
+10. Do not begin production implementation.
+
+Finish exactly with:
+
+READY_FOR_JUME_CONVERSATION_DESIGN_SYSTEM_V1_REVIEW
