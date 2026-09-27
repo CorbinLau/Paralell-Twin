@@ -118,7 +118,11 @@ export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: str
     continueConversation: () => action("/api/creator-platform/relationship", { slug }, true),
     sendGift: (giftId) => {
       if (!model.gifts.some((gift) => gift.id === giftId)) throw new Error("That Gift is not available.");
-      return action("/api/creator-platform/gift", { slug, giftId });
+      return action("/api/creator-platform/gift", {
+        slug,
+        giftId,
+        sourceSurface: model.relationship.relationshipStarted ? "relationship_home" : "creator_profile",
+      });
     },
   };
 

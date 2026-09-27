@@ -8,10 +8,29 @@ type Dashboard = {
   creator?: { display_name: string; slug: string } | null;
   summary?: Record<string, number | string>;
   topSupporters?: Array<{ subscriber_id: string; display_name: string; subscription_cents: number | string; gift_cents: number | string; total_cents: number | string }>;
-  recentActivity?: Array<{ activity_type: string; subscriber_name: string; amount_cents: number | string; currency: string; occurred_at: string }>;
+  recentActivity?: Array<{
+    activity_type: string;
+    subscriber_name: string;
+    amount_cents: number | string;
+    currency: string;
+    occurred_at: string;
+    gift_label?: string | null;
+    relationship_id?: string | null;
+    source_surface?: string | null;
+    campaign_slug_snapshot?: string | null;
+  }>;
 };
 function money(value: number | string | undefined, currency = "USD") {
   return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(Number(value ?? 0) / 100);
+}
+function sourceLabel(value: string | null | undefined) {
+  switch (value) {
+    case "relationship_home": return "Relationship Home";
+    case "creator_profile": return "Creator profile";
+    case "creator_preview/dev": return "Creator Preview (dev)";
+    case "campaign": return "Campaign";
+    default: return "Not recorded";
+  }
 }
 
 export default function CreatorPlatformHome() {
@@ -50,8 +69,19 @@ export default function CreatorPlatformHome() {
     </section>
     <section className={styles.panel}><h2>Recent activity</h2>
       {!data.recentActivity?.length ? <div className={styles.empty}>Mock subscriptions and Gifts will appear here.</div> :
-        <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Activity</th><th>Subscriber</th><th>Value</th><th>Date</th></tr></thead><tbody>
-          {data.recentActivity.map((item, index) => <tr key={`${item.activity_type}-${item.occurred_at}-${index}`}><td>{item.activity_type === "GIFT" ? "Mock Gift" : "Mock subscription"}</td><td>{item.subscriber_name}</td><td>{money(item.amount_cents, item.currency)}</td><td>{new Date(item.occurred_at).toLocaleDateString()}</td></tr>)}
+         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Activity</th><th>Subscriber</th><th>Gift / relationship</th><th>Value</th><th>Source</th><th>Date</th></tr></thead><tbody>
+          {data.recentActivity.map((item, index) => <tr key={`${item.activity_type}-${item.occurred_at}-${index}`}>
+            <td>{item.activity_type === "GIFT" ? "Mock Gift" : "Mock subscription"}</td>
+            <td>{item.subscriber_name}</td>
+            <td>{item.activity_type === "GIFT"
+              ? <>{item.gift_label || "Gift"}<small>{item.relationship_id ? `Relationship ${item.relationship_id}` : "No relationship linked"}</small></>
+              : "—"}</td>
+            <td>{money(item.amount_cents, item.currency)}</td>
+            <td>{item.activity_type === "GIFT"
+              ? <>{sourceLabel(item.source_surface)}{item.campaign_slug_snapshot && <small>Campaign: {item.campaign_slug_snapshot}</small>}</>
+              : "—"}</td>
+            <td>{new Date(item.occurred_at).toLocaleDateString()}</td>
+          </tr>)}
         </tbody></table></div>}
       <p className={styles.muted}>Spending does not change relationship depth, sentiment, Creator intent, or Twin behavior.</p>
     </section>

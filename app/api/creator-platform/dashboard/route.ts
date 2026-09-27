@@ -52,11 +52,15 @@ export async function GET() {
       getDb().query(
         `(
           SELECT 'SUBSCRIPTION' AS activity_type, s.display_name AS subscriber_name,
-                 rs.monthly_price_cents AS amount_cents, rs.currency, rs.started_at AS occurred_at
+                 rs.monthly_price_cents AS amount_cents, rs.currency, rs.started_at AS occurred_at,
+                 NULL::text AS gift_label, NULL::text AS relationship_id,
+                 NULL::text AS source_surface, NULL::text AS campaign_slug_snapshot
           FROM relationship_subscriptions rs JOIN subscribers s ON s.id = rs.subscriber_id
           WHERE rs.creator_id = $1 AND rs.status = 'ACTIVE'
         ) UNION ALL (
-          SELECT 'GIFT', s.display_name, g.amount_cents, g.currency, g.created_at
+          SELECT 'GIFT', s.display_name, g.amount_cents, g.currency, g.created_at,
+                 COALESCE(g.gift_label_snapshot, g.gift_type), g.relationship_id,
+                 g.source_surface, g.campaign_slug_snapshot
           FROM gift_events g JOIN subscribers s ON s.id = g.subscriber_id
           WHERE g.creator_id = $1
         )

@@ -20,6 +20,7 @@
   gap: 12px;
 }
 .fields label { display: grid; align-content: start; gap: 7px; }
+.contextTagsField { grid-column: 1 / -1; }
 .footer { display: grid; grid-template-columns: minmax(220px, 1fr) auto; align-items: center; gap: 14px; margin-top: 14px; }
 .controls { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .controls button { min-height: 38px; padding: 8px 11px; font-size: 12px; }

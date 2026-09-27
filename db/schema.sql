@@ -511,6 +511,22 @@ CREATE TABLE IF NOT EXISTS gift_events (
   gift_type text NOT NULL CHECK (length(trim(gift_type)) BETWEEN 1 AND 80),
   amount_cents integer NOT NULL CHECK (amount_cents BETWEEN 100 AND 10000),
   currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  gift_item_id text CHECK (gift_item_id IS NULL OR gift_item_id ~ '^[A-Za-z0-9_-]{1,80}$'),
+  gift_label_snapshot text CHECK (
+    gift_label_snapshot IS NULL OR length(trim(gift_label_snapshot)) BETWEEN 1 AND 80
+  ),
+  source_surface text CHECK (
+    source_surface IS NULL OR source_surface IN (
+      'relationship_home', 'creator_profile', 'creator_preview/dev', 'campaign'
+    )
+  ),
+  context_tag text CHECK (
+    context_tag IS NULL OR context_tag ~ '^[a-z0-9]{1,32}(-[a-z0-9]{1,32})*$'
+  ),
+  campaign_id uuid,
+  campaign_slug_snapshot text CHECK (
+    campaign_slug_snapshot IS NULL OR campaign_slug_snapshot ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+  ),
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS gift_events_by_creator
@@ -526,10 +542,21 @@ CREATE TABLE IF NOT EXISTS creator_gift_menu_items (
   amount_cents integer NOT NULL CHECK (amount_cents BETWEEN 100 AND 10000),
   active boolean NOT NULL DEFAULT true,
   display_order integer NOT NULL CHECK (display_order >= 0),
+  context_tags text[] NOT NULL DEFAULT '{}',
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (creator_id, item_id),
-  UNIQUE (creator_id, display_order)
+  UNIQUE (creator_id, display_order),
+  CONSTRAINT creator_gift_menu_items_context_tags_check
+    CHECK (
+      cardinality(context_tags) <= 5
+      AND array_position(context_tags, NULL) IS NULL
+      AND (
+        cardinality(context_tags) = 0
+        OR array_to_string(context_tags, ',') ~
+          '^[a-z0-9]{1,32}(-[a-z0-9]{1,32})*(,[a-z0-9]{1,32}(-[a-z0-9]{1,32})*){0,4}$'
+      )
+    )
 );
 CREATE INDEX IF NOT EXISTS creator_gift_menu_items_by_creator
   ON creator_gift_menu_items (creator_id, active, display_order);

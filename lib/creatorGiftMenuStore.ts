@@ -16,6 +16,7 @@ type CreatorGiftMenuRow = {
   amount_cents: number | string;
   active: boolean;
   display_order: number | string;
+  context_tags: string[] | null;
 };
 
 export type CreatorGiftMenu = {
@@ -28,7 +29,7 @@ export async function getCreatorGiftMenu(
   db: GiftMenuQueryable = getDb(),
 ): Promise<CreatorGiftMenu> {
   const result = await db.query<CreatorGiftMenuRow>(
-    `SELECT item_id, label, emoji, amount_cents, active, display_order
+    `SELECT item_id, label, emoji, amount_cents, active, display_order, context_tags
      FROM creator_gift_menu_items
      WHERE creator_id = $1
      ORDER BY display_order, item_id`,
@@ -48,6 +49,7 @@ export async function getCreatorGiftMenu(
       currency: "USD",
       active: row.active,
       displayOrder: Number(row.display_order),
+      contextTags: row.context_tags ?? [],
     })),
   };
 }
@@ -73,9 +75,12 @@ export async function replaceCreatorGiftMenuItems(
   for (const [displayOrder, item] of validation.items.entries()) {
     await db.query(
       `INSERT INTO creator_gift_menu_items
-        (creator_id, item_id, label, emoji, amount_cents, active, display_order, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,now())`,
-      [creatorId, item.id, item.label, item.emoji, item.amountCents, item.active, displayOrder],
+        (creator_id, item_id, label, emoji, amount_cents, active, display_order, context_tags, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now())`,
+      [
+        creatorId, item.id, item.label, item.emoji, item.amountCents, item.active,
+        displayOrder, item.contextTags ?? [],
+      ],
     );
   }
 }

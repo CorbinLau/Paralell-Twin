@@ -5,11 +5,15 @@ import { CREATOR_GIFT_OPTIONS } from "../lib/creatorGifts";
 import {
   activeCreatorGiftOptions,
   createDefaultCreatorGiftMenu,
+  normalizeCreatorGiftContextTag,
+  selectContextualCreatorGift,
+  validateCreatorGiftSendPayload,
   validateCreatorGiftMenuItems,
   validateCreatorGiftMenuPayload,
   type CreatorGiftMenuInputItem,
 } from "../lib/creatorGiftMenuModel";
 import { getCreatorGiftMenu, replaceCreatorGiftMenuItems } from "../lib/creatorGiftMenuStore";
+import { recordCreatorGiftEvent } from "../lib/creatorGiftEventStore";
 import {
   mapCreatorPreview,
   mapCreatorPublicProfile,
@@ -60,6 +64,159 @@ test("Gift menu validation enforces item, active, ID, and USD price limits", () 
     validateCreatorGiftMenuItems(Array.from({ length: 21 }, (_, index) =>
       gift(`saved-${index}`, { active: index === 0 }))).ok,
     false,
+  );
+});
+
+test("optional Gift context tags normalize safely and support just-because as a normal option", () => {
+  assert.deepEqual(
+    [" just because ", "CAFÉ", "late_night", "just because"].map(normalizeCreatorGiftContextTag),
+    ["just-because", "cafe", "late-night", "just-because"],
+  );
+  const neutralGift = validateCreatorGiftMenuItems([
+    gift("little-something", {
+      label: "A little something",
+      emoji: "✨",
+      amountCents: 500,
+      contextTags: ["just-because"],
+    }),
+  ]);
+  assert.equal(neutralGift.ok, true);
+  if (neutralGift.ok) {
+    assert.deepEqual(neutralGift.items[0].contextTags, ["just-because"]);
+    assert.deepEqual(activeCreatorGiftOptions([
+      { ...neutralGift.items[0], currency: "USD", displayOrder: 0 },
+    ]), [{
+      id: "little-something",
+      label: "A little something",
+      emoji: "✨",
+      amountCents: 500,
+      currency: "USD",
+    }]);
+  }
+  assert.equal(
+    validateCreatorGiftMenuItems([
+      gift("too-many-tags", { contextTags: ["one", "two", "three", "four", "five", "six"] }),
+    ]).ok,
+    false,
+  );
+  assert.equal(validateCreatorGiftMenuItems([gift("unsafe-tag", { contextTags: ["---"] })]).ok, false);
+  assert.equal(validateCreatorGiftMenuItems([{ ...gift("null-tags"), contextTags: null }]).ok, false);
+});
+
+test("Gift send payload accepts optional context but rejects client price changes", () => {
+  assert.deepEqual(
+    validateCreatorGiftSendPayload({
+      slug: "sample-creator",
+      giftId: "little-something",
+      sourceSurface: "relationship_home",
+      contextTag: " Just Because ",
+    }),
+    {
+      ok: true,
+      payload: {
+        slug: "sample-creator",
+        giftId: "little-something",
+        sourceSurface: "relationship_home",
+        contextTag: "just-because",
+      },
+    },
+  );
+  assert.equal(
+    validateCreatorGiftSendPayload({ slug: "sample-creator", giftId: "little-something" }).ok,
+    true,
+  );
+  assert.equal(
+    validateCreatorGiftSendPayload({
+      slug: "sample-creator",
+      giftId: "little-something",
+      amountCents: 1,
+    }).ok,
+    false,
+  );
+});
+
+test("contextual Gift selection stays owner-scoped, active, price-authoritative, and non-targeting", () => {
+  const items = [
+    { ...gift("neutral", { contextTags: ["just-because"] }), currency: "USD" as const, displayOrder: 0 },
+    { ...gift("inactive", { active: false }), currency: "USD" as const, displayOrder: 1 },
+  ];
+  const selection = selectContextualCreatorGift({
+    creatorId: "creator-a",
+    menuCreatorId: "creator-a",
+    items,
+    giftId: "neutral",
+    contextTag: "Just Because",
+    selectionBasis: "neutral_explicit_context",
+  });
+  assert.equal(selection.ok, true);
+  if (selection.ok) {
+    assert.equal(selection.gift.amountCents, 725);
+    assert.equal(selection.contextTag, "just-because");
+    assert.equal(selection.creatorAskedClaim, false);
+  }
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a",
+      menuCreatorId: "creator-a",
+      items: [
+        { ...gift("vulnerability", { contextTags: ["loneliness"] }), currency: "USD", displayOrder: 0 },
+      ],
+      giftId: "vulnerability",
+      contextTag: "loneliness",
+      selectionBasis: "neutral_explicit_context",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-b", items, giftId: "neutral",
+      selectionBasis: "user_selected",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-a", items, giftId: "invented",
+      selectionBasis: "user_selected",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-a", items, giftId: "inactive",
+      selectionBasis: "user_selected",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-a", items, giftId: "neutral",
+      amountCents: 500, selectionBasis: "user_selected",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-a", items, giftId: "neutral",
+      selectionBasis: "emotional_vulnerability",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-a", items, giftId: "neutral",
+      creatorAskedClaim: true, selectionBasis: "user_selected",
+    }).ok,
+    false,
+  );
+  assert.equal(
+    selectContextualCreatorGift({
+      creatorId: "creator-a", menuCreatorId: "creator-a", items, giftId: "neutral",
+      creatorAskedClaim: true,
+      humanCreatorEvidence: { source: "human_creator", evidenceId: "creator-confirmation-1" },
+      selectionBasis: "user_selected",
+    }).ok,
+    true,
   );
 });
 
@@ -122,13 +279,21 @@ test("Creator Gift menu persistence is Creator-scoped and preserves fallback for
   const client = await getDb().connect();
   const creatorA = `gift-menu-test-${randomUUID()}`;
   const creatorB = `gift-menu-test-${randomUUID()}`;
-  const itemsA = [gift("moonlight"), gift("starlight", { active: false, amountCents: 1000 })];
+  const subscriberId = `gift-menu-subscriber-${randomUUID()}`;
+  const itemsA = [
+    gift("moonlight", { contextTags: ["coffee", "late-night", "just-because"] }),
+    gift("starlight", { active: false, amountCents: 1000 }),
+  ];
   const itemsB = [gift("coffee-alt", { label: "Tea", emoji: "🍵", amountCents: 450 })];
   try {
     await client.query("BEGIN");
     await client.query(
       "INSERT INTO creators (id, display_name) VALUES ($1, 'Gift Menu Test A'), ($2, 'Gift Menu Test B')",
       [creatorA, creatorB],
+    );
+    await client.query(
+      "INSERT INTO subscribers (id, display_name) VALUES ($1, 'Gift Menu Test Subscriber')",
+      [subscriberId],
     );
 
     const fallbackA = await getCreatorGiftMenu(creatorA, client);
@@ -142,9 +307,42 @@ test("Creator Gift menu persistence is Creator-scoped and preserves fallback for
     const stillDefaultB = await getCreatorGiftMenu(creatorB, client);
     assert.equal(savedA.hasCustomMenu, true);
     assert.deepEqual(savedA.items.map((item) => item.id), ["moonlight", "starlight"]);
+    assert.deepEqual(savedA.items[0].contextTags, ["coffee", "late-night", "just-because"]);
+    assert.deepEqual(savedA.items[1].contextTags, []);
     assert.deepEqual(activeCreatorGiftOptions(savedA.items).map((item) => item.id), ["moonlight"]);
     assert.equal(stillDefaultB.hasCustomMenu, false);
     assert.deepEqual(stillDefaultB.items, createDefaultCreatorGiftMenu());
+
+    const giftEventId = randomUUID();
+    await recordCreatorGiftEvent(client, {
+      id: giftEventId,
+      creatorId: creatorA,
+      subscriberId,
+      relationshipId: null,
+      giftItemId: "moonlight",
+      giftLabel: "Moonlight",
+      amountCents: 725,
+      currency: "USD",
+      sourceSurface: "relationship_home",
+      contextTag: "coffee",
+      campaignId: null,
+      campaignSlug: null,
+    });
+    const giftEvent = await client.query(
+      `SELECT gift_item_id, gift_label_snapshot, amount_cents, source_surface, context_tag,
+              campaign_id, campaign_slug_snapshot
+       FROM gift_events WHERE id = $1`,
+      [giftEventId],
+    );
+    assert.deepEqual(giftEvent.rows[0], {
+      gift_item_id: "moonlight",
+      gift_label_snapshot: "Moonlight",
+      amount_cents: 725,
+      source_surface: "relationship_home",
+      context_tag: "coffee",
+      campaign_id: null,
+      campaign_slug_snapshot: null,
+    });
 
     await replaceCreatorGiftMenuItems(creatorB, itemsB, client);
     assert.deepEqual(
@@ -159,6 +357,55 @@ test("Creator Gift menu persistence is Creator-scoped and preserves fallback for
     await client.query("ROLLBACK").catch(() => undefined);
     client.release();
   }
+});
+
+test("Gift event snapshots supplied source and campaign context, and permits absent context", async () => {
+  const writes: Array<{ sql: string; values: unknown[] }> = [];
+  const fakeDb = {
+    query: async (sql: string, values: unknown[] = []) => {
+      writes.push({ sql, values });
+      return { rows: [] };
+    },
+  };
+  const baseEvent = {
+    id: randomUUID(),
+    creatorId: "creator-a",
+    subscriberId: "subscriber-a",
+    relationshipId: "relationship-a",
+    giftItemId: "little-something",
+    giftLabel: "A little something",
+    amountCents: 500,
+    currency: "USD" as const,
+  };
+
+  await recordCreatorGiftEvent(fakeDb as never, {
+    ...baseEvent,
+    sourceSurface: "relationship_home",
+    contextTag: "just-because",
+    campaignId: "00000000-0000-4000-8000-000000000001",
+    campaignSlug: "spring-thanks",
+  });
+  await recordCreatorGiftEvent(fakeDb as never, {
+    ...baseEvent,
+    id: randomUUID(),
+    relationshipId: null,
+    sourceSurface: null,
+    contextTag: null,
+    campaignId: null,
+    campaignSlug: null,
+  });
+
+  assert.equal(writes.length, 2);
+  assert.ok(writes.every(({ sql }) => /INSERT INTO gift_events/.test(sql)));
+  assert.match(writes[0].sql, /gift_item_id, gift_label_snapshot, source_surface, context_tag, campaign_id/);
+  assert.deepEqual(writes[0].values.slice(7), [
+    "A little something",
+    "relationship_home",
+    "just-because",
+    "00000000-0000-4000-8000-000000000001",
+    "spring-thanks",
+  ]);
+  assert.deepEqual(writes[1].values.slice(7), ["A little something", null, null, null, null]);
 });
 
 test("Gift menu writes do not issue relationship or sentiment mutations", async () => {

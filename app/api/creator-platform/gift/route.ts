@@ -2,8 +2,12 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
 import { buildMockGiftRecord } from "@/lib/creatorPlatform";
-import { activeCreatorGiftOptions, isCreatorGiftMenuItemId } from "@/lib/creatorGiftMenuModel";
+import {
+  selectContextualCreatorGift,
+  validateCreatorGiftSendPayload,
+} from "@/lib/creatorGiftMenuModel";
 import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
+import { recordCreatorGiftEvent } from "@/lib/creatorGiftEventStore";
 import {
   attributionKeyForRequest,
   latestCampaignTouch,
@@ -21,15 +25,9 @@ export async function POST(request: Request) {
   }
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-  }
-  const giftRequest = body as Record<string, unknown>;
-  if (Object.keys(giftRequest).some((key) => !["slug", "giftId"].includes(key)) ||
-      typeof giftRequest.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(giftRequest.slug) ||
-      !isCreatorGiftMenuItemId(giftRequest.giftId)) {
-    return NextResponse.json({ error: "Choose an available Gift." }, { status: 400 });
-  }
+  const requestValidation = validateCreatorGiftSendPayload(body);
+  if (!requestValidation.ok) return NextResponse.json({ error: requestValidation.error }, { status: 400 });
+  const giftRequest = requestValidation.payload;
   const subscriber = await subscriberForUser(userId);
   if (!subscriber) return NextResponse.json({ error: "Subscriber access is not linked to this account." }, { status: 403 });
   const attribution = attributionKeyForRequest(request);
@@ -57,26 +55,43 @@ export async function POST(request: Request) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "Mock Gifts are available after joining this Creator relationship." }, { status: 403 });
     }
-    const giftMenu = await getCreatorGiftMenu(String(row.creator_id), client);
-    const selectedGift = activeCreatorGiftOptions(giftMenu.items).find((item) => item.id === giftRequest.giftId);
-    if (!selectedGift) {
+    const creatorId = String(row.creator_id);
+    const giftMenu = await getCreatorGiftMenu(creatorId, client);
+    const selection = selectContextualCreatorGift({
+      creatorId,
+      menuCreatorId: creatorId,
+      items: giftMenu.items,
+      giftId: giftRequest.giftId,
+      contextTag: giftRequest.contextTag,
+      selectionBasis: "user_selected",
+    });
+    if (!selection.ok) {
       await client.query("ROLLBACK");
-      return NextResponse.json({ error: "That Gift is no longer available." }, { status: 400 });
+      return NextResponse.json({ error: selection.error }, { status: 400 });
     }
+    const selectedGift = selection.gift;
     const gift = buildMockGiftRecord(
-      String(row.creator_id),
+      creatorId,
       subscriber.subscriberId,
       typeof row.relationship_id === "string" ? row.relationship_id : null,
       selectedGift.id,
       selectedGift.amountCents,
     );
-    await client.query(
-      `INSERT INTO gift_events (id, creator_id, subscriber_id, relationship_id, gift_type, amount_cents, currency)
-       VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [randomUUID(), gift.creatorId, gift.subscriberId, gift.relationshipId,
-        gift.giftType, gift.amountCents, gift.currency],
-    );
     const touch = await latestCampaignTouch(client, gift.creatorId, attribution.key);
+    await recordCreatorGiftEvent(client, {
+      id: randomUUID(),
+      creatorId: gift.creatorId,
+      subscriberId: gift.subscriberId,
+      relationshipId: gift.relationshipId,
+      giftItemId: selectedGift.id,
+      giftLabel: selectedGift.label,
+      amountCents: selectedGift.amountCents,
+      currency: selectedGift.currency,
+      sourceSurface: giftRequest.sourceSurface ?? null,
+      contextTag: selection.contextTag,
+      campaignId: touch?.campaignId ?? null,
+      campaignSlug: touch?.campaignSlug ?? null,
+    });
     await recordCommercialEvent(client, {
       id: randomUUID(),
       eventType: "GIFT_SENT",
@@ -86,7 +101,15 @@ export async function POST(request: Request) {
       relationshipId: gift.relationshipId,
       touch,
       surface: "PUBLIC_PROFILE",
-      details: { giftType: gift.giftType, amountCents: gift.amountCents, currency: gift.currency },
+      details: {
+        giftItemId: selectedGift.id,
+        giftLabel: selectedGift.label,
+        amountCents: gift.amountCents,
+        currency: gift.currency,
+        sourceSurface: giftRequest.sourceSurface ?? null,
+        contextTag: selection.contextTag,
+        campaignSlug: touch?.campaignSlug ?? null,
+      },
     });
     await client.query("COMMIT");
     const response = NextResponse.json({ sent: true, amountCents: gift.amountCents, noRealPayment: true }, { status: 201 });

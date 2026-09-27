@@ -12,19 +12,25 @@ import { formatRelationshipProfilePrice } from "@/lib/relationshipProfile";
 import styles from "./platform.module.css";
 import menuStyles from "./CreatorGiftMenuEditor.module.css";
 
-type GiftMenuDraft = CreatorGiftMenuItem & { priceText: string };
+type GiftMenuDraft = CreatorGiftMenuItem & { priceText: string; contextTagsText: string };
 type GiftMenuResponse = { items: CreatorGiftMenuItem[]; hasCustomMenu: boolean };
 
 function toDraft(item: CreatorGiftMenuItem): GiftMenuDraft {
-  return { ...item, priceText: (item.amountCents / 100).toFixed(2) };
+  return {
+    ...item,
+    contextTags: item.contextTags ?? [],
+    priceText: (item.amountCents / 100).toFixed(2),
+    contextTagsText: (item.contextTags ?? []).join(", "),
+  };
 }
 
 function draftInput(items: readonly GiftMenuDraft[]): CreatorGiftMenuInputItem[] {
-  return items.map(({ id, label, emoji, active, priceText }) => ({
+  return items.map(({ id, label, emoji, active, priceText, contextTagsText }) => ({
     id,
     label,
     emoji,
     active,
+    contextTags: contextTagsText.split(",").map((tag) => tag.trim()).filter(Boolean),
     amountCents: /^\d+(?:\.\d{1,2})?$/.test(priceText)
       ? Math.round(Number(priceText) * 100)
       : Number.NaN,
@@ -89,8 +95,10 @@ export default function CreatorGiftMenuEditor() {
       amountCents: 500,
       currency: "USD",
       active,
+      contextTags: [],
       displayOrder: items.length,
       priceText: "5.00",
+      contextTagsText: "",
     };
     setItems((current) => withDisplayOrder([...current, next]));
     setError("");
@@ -192,6 +200,16 @@ export default function CreatorGiftMenuEditor() {
                       value={item.priceText}
                       onChange={(event) => updateItem(item.id, { priceText: event.target.value })}
                     />
+                  </label>
+                  <label className={menuStyles.contextTagsField}>
+                    Context tags (optional)
+                    <input
+                      maxLength={400}
+                      value={item.contextTagsText}
+                      placeholder="coffee, late-night, just-because"
+                      onChange={(event) => updateItem(item.id, { contextTagsText: event.target.value })}
+                    />
+                    <small>Up to five short tags. Tags are metadata only and never trigger automatic recommendations.</small>
                   </label>
                 </div>
                 <div className={menuStyles.footer}>
