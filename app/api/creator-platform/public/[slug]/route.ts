@@ -6,6 +6,7 @@ import {
   hasActiveEntitlementFor,
   isPublishedCreator,
 } from "@/lib/creatorPlatform";
+import { projectProtectedMediaContent, protectedMediaReference } from "@/lib/protectedMedia";
 import { activeCreatorGiftOptions } from "@/lib/creatorGiftMenuModel";
 import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
 import {
@@ -96,10 +97,13 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     }
     stage = "content lookup and media entitlement filtering";
     const contentResult = await getDb().query(
-      `SELECT id, media_type, media_reference, caption, teaser, visibility, specific_relationship_id
-       FROM creator_content_items
-       WHERE creator_id = $1 AND publication_state = 'PUBLISHED'
-       ORDER BY sort_order, created_at DESC LIMIT 100`,
+      `SELECT i.id, i.media_type, i.media_reference, i.caption, i.teaser, i.visibility,
+              i.specific_relationship_id, pm.id AS protected_media_id
+       FROM creator_content_items i
+       LEFT JOIN creator_protected_media pm
+         ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
+       WHERE i.creator_id = $1 AND i.publication_state = 'PUBLISHED'
+       ORDER BY i.sort_order, i.created_at DESC LIMIT 100`,
       [profile.id],
     );
     const content = contentResult.rows.flatMap((raw) => {
@@ -116,15 +120,15 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
         visibility, published: true, entitled,
         isSpecificRelationship: specific, matchesSpecificRelationship,
       });
-      return [{
-        id: item.id,
-        mediaType: item.media_type,
-        caption: item.caption,
-        teaser: item.teaser,
+      return [projectProtectedMediaContent({
+        id: String(item.id),
+        mediaType: String(item.media_type),
+        caption: String(item.caption ?? ""),
+        teaser: String(item.teaser ?? ""),
         visibility,
-        locked: !canView,
-        ...(canView ? { mediaReference: item.media_reference } : {}),
-      }];
+        protectedMediaId: item.protected_media_id == null ? null : String(item.protected_media_id),
+        legacyMediaReference: item.media_reference == null ? "" : String(item.media_reference),
+      }, canView)];
     });
     stage = "Treat normalization";
     const treat = profile.treat_active ? {
@@ -316,7 +320,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       subscribedAt,
       developmentPreview: subscriber?.developmentPreview ?? false,
       gifts: activeCreatorGiftOptions(giftMenu.items),
-      storageConnected: false,
+      storageConnected: true,
     }, { headers: { "Cache-Control": "no-store", "Vary": "Cookie" } });
     setAttributionCookie(response, visitorKey, attribution.shouldSetCookie);
     return response;

@@ -44,6 +44,7 @@ export default function CreatorContentLibrary() {
   const [items, setItems] = useState<ContentItem[]>([]);
   const [relationships, setRelationships] = useState<RelationshipOption[]>([]);
   const [form, setForm] = useState(blank);
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftStarted, setDraftStarted] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -73,6 +74,7 @@ export default function CreatorContentLibrary() {
       mediaType,
       mediaReference: sampleArt[mediaType === "PHOTO" ? 0 : 1].reference,
     });
+    setUploadFile(null);
     setError("");
     setNotice("");
   }
@@ -91,6 +93,7 @@ export default function CreatorContentLibrary() {
       specificRelationshipId: item.specificRelationshipId,
       sortOrder: item.sortOrder,
     });
+    setUploadFile(null);
     setError("");
     setNotice("");
   }
@@ -99,6 +102,7 @@ export default function CreatorContentLibrary() {
     setEditingId(null);
     setDraftStarted(false);
     setForm(blank);
+    setUploadFile(null);
     setError("");
     setNotice("");
   }
@@ -109,14 +113,31 @@ export default function CreatorContentLibrary() {
     setError("");
     setNotice("");
     try {
-      const response = await fetch(
-        editingId ? `/api/creator-platform/content/${editingId}` : "/api/creator-platform/content",
-        {
-          method: editingId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(form),
-        },
-      );
+      let response: Response;
+      if (uploadFile && !editingId) {
+        const payload = new FormData();
+        payload.append("file", uploadFile);
+        payload.append("caption", form.caption);
+        payload.append("teaser", form.teaser);
+        payload.append("visibility", form.visibility);
+        payload.append("twinPermission", form.twinPermission);
+        payload.append("publicationState", form.publicationState);
+        payload.append("specificRelationshipId", form.specificRelationshipId ?? "");
+        payload.append("sortOrder", String(form.sortOrder));
+        response = await fetch("/api/creator-platform/content/upload", {
+          method: "POST",
+          body: payload,
+        });
+      } else {
+        response = await fetch(
+          editingId ? `/api/creator-platform/content/${editingId}` : "/api/creator-platform/content",
+          {
+            method: editingId ? "PATCH" : "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(form),
+          },
+        );
+      }
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "This moment could not be saved.");
       await refresh();
@@ -153,7 +174,7 @@ export default function CreatorContentLibrary() {
         <div className="kicker">Your moments</div>
         <h2>Choose what you want to share</h2>
         <p className={styles.warning}>
-          This prototype uses sample artwork and reference-only media. Secure private uploads and protected delivery are not ready; Twin permission is recorded only, and this prototype does not select or send media. Do not add real subscriber-only media.
+          Real photos can be uploaded to private storage and are delivered only after the audience check. Sample artwork remains public demo art. Twin permission is recorded separately; this prototype does not autonomously select or send Creator Platform media.
         </p>
         {!draftStarted && (
           <div className={styles.actions}>
@@ -172,7 +193,8 @@ export default function CreatorContentLibrary() {
               <select
                 value={form.mediaType}
                 onChange={(event) => {
-                    const mediaType = event.target.value as ContentItem["mediaType"];
+                  const mediaType = event.target.value as ContentItem["mediaType"];
+                  setUploadFile(null);
                   setForm((current) => ({
                     ...current,
                     mediaType,
@@ -186,9 +208,9 @@ export default function CreatorContentLibrary() {
             </label>
 
             <fieldset className={styles.photoPicker}>
-              <legend>{form.mediaType === "PHOTO" ? "Choose sample artwork" : "Choose a video placeholder image"}</legend>
+              <legend>{form.mediaType === "PHOTO" ? "Choose sample artwork or upload a photo" : "Choose a video placeholder image"}</legend>
               <p className={styles.muted}>
-                Sample artwork is abstract illustration, not a photo or playable video. Choosing it does not upload a file.
+                Sample artwork is abstract illustration, not a photo or playable video. A selected upload replaces the sample artwork for this item.
               </p>
               <div className={styles.mediaChoiceGrid}>
                 {sampleArt.map((sample) => (
@@ -197,7 +219,10 @@ export default function CreatorContentLibrary() {
                     className={`${styles.mediaChoice} ${form.mediaReference === sample.reference ? styles.selectedChoice : ""}`}
                     aria-pressed={form.mediaReference === sample.reference}
                     key={sample.reference}
-                    onClick={() => setForm((current) => ({ ...current, mediaReference: sample.reference }))}
+                    onClick={() => {
+                      setUploadFile(null);
+                      setForm((current) => ({ ...current, mediaReference: sample.reference }));
+                    }}
                   >
                     <img src={sample.reference} alt="" />
                     <span>{sample.label}</span>
@@ -205,6 +230,30 @@ export default function CreatorContentLibrary() {
                 ))}
               </div>
             </fieldset>
+            {form.mediaType === "PHOTO" && !editingId && (
+              <label>
+                Upload a private photo <span className={styles.muted}>(optional)</span>
+                <input
+                  key={uploadFile?.name ?? "no-file-selected"}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => setUploadFile(event.currentTarget.files?.[0] ?? null)}
+                />
+                <span className={styles.fieldNote}>
+                  JPEG, PNG, or WebP; maximum 10 MB. The file is stored privately and is not placed under public assets.
+                </span>
+                {uploadFile && (
+                  <span className={styles.fieldNote} role="status">
+                    Selected: {uploadFile.name}
+                  </span>
+                )}
+              </label>
+            )}
+            {form.mediaType === "PHOTO" && editingId && form.mediaReference.startsWith("/api/media/") && (
+              <p className={styles.fieldNote}>
+                This private photo cannot be replaced in this editor yet. Remove the moment and upload it again to use a different image.
+              </p>
+            )}
 
             <label>
               Audience
@@ -283,7 +332,9 @@ export default function CreatorContentLibrary() {
             {error && <p className={styles.error} role="alert">{error}</p>}
             {notice && <p className={styles.notice} role="status">{notice}</p>}
             <div className={styles.actions}>
-              <button className="button primary" type="submit" disabled={saving}>{saving ? "Saving…" : editingId ? "Save changes" : "Save this moment"}</button>
+              <button className="button primary" type="submit" disabled={saving}>
+                {saving ? (uploadFile ? "Uploading…" : "Saving…") : uploadFile ? "Upload and save" : editingId ? "Save changes" : "Save this moment"}
+              </button>
               <button className="button secondary" type="button" onClick={closeEditor}>Cancel</button>
             </div>
           </form>
@@ -293,7 +344,7 @@ export default function CreatorContentLibrary() {
       <section className={styles.panel}>
         <h2>Your library</h2>
         {items.length === 0
-          ? <div className={styles.empty}>Your library is empty. Add a sample moment to preview the sharing controls.</div>
+          ? <div className={styles.empty}>Your library is empty. Add a sample moment or upload a private photo to preview the sharing controls.</div>
           : <div className={styles.itemList}>{items.map((item) => (
             <article className={styles.item} key={item.id}>
               <div className={styles.thumb}>

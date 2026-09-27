@@ -50,11 +50,13 @@ application does not create or claim a Creator record; identity verification
 and the existing operator-controlled account-link step remain required before
 Creator editing is enabled.
 
-Creator Platform content references are metadata only. Subscriber eligibility
-is checked server-side before the API returns a protected media reference, but
-the prototype has no protected object storage or upload pipeline. A static or
-third-party image URL may remain directly accessible if it is already known;
-do not use sensitive media references until protected delivery is implemented.
+Creator Platform content can retain legacy sample/reference media. New private
+Creator photo uploads use the additive Development migration
+`006_creator_protected_media.sql` and the configured private App Storage bucket.
+Only an opaque `/api/media/{id}` app route is exposed; the object key stays
+server-side, and the route checks Creator ownership or the content audience
+before streaming. Locked profile payloads omit the media route. Existing sample
+artwork remains directly public and is not a protected original.
 
 Development review samples are kept separate under
 `development-fixtures/creator-platform-review.sql`. They use new synthetic

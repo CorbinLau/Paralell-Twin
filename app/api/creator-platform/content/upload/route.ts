@@ -1,0 +1,177 @@
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import type { PoolClient } from "pg";
+import { accessErrorResponse, requireCreator } from "@/lib/actor";
+import { getDb } from "@/lib/db";
+import {
+  PROTECTED_IMAGE_MAX_BYTES,
+  protectedMediaObjectKey,
+  protectedMediaReference,
+  sanitizeOriginalFilename,
+  validateProtectedImage,
+} from "@/lib/protectedMedia";
+import { getProtectedMediaStorage } from "@/lib/protectedMediaStorage";
+import type { CreatorContentVisibility, CreatorTwinPermission } from "@/lib/creatorPlatform";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const visibilityValues: readonly CreatorContentVisibility[] = [
+  "PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY",
+];
+const twinPermissionValues: readonly CreatorTwinPermission[] = ["TWIN_ALLOWED", "HUMAN_ONLY"];
+const maximumFormBytes = PROTECTED_IMAGE_MAX_BYTES + 64 * 1024;
+const allowedFields = new Set([
+  "file", "caption", "teaser", "visibility", "twinPermission",
+  "publicationState", "specificRelationshipId", "sortOrder",
+]);
+
+function readText(form: FormData, key: string, fallback = ""): string | null {
+  const values = form.getAll(key);
+  if (values.length === 0) return fallback;
+  return values.length === 1 && typeof values[0] === "string" ? values[0] : null;
+}
+
+export async function POST(request: Request) {
+  let creatorId: string;
+  try {
+    ({ creatorId } = await requireCreator());
+  } catch (error) {
+    return accessErrorResponse(error) ?? NextResponse.json(
+      { error: "Creator access unavailable." },
+      { status: 503 },
+    );
+  }
+
+  const contentLength = request.headers.get("content-length");
+  if (contentLength && /^\d+$/.test(contentLength) && Number(contentLength) > maximumFormBytes) {
+    return NextResponse.json({ error: "Choose an image smaller than 10 MB." }, { status: 413 });
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return NextResponse.json({ error: "Choose an image to upload." }, { status: 400 });
+  }
+  for (const key of form.keys()) {
+    if (!allowedFields.has(key)) return NextResponse.json({ error: "Invalid upload fields." }, { status: 400 });
+  }
+
+  const fileValues = form.getAll("file");
+  const file = fileValues.length === 1 ? fileValues[0] : null;
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: "Choose one image file." }, { status: 400 });
+  }
+  if (file.size > PROTECTED_IMAGE_MAX_BYTES || file.size < 1) {
+    return NextResponse.json({ error: "Choose an image smaller than 10 MB." }, { status: 413 });
+  }
+
+  const caption = readText(form, "caption");
+  const teaser = readText(form, "teaser");
+  const visibility = readText(form, "visibility");
+  const twinPermission = readText(form, "twinPermission");
+  const publicationState = readText(form, "publicationState");
+  const specificRelationshipId = readText(form, "specificRelationshipId");
+  const sortOrderValue = readText(form, "sortOrder", "0");
+  const sortOrder = sortOrderValue === null ? Number.NaN : Number(sortOrderValue);
+
+  if (
+    caption === null || caption.length > 500 ||
+    teaser === null || teaser.length > 500 ||
+    visibility === null || !visibilityValues.includes(visibility as CreatorContentVisibility) ||
+    twinPermission === null || !twinPermissionValues.includes(twinPermission as CreatorTwinPermission) ||
+    publicationState === null || !["DRAFT", "PUBLISHED"].includes(publicationState) ||
+    specificRelationshipId === null ||
+    !Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 10000 ||
+    (visibility === "SPECIFIC_RELATIONSHIP" ? !specificRelationshipId : specificRelationshipId !== "")
+  ) {
+    return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
+  }
+
+  if (visibility === "SPECIFIC_RELATIONSHIP") {
+    try {
+      const target = await getDb().query(
+        "SELECT id FROM relationships WHERE id = $1 AND creator_id = $2",
+        [specificRelationshipId, creatorId],
+      );
+      if (!target.rows[0]) {
+        return NextResponse.json(
+          { error: "Choose a relationship belonging to your Creator profile." },
+          { status: 400 },
+        );
+      }
+    } catch {
+      return NextResponse.json({ error: "The relationship could not be checked." }, { status: 503 });
+    }
+  }
+
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await file.arrayBuffer());
+  } catch {
+    return NextResponse.json({ error: "The image could not be read." }, { status: 400 });
+  }
+  const validation = validateProtectedImage(file.type, file.size, bytes);
+  if (!validation.ok) {
+    const message = validation.reason === "unsupported_mime_type"
+      ? "Use a JPEG, PNG, or WebP image."
+      : validation.reason === "invalid_size"
+        ? "Choose an image smaller than 10 MB."
+        : "The image contents do not match the selected file type.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
+  const mediaId = randomUUID();
+  const contentItemId = randomUUID();
+  const storageObjectKey = protectedMediaObjectKey(mediaId, validation.mimeType);
+  const filename = sanitizeOriginalFilename(file.name, validation.extension);
+  const mediaReference = protectedMediaReference(mediaId);
+  const storage = getProtectedMediaStorage();
+
+  try {
+    const upload = await storage.uploadFromBytes(storageObjectKey, Buffer.from(bytes));
+    if (!upload.ok) {
+      return NextResponse.json({ error: "Private image storage is temporarily unavailable." }, { status: 503 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Private image storage is temporarily unavailable." }, { status: 503 });
+  }
+
+  const db = getDb();
+  let client: PoolClient | null = null;
+  let transactionStarted = false;
+  try {
+    client = await db.connect();
+    await client.query("BEGIN");
+    transactionStarted = true;
+    await client.query(
+      `INSERT INTO creator_content_items
+        (id, creator_id, media_type, media_reference, caption, teaser, visibility, twin_permission,
+         publication_state, specific_relationship_id, sort_order)
+       VALUES ($1, $2, 'PHOTO', $3, $4, $5, $6, $7, $8, $9, $10)`,
+      [
+        contentItemId, creatorId, mediaReference, caption.trim(), teaser.trim(), visibility,
+        twinPermission, publicationState, specificRelationshipId || null, sortOrder,
+      ],
+    );
+    await client.query(
+      `INSERT INTO creator_protected_media
+        (id, creator_id, content_item_id, storage_object_key, media_type, mime_type, original_filename, size_bytes)
+       VALUES ($1, $2, $3, $4, 'PHOTO', $5, $6, $7)`,
+      [mediaId, creatorId, contentItemId, storageObjectKey, validation.mimeType, filename, bytes.byteLength],
+    );
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return NextResponse.json({ id: contentItemId }, { status: 201 });
+  } catch {
+    if (client && transactionStarted) await client.query("ROLLBACK").catch(() => undefined);
+    const cleanup = await storage.delete(storageObjectKey, { ignoreNotFound: true }).catch(() => null);
+    if (!cleanup?.ok && process.env.NODE_ENV === "development") {
+      console.warn("[protected-media-upload-cleanup]", { mediaId, cleanupFailed: true });
+    }
+    return NextResponse.json({ error: "The image could not be saved." }, { status: 503 });
+  } finally {
+    client?.release();
+  }
+}

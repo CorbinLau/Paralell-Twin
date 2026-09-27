@@ -3,6 +3,7 @@ import { accessErrorResponse, requireCreator } from "@/lib/actor";
 import { activeCreatorGiftOptions } from "@/lib/creatorGiftMenuModel";
 import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
 import { getDb } from "@/lib/db";
+import { protectedMediaReference } from "@/lib/protectedMedia";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +20,13 @@ export async function GET() {
         [creatorId],
       ),
       getDb().query(
-        `SELECT id, media_type, media_reference, caption, teaser, visibility, publication_state
-         FROM creator_content_items WHERE creator_id = $1 ORDER BY sort_order, created_at DESC`,
+        `SELECT i.id, i.media_type, i.media_reference, i.caption, i.teaser, i.visibility,
+                i.publication_state, pm.id AS protected_media_id
+         FROM creator_content_items i
+         LEFT JOIN creator_protected_media pm
+           ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
+         WHERE i.creator_id = $1
+         ORDER BY i.sort_order, i.created_at DESC`,
         [creatorId],
       ),
       getDb().query(
@@ -46,7 +52,10 @@ export async function GET() {
       content: contentResult.rows.map((raw) => {
         const row = raw as Record<string, unknown>;
         return {
-          id: row.id, mediaType: row.media_type, mediaReference: row.media_reference,
+          id: row.id, mediaType: row.media_type,
+          mediaReference: row.protected_media_id == null
+            ? row.media_reference
+            : protectedMediaReference(String(row.protected_media_id)),
           caption: row.caption, teaser: row.teaser, visibility: row.visibility,
           publicationState: row.publication_state,
         };

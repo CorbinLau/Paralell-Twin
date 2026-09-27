@@ -7,6 +7,8 @@ import {
   type CreatorTwinPermission,
 } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
+import { protectedMediaIdFromReference } from "@/lib/protectedMedia";
+import { getProtectedMediaStorage } from "@/lib/protectedMediaStorage";
 
 export const dynamic = "force-dynamic";
 const visibilities: readonly string[] = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY"];
@@ -36,11 +38,23 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
   }
   try {
-    const existing = await getDb().query<{ creator_id: string }>(
-      "SELECT creator_id FROM creator_content_items WHERE id = $1", [id],
+    const existing = await getDb().query<{ creator_id: string; protected_media_id: string | null }>(
+      `SELECT i.creator_id, pm.id AS protected_media_id
+       FROM creator_content_items i
+       LEFT JOIN creator_protected_media pm ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
+       WHERE i.id = $1`,
+      [id],
     );
     if (!existing.rows[0]) return NextResponse.json({ error: "Content item not found." }, { status: 404 });
     assertCreatorOwnsResource(creatorId, existing.rows[0].creator_id);
+    const existingProtectedId = existing.rows[0].protected_media_id;
+    const requestedProtectedId = protectedMediaIdFromReference(body.mediaReference);
+    if (
+      (existingProtectedId && requestedProtectedId !== existingProtectedId) ||
+      (!existingProtectedId && requestedProtectedId !== null)
+    ) {
+      return NextResponse.json({ error: "Uploaded image references cannot be changed here." }, { status: 400 });
+    }
     if (body.visibility === "SPECIFIC_RELATIONSHIP") {
       const target = await getDb().query(
         "SELECT id FROM relationships WHERE id = $1 AND creator_id = $2",
@@ -73,6 +87,21 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     );
     if (!existing.rows[0]) return NextResponse.json({ error: "Content item not found." }, { status: 404 });
     assertCreatorOwnsResource(creatorId, existing.rows[0].creator_id);
+    const protectedMedia = await getDb().query<{ id: string; storage_object_key: string }>(
+      `SELECT id, storage_object_key FROM creator_protected_media
+       WHERE content_item_id = $1 AND creator_id = $2`,
+      [id, creatorId],
+    );
+    const protectedRow = protectedMedia.rows[0];
+    if (protectedRow) {
+      const removal = await getProtectedMediaStorage().delete(
+        protectedRow.storage_object_key,
+        { ignoreNotFound: true },
+      );
+      if (!removal.ok) {
+        return NextResponse.json({ error: "Private image storage is temporarily unavailable." }, { status: 503 });
+      }
+    }
     await getDb().query("DELETE FROM creator_content_items WHERE id = $1 AND creator_id = $2", [id, creatorId]);
     return NextResponse.json({ deleted: true });
   } catch (error) {

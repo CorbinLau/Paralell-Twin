@@ -7,6 +7,7 @@ import {
   type CreatorTwinPermission,
 } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
+import { protectedMediaIdFromReference, protectedMediaReference } from "@/lib/protectedMedia";
 
 export const dynamic = "force-dynamic";
 const visibilities: readonly string[] = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY"];
@@ -32,6 +33,7 @@ function validate(body: Record<string, unknown>): body is ContentBody {
   ].includes(key)) &&
     mediaTypes.includes(String(body.mediaType)) &&
     typeof body.mediaReference === "string" && isValidMediaReference(body.mediaReference) &&
+      protectedMediaIdFromReference(body.mediaReference) === null &&
      typeof body.caption === "string" && body.caption.length <= 500 &&
     typeof body.teaser === "string" && body.teaser.length <= 500 &&
     visibilities.includes(String(body.visibility)) &&
@@ -48,10 +50,14 @@ export async function GET() {
     const { creatorId } = await requireCreator();
     const [items, relationships] = await Promise.all([
       getDb().query(
-        `SELECT id, media_type, media_reference, caption, teaser, visibility, twin_permission, publication_state,
-                specific_relationship_id, sort_order, created_at, updated_at
-         FROM creator_content_items WHERE creator_id = $1
-         ORDER BY sort_order, created_at DESC LIMIT 200`,
+        `SELECT i.id, i.media_type, i.media_reference, i.caption, i.teaser, i.visibility,
+                i.twin_permission, i.publication_state, i.specific_relationship_id,
+                i.sort_order, i.created_at, i.updated_at, pm.id AS protected_media_id
+         FROM creator_content_items i
+         LEFT JOIN creator_protected_media pm
+           ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
+         WHERE i.creator_id = $1
+         ORDER BY i.sort_order, i.created_at DESC LIMIT 200`,
         [creatorId],
       ),
       getDb().query(
@@ -65,8 +71,12 @@ export async function GET() {
     return NextResponse.json({
       items: items.rows.map((row) => {
         const item = row as Record<string, unknown>;
+        const protectedMediaId = item.protected_media_id == null ? null : String(item.protected_media_id);
         return {
-          id: item.id, mediaType: item.media_type, mediaReference: item.media_reference,
+          id: item.id, mediaType: item.media_type,
+          mediaReference: protectedMediaId
+            ? protectedMediaReference(protectedMediaId)
+            : item.media_reference,
           caption: item.caption, teaser: item.teaser, visibility: item.visibility,
           twinPermission: item.twin_permission,
           publicationState: item.publication_state, specificRelationshipId: item.specific_relationship_id,
@@ -77,7 +87,7 @@ export async function GET() {
         const item = row as Record<string, unknown>;
         return { id: item.id, subscriberName: item.subscriber_name, slug: item.slug };
       }),
-      storageConnected: false,
+      storageConnected: true,
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Creator content unavailable." }, { status: 503 });

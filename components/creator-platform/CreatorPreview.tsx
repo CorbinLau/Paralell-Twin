@@ -66,7 +66,7 @@ export default function CreatorPreview() {
       <aside className={styles.panel}>
         <strong>Private preview</strong>
         <p className={styles.muted}>Only you can see this preview. Draft profiles stay out of Discover, and each content item keeps its own visibility.</p>
-        <p className={styles.error}>Pre-production blocker: private media is currently stored as a reference, not securely uploaded and delivered. Do not use real subscriber-only media until protected storage and access checks are in place.</p>
+        <p className={styles.muted}>Uploaded photos stay in private storage and load through an access-checked route. Preview access is limited to your linked Creator account.</p>
       </aside>
       <CanonicalRelationshipProfile
         model={model}
