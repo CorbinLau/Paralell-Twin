@@ -1,0 +1,205 @@
+Complete the missing runtime verification for:
+
+JUME Production Conversation Migration Gap Audit v0.1
+
+IMPORTANT:
+VERIFICATION ONLY.
+
+Do NOT implement the migration.
+Do NOT modify production UI.
+Do NOT modify product behavior.
+Do NOT refactor.
+Do NOT publish.
+
+The existing audit is accepted as the source-level architecture audit:
+
+docs/JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1.md
+
+However, its browser preview was unauthenticated, so live conversation contents were not verified.
+
+This task exists ONLY to close that evidence gap.
+
+==================================================
+OBJECTIVE
+==================================================
+
+Verify the current production Conversation renderer in an authenticated or existing authorized development context, if one is already available.
+
+Prefer the existing development/beta fixture path.
+
+Do NOT create new accounts.
+
+Do NOT change authentication architecture.
+
+Do NOT weaken authentication.
+
+Do NOT mutate beta-b relationship state unless an already-existing preview mechanism inherently displays it without mutation.
+
+Primary preferred route:
+
+/chat/beta-b?creatorPreview=1
+
+Use /chat/emma only if an existing authorized session is already available and doing so requires no state changes.
+
+==================================================
+VERIFY RUNTIME ONLY
+==================================================
+
+Confirm visually/runtime:
+
+1. Which production Conversation component actually renders the thread.
+
+2. Subscriber messages render through the architecture identified in the audit.
+
+3. Twin messages render through the architecture identified in the audit.
+
+4. Existing message ordering matches source expectations.
+
+5. Existing Creator identity/avatar behavior matches the audit.
+
+6. Existing timestamps/date markers match the audit.
+
+7. Existing composer matches the audit.
+
+8. Existing voice rendering, if fixture data already contains voice.
+
+9. Existing protected media rendering, if fixture data already contains protected media and authorization already permits viewing it.
+
+10. Existing Human Takeover / Human Appearance rendering, if the current fixture already contains a human-authored message.
+
+DO NOT create new events merely to satisfy missing examples.
+
+If an example is absent, report:
+
+NOT OBSERVED IN EXISTING RUNTIME FIXTURE
+
+Do not manufacture it.
+
+==================================================
+RESPONSIVE CHECK
+==================================================
+
+Check the authenticated/authorized production Conversation at approximately:
+
+390px
+768px
+1280px
+
+Record only observable runtime behavior.
+
+Do not redesign anything.
+
+==================================================
+COMPARE TO EXISTING AUDIT
+==================================================
+
+For every runtime observation, classify:
+
+CONFIRMS SOURCE AUDIT
+
+or
+
+DISCREPANCY
+
+If a discrepancy exists:
+
+document it precisely.
+
+Do NOT fix it.
+
+==================================================
+FIRST MIGRATION SLICE
+==================================================
+
+After runtime verification, re-evaluate the existing audit's:
+
+Recommended First Implementation Slice
+
+Do NOT implement it.
+
+Confirm whether it remains the safest first slice.
+
+The first slice should remain small and presentation-only.
+
+It should NOT include:
+
+Human Appearance
+voice/media redesign
+Conversation Heat
+After Dark
+Relationship Brain changes
+Relationship Memory changes
+Presence changes
+authorization changes
+database/schema changes
+
+unless the audit demonstrates that an apparently visual dependency makes separation impossible.
+
+==================================================
+PROTECT FROZEN SYSTEMS
+==================================================
+
+Do not change:
+
+JUME_MESSENGER_LAB_V0_2_ACCEPTED_FROZEN
+
+JUME_CONVERSATION_DESIGN_SYSTEM_V1_ACCEPTED_FROZEN
+
+Conversation Surface behavior
+Relationship Brain
+Relationship Memory
+Open Loops
+Presence
+Human Takeover semantics
+Protected Media authorization
+Creator Learning
+Creator Dashboard
+subscriptions
+Gift
+payments
+authentication
+database/schema
+providers/APIs
+
+==================================================
+DOCUMENTATION
+==================================================
+
+Append a clearly labeled section to:
+
+docs/JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1.md
+
+Title:
+
+Authenticated Runtime Verification
+
+Include:
+
+- route inspected
+- authorization method already available
+- viewport sizes checked
+- observed renderer behavior
+- confirmations
+- discrepancies
+- unobservable fixture cases
+- final confirmation or revision of Recommended First Implementation Slice
+
+Do not rewrite the rest of the audit.
+
+==================================================
+FINAL STATUS
+==================================================
+
+If runtime observations materially agree with the source audit, finish with:
+
+JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1_VERIFIED
+
+If material discrepancies are found, finish with:
+
+JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1_RUNTIME_DISCREPANCY
+
+Report exactly which documentation/memory files changed.
+
+No production implementation.
+
+No publishing.

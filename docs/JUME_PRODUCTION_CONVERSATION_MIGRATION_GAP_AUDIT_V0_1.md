@@ -139,3 +139,32 @@ Before accepting each phase, compare 390px, 768px, and 1280px; verify normal `/c
 
 **Documentation added:** `docs/JUME_PRODUCTION_CONVERSATION_MIGRATION_GAP_AUDIT_V0_1.md`
 **Memory files changed:** none
+
+## Authenticated Runtime Verification
+
+**Runtime access result:** No authenticated or otherwise authorized app session was available to the preview browser. No account was created, no authentication behavior was changed, and no access control was bypassed. The existing access paths were inspected: Clerk identity plus the normal Subscriber relationship guard for `/chat/emma`, and the development-only, account-link-authorized Creator preview guard for beta-b. Requests without a session returned 401.
+
+**Routes inspected:** `/chat/emma` and `/chat/beta-b?creatorPreview=1`. Both returned the shared chat page shell. The beta-b page showed its development-preview banner and preview panel, but the panel reported that controls were unavailable for this account. No preview action, chat send, or other write request was made.
+
+**Viewports checked:** 390×844, 768×1024, and 1280×900 on the shared `/chat/emma` shell. Document widths matched the available viewport widths with no horizontal page overflow. Scene/shell widths were 390px, 717px, and 1040px respectively. The intro is hidden and the shell is full-width at 390px; the desktop intro/layout is visible at 768px and 1280px. These are unauthenticated shell measurements, not populated-thread verification.
+
+| Runtime observation | Result |
+|---|---|
+| Route-to-renderer | **CONFIRMS SOURCE AUDIT** — both URLs load the same dynamic chat page shell; beta-b adds the preview-specific banner and control panel. |
+| Beta-b preview controls | **CONFIRMS SOURCE AUDIT** — the banner and development panel appeared; the panel reported that controls were unavailable for this account. No control action was invoked. |
+| Subscriber message rendering | **NOT OBSERVED IN EXISTING RUNTIME FIXTURE** — the history request returned 401 and no messages were available. |
+| Twin message rendering | **NOT OBSERVED IN EXISTING RUNTIME FIXTURE** — the history request returned 401 and no messages were available. |
+| Persisted message ordering | **NOT OBSERVED IN EXISTING RUNTIME FIXTURE** — no authenticated history was returned to compare. |
+| Creator identity/avatar | **CONFIRMS SOURCE AUDIT, unauthenticated fallback only** — the visible shell used the generic “Creator” initial. The actual Creator name/avatar behavior was **NOT OBSERVED IN EXISTING RUNTIME FIXTURE**. |
+| Timestamps/date markers | **CONFIRMS SOURCE AUDIT, empty-thread state only** — the existing static “A little moment, just for this conversation” label appeared. Per-message timestamps and Today/Yesterday markers were **NOT OBSERVED IN EXISTING RUNTIME FIXTURE**. |
+| Composer | **CONFIRMS SOURCE AUDIT, visual shell only** — the textarea and Send button appeared as described. Sending, retry, and authenticated disabled-state behavior were not exercised. |
+| Responsive shell | **CONFIRMS SOURCE AUDIT, unauthenticated shell only** — no horizontal page overflow at the three tested widths; measured widths and mobile/desktop layout changes matched the inspected CSS. |
+| Voice rendering | **NOT OBSERVED IN EXISTING RUNTIME FIXTURE** — no voice-delivery message was available. |
+| Protected media rendering | **NOT OBSERVED IN EXISTING RUNTIME FIXTURE** — no authorized protected-media message was available. |
+| Human Takeover / Human Appearance | **NOT OBSERVED IN EXISTING RUNTIME FIXTURE** — no human-authored message or corresponding event was available. No event was created. |
+
+**Discrepancies:** None observed in the accessible shell. The runtime observations agree with the source audit where the shell was observable. The message-level behaviors above remain unverified because the available runtime was unauthenticated; they are recorded as not observed rather than inferred.
+
+**First implementation slice:** Unchanged. A chat-scoped CSS pass over the shared shell, message surfaces, spacing, and composer remains the smallest separable presentation-only slice. No observed runtime dependency requires including message grouping, timestamps, Human Appearance, or media in that slice. Because authenticated messages were unavailable, this recommendation has not been checked against populated message states. No migration was implemented.
+
+**Runtime status:** Source and unauthenticated-shell observations materially agree; authenticated fixture content remains **NOT OBSERVED IN EXISTING RUNTIME FIXTURE**.
