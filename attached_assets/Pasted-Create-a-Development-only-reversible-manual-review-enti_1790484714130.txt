@@ -1,0 +1,92 @@
+Create a Development-only, reversible manual-review entitlement fixture for Protected Media v0.1.
+
+Goal:
+Allow us to manually verify that the existing linked Subscriber B can access beta-b Creator’s protected subscriber-only media when ACTIVE, and cannot access it when not ACTIVE.
+
+IMPORTANT:
+Do NOT create any new account.
+Do NOT modify Production.
+Do NOT publish.
+Do NOT change frozen Conversation, Presence, Relationship, Gift, or sentiment semantics.
+Do NOT create permanent commercial state.
+Do NOT change subscription product design.
+
+Use only the existing development identities:
+
+Creator:
+beta-fixture-creator-b
+
+Subscriber:
+beta-fixture-subscriber-b
+
+Existing relationship:
+beta-fixture-relationship-b
+
+Protected media ID:
+4421472d-c649-4507-b961-b26e04215915
+
+Content item ID:
+af302b25-acb7-4c65-8d3b-0690a8aea7f1
+
+Current media audience:
+SUBSCRIBER
+
+Twin permission:
+HUMAN_ONLY
+
+Implement the smallest safe DEVELOPMENT-ONLY fixture that:
+
+1. Creates or activates one temporary ACTIVE subscription entitlement between:
+   beta-fixture-subscriber-b
+   and
+   beta-fixture-creator-b
+
+2. Uses the project’s normal subscription data model and normal protected-media authorization checks.
+   Do not add a special-case media bypass.
+
+3. Clearly marks the entitlement as:
+   DEVELOPMENT / MANUAL REVIEW ONLY
+
+4. Provides a reversible cleanup action that restores the exact prior state.
+
+5. Does not alter:
+   - relationship depth
+   - sentiment
+   - gifts
+   - Creator Treat pricing
+   - campaign state
+   - messages
+   - Open Loops
+   - Presence history
+
+6. If an existing subscription row can be safely reused, prefer that.
+   Otherwise create the smallest reversible development-only row.
+
+7. Add a Development-only review control or route if needed, but do not expose it in Production.
+
+8. Before activation, record the exact prior subscription state.
+
+9. After activation, report the exact manual test route we should open as Subscriber B.
+
+10. Do not touch the protected media object or re-upload anything.
+
+After implementation, run focused tests only if needed, plus:
+- npm test
+- npx tsc --noEmit
+- npm run build
+- git diff --check
+
+Report:
+- prior state
+- temporary state created
+- exact cleanup mechanism
+- manual Subscriber B route
+- confirm normal entitlement path is used
+- files changed
+- test count
+- confirm no Production change
+- confirm no frozen semantics changed
+
+End exactly with:
+
+READY_FOR_PROTECTED_MEDIA_SUBSCRIBER_ENTITLEMENT_REVIEW
