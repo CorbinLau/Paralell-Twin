@@ -3,6 +3,7 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import styles from "./BrandLab.module.css";
 import MagneticIntimacy from "./MagneticIntimacy";
+import RelationshipTemperature from "./RelationshipTemperature";
 
 type PaletteName = "lilac" | "slate" | "mauve";
 type SpecimenName = "connection" | "profile" | "messages";
@@ -88,6 +89,7 @@ export default function BrandLab() {
   return (
     <main className={styles.lab} data-theme={palette} data-contrast={contrast}>
       <MagneticIntimacy />
+      <RelationshipTemperature />
       <header className={styles.masthead}>
         <a className={styles.wordmark} href="#top" aria-label="JUME brand lab, back to top">
           <span className={styles.mark} aria-hidden="true">j</span>

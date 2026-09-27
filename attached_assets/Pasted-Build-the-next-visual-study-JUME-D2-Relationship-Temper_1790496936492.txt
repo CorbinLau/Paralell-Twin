@@ -1,0 +1,295 @@
+Build the next visual study: JUME D2 — Relationship Temperature.
+
+IMPORTANT:
+This is a DEVELOPMENT-ONLY visual study inside /dev/brand-lab.
+Do not modify production product UI.
+Do not change auth, database, Creator Treat behavior, Gifts, Protected Media, Conversation, Presence, Relationship Brain, permissions, entitlement logic, or any frozen subsystem.
+Do not publish.
+
+GOAL
+
+Evolve Direction D — Magnetic Intimacy into a dynamic visual system where emotional intensity increases as the relationship becomes more intimate.
+
+Core principle:
+
+JUME color is not merely a theme.
+Color expresses Relationship Temperature.
+
+Do NOT redesign JUME into a loud dating app.
+Do NOT make everything pink, red, neon, or saturated.
+
+The interface should begin composed and premium, then selectively become warmer, richer, more magnetic around meaningful relationship moments.
+
+Most importantly:
+REAL CREATOR PHOTOGRAPHY should be the strongest source of emotional color.
+UI color supports the human; it should not overpower the human.
+
+Create one continuous visual narrative using the SAME Creator (Mia) and the SAME underlying JUME identity.
+
+Show these six stages in sequence:
+
+1. DISCOVER — Ambient
+2. CONVERSATION — Warm
+3. HUMAN APPEARANCE — Warmer / emotionally noticeable
+4. PRIVATE MOMENT — Magnetic
+5. CREATOR TREAT — Magnetic commercial moment
+6. AFTER DARK — Night / deeper warmth
+
+This should feel like the relationship is gradually getting closer, not like six unrelated brand posters.
+
+--------------------------------
+TEMPERATURE 1 — AMBIENT
+--------------------------------
+
+Use for:
+- discovery
+- navigation
+- ordinary information
+- Creator Studio-like utility surfaces
+
+Visual character:
+- warm ivory
+- graphite/ink
+- restrained violet
+- plenty of breathing room
+- Creator portrait remains the main emotional element
+
+Emotion:
+curiosity
+
+The screen should quietly invite:
+“I want to know her.”
+
+--------------------------------
+TEMPERATURE 2 — WARM
+--------------------------------
+
+Use for:
+- normal private conversation
+- Relationship Home
+- ongoing connection
+
+Keep the basic ivory system, but introduce:
+- slightly richer violet
+- subtle warm photography
+- softer surfaces
+- very restrained warmth around meaningful messages
+
+Emotion:
+familiarity
+
+The screen should feel:
+“This is becoming our space.”
+
+Do not tint every message.
+
+--------------------------------
+TEMPERATURE 3 — HUMAN APPEARANCE
+--------------------------------
+
+Create a specimen showing the moment the REAL Creator personally appears in a relationship normally maintained partly by the Twin.
+
+This should be visually noticeable without becoming theatrical.
+
+Use:
+- subtle warm halo / atmospheric shift
+- warmer skin tones
+- restrained coral/champagne accent
+- stronger Creator portrait/avatar presence
+- small human-authored distinction
+
+Do NOT use:
+- confetti
+- badges screaming “REAL HUMAN”
+- gamification
+- fake scarcity
+
+Emotion:
+surprise + significance
+
+The visual feeling should be:
+“She actually showed up.”
+
+Human Appearance must remain clearly human-authored and must not imply that money guaranteed the appearance.
+
+--------------------------------
+TEMPERATURE 4 — PRIVATE MOMENT
+--------------------------------
+
+Show a Creator-authorized subscriber-only photo.
+
+Photography should dominate this specimen.
+
+Create BOTH states side-by-side or switchable:
+
+A. Unsubscribed:
+- truthful blurred preview of the SAME real content
+- intimate but not deceptive
+- do not imply greater nudity or explicitness than the real image
+- invitation into the relationship subscription
+
+B. Subscribed:
+- full eligible image
+- minimal UI around it
+- Creator caption feels personal
+- photography becomes the primary emotional color source
+
+Emotion:
+access + closeness
+
+The viewer should think:
+“She shares things here that she doesn't put everywhere.”
+
+Do not make this look like PPV.
+No per-photo price.
+
+--------------------------------
+TEMPERATURE 5 — CREATOR TREAT
+--------------------------------
+
+Use the existing concept:
+
+“Keep my coffee habit alive?”
+
+$14.99/month
+
+Coffee's on me
+
+Renews monthly · Cancel anytime
+
+But evolve the visual treatment.
+
+It should feel like a small personal gesture, not a SaaS checkout.
+
+Use:
+- richer plum/violet at the decision point
+- tiny champagne warmth
+- Creator personality/photography if appropriate
+- less abstract luxury-brand decoration
+
+Keep price and recurring nature unmistakably clear.
+
+Core principle:
+The invitation may be intimate and playful.
+The payment action may feel lightweight.
+The price and recurring nature must never be obscured.
+
+Emotion:
+“I want to do this little thing for her.”
+
+--------------------------------
+TEMPERATURE 6 — AFTER DARK
+--------------------------------
+
+Identity study only.
+
+JUME After Dark is a Web 18+ layer using the SAME Creator / SAME Relationship / SAME Memory identity architecture, with different surface/content permissions.
+
+Do not create explicit sexual imagery.
+
+Visual character:
+- graphite
+- deep plum
+- orchid
+- ember/coral warmth
+- warm skin photography
+- low-light atmosphere
+
+Avoid:
+- porn-site black/red
+- neon nightclub clichés
+- cheap “VIP” aesthetics
+- casino/gaming aesthetics
+
+It should feel:
+later, quieter, more private, more charged.
+
+Use the concept:
+“Same pulse. Later hours.”
+
+But make the human imagery more important than abstract circles.
+
+Do NOT add After Dark promotion to the normal app specimen.
+This is only a brand identity comparison inside the Development lab.
+
+--------------------------------
+VISUAL TRANSITION
+--------------------------------
+
+The most important part of D2:
+
+Show the six stages as ONE progression.
+
+Add a small visual temperature indicator for the LAB ONLY, for example:
+
+AMBIENT → WARM → HUMAN → MAGNETIC → TREAT → NIGHT
+
+This indicator is explanatory material for the design lab and is NOT proposed product UI.
+
+As the sequence progresses:
+- background can deepen gradually
+- violet can gain saturation
+- coral/champagne can appear selectively
+- photography can become larger
+- whitespace can become slightly more intimate
+- contrast can increase
+
+Do not simply increase saturation globally.
+
+--------------------------------
+MOBILE
+--------------------------------
+
+Mobile is critical.
+
+At approximately 390px width, create a compact continuous demonstration where the progression can be understood without reading a manifesto.
+
+Creator faces, conversation, Human Appearance, private media, and Treat should remain visually compelling on phone.
+
+No horizontal overflow.
+
+--------------------------------
+KEEP
+--------------------------------
+
+Retain:
+- Instrument Serif for expressive emotional moments
+- DM Sans for utility/interface text
+- the strongest elements of Direction D
+- premium adult visual character
+- gender-inclusive structure
+- JUME’s existing relationship-first philosophy
+
+Do not delete A/B/C or original D.
+
+Add D2 as the newest study ABOVE them or directly after D.
+
+--------------------------------
+DO NOT TOUCH
+--------------------------------
+
+No production UI changes.
+No real payment.
+No database changes.
+No auth changes.
+No media authorization changes.
+No Protected Media changes.
+No Conversation behavior changes.
+No Presence changes.
+No Relationship Memory changes.
+No Creator Learning changes.
+No After Dark product implementation.
+No publishing.
+
+This is a visual prototype only.
+
+After implementation:
+- verify approximately 390px, 768px, and 1280px
+- verify Day-to-Night progression
+- verify no horizontal overflow
+- run TypeScript/build/git diff checks
+- report exactly which files changed
+
+Finish with:
+
+READY_FOR_JUME_RELATIONSHIP_TEMPERATURE_D2_REVIEW
