@@ -5,6 +5,7 @@ import Nav from "@/components/Nav";
 import SubscriberALinkOperatorFlow from "@/components/SubscriberALinkOperatorFlow";
 import SubscriberBLinkOperatorFlow from "@/components/SubscriberBLinkOperatorFlow";
 import SubscriberReviewOperatorFlow from "@/components/SubscriberReviewOperatorFlow";
+import ProtectedMediaReviewOperatorFlow from "@/components/ProtectedMediaReviewOperatorFlow";
 import DevCookieTransportProbe from "@/components/DevCookieTransportProbe";
 import { CREATOR_B_FINGERPRINT, identityFingerprint } from "@/lib/subscriberALinkPreflight";
 import { PRODUCT_BRAND } from "@/lib/productBrand";
@@ -24,7 +25,12 @@ export default async function AccountPage() {
             <DevCookieTransportProbe />
             <SubscriberALinkOperatorFlow />
             <SubscriberBLinkOperatorFlow />
-            {identityFingerprint(userId) === CREATOR_B_FINGERPRINT && <SubscriberReviewOperatorFlow />}
+            {identityFingerprint(userId) === CREATOR_B_FINGERPRINT && (
+              <>
+                <SubscriberReviewOperatorFlow />
+                <ProtectedMediaReviewOperatorFlow />
+              </>
+            )}
           </>
         )}
         <p><Link href="/">Back to {PRODUCT_BRAND}</Link></p>
