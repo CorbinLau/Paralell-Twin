@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, currentUserId, subscriberForUser } from "@/lib/actor";
-import { buildMockGiftRecord } from "@/lib/creatorPlatform";
+import {
+  buildMockGiftRecord,
+  isDevelopmentMockCommercialWriteAllowed,
+} from "@/lib/creatorPlatform";
 import {
   selectContextualCreatorGift,
   validateCreatorGiftSendPayload,
@@ -19,6 +22,12 @@ import { getDb } from "@/lib/db";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (!isDevelopmentMockCommercialWriteAllowed()) {
+    return NextResponse.json({
+      error: "Mock Gift writes are available only in Development.",
+      code: "MOCK_GIFT_DEVELOPMENT_ONLY",
+    }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   let userId: string;
   try { userId = await currentUserId(); } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Sign in to continue." }, { status: 401 });

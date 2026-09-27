@@ -8,11 +8,18 @@ import {
   setAttributionCookie,
 } from "@/lib/creatorCommercialEvents";
 import { isPromotionEligible, mapCreatorPromotionRow } from "@/lib/creatorPromotions";
+import { isDevelopmentMockCommercialWriteAllowed } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  if (!isDevelopmentMockCommercialWriteAllowed()) {
+    return NextResponse.json({
+      error: "Mock Subscription writes are available only in Development.",
+      code: "MOCK_SUBSCRIPTION_DEVELOPMENT_ONLY",
+    }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   let userId: string;
   try { userId = await currentUserId(); } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Sign in to continue." }, { status: 401 });

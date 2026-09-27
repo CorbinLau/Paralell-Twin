@@ -9,6 +9,12 @@ export type CreatorContentVisibility =
 
 export type CreatorTwinPermission = "TWIN_ALLOWED" | "HUMAN_ONLY";
 
+export function isDevelopmentMockCommercialWriteAllowed(
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): boolean {
+  return nodeEnv === "development";
+}
+
 export type CreatorContentAccess = {
   visibility: CreatorContentVisibility;
   published: boolean;

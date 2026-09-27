@@ -8,6 +8,8 @@
 
 **Scope:** repository evidence, deterministic local verification, and one narrowly eligible remediation. No production data, publish, deploy, merge, or subsystem freeze was performed.
 
+**F-01 decision addendum:** Human approval on 2026-09-28 established that mock Subscription and mock Gift commercial writes are Development-only and must fail closed outside `NODE_ENV=development` until verified real-payment infrastructure exists.
+
 ## 1. Executive summary
 
 The repository implements most of the persistent Creator/Subscriber relationship path: Clerk identity resolution, account-to-actor links, Creator profile and content management, Subscriber relationships, conversation authorization, Twin generation and authority gates, relationship-private continuity, Open Loops, protected-media authorization, human-authored messages, Creator dashboards, and relationship continuation.
@@ -25,6 +27,8 @@ The most important HUMAN_GATE boundaries are:
 - “Human takeover” has human-authored message paths but no durable takeover state consumed by the chat route.
 
 The development MVP security gate remains **CLOSED only for its documented authorization/isolation scope**. This audit does not certify production security or deployment readiness.
+
+After the original audit, the F-01 HUMAN_GATE decision was approved and implemented as the narrow server-side environment boundary recorded below. Development mock behavior is preserved; non-Development requests now stop before authentication, request parsing, or database access. No payment integration or monetization redesign was introduced.
 
 ## 2. Scope and methodology
 
@@ -144,7 +148,7 @@ Boundary exceptions/risks are findings F-01 through F-10 below. No cross-Creator
 
 | ID | Severity | Confidence | Change class | Lifecycle stage | Frozen boundary | Finding |
 |---|---|---|---|---|---|---|
-| F-01 | **P1** | **CONFIRMED** | **HUMAN_GATE** | Subscription, entitlement, protected media, dashboard | Relationship Economy v0.1 | Ordinary authenticated routes create mock paid state without payment verification or a production guard. |
+| F-01 | **P1** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Subscription, entitlement, protected media, dashboard | Relationship Economy v0.1 | The original ordinary-route exposure was confirmed. Human approval made mock writes Development-only; both routes now fail closed before mutation outside Development. |
 | F-02 | **P1** | **HIGH** | **HUMAN_GATE** | Human Takeover, conversation | Relationship Presence / conversation behavior | Pending-human-reply send bypasses the relationship advisory lock and can race a Twin turn. |
 | F-03 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Conversation, API/UI failure semantics | Conversation Surface v0.3.1 / Slice 1 | RED persistence failure returns 200 and presents an unsaved local exchange. |
 | F-04 | **P2** | **CONFIRMED** | **AUTO_FIX_ELIGIBLE** | Protected Media/content | Protected Media is not frozen | A protected image could be relabelled as video, drifting from schema/storage truth. Fixed in this mission. |
@@ -168,6 +172,8 @@ No P0 finding was established. In particular, the audit did not confirm a cross-
 **Reasoning/reproduction path:** deploy the same route in production, authenticate as a linked Subscriber, call `POST /api/creator-platform/subscribe`, and the database grants an active relationship entitlement without a payment-provider result. A subsequent protected-media request observes active entitlement. The Gift route can then record monetary-looking dashboard value with no payment.
 
 **Smallest safe remediation:** requires a human decision about deployment mode and payment architecture. Options such as failing closed outside development, separating mock from paid state, or requiring a verified provider event all alter frozen monetization semantics and cannot be selected automatically.
+
+**Human decision and implemented remediation (2026-09-28):** mock Subscription and mock Gift writes were explicitly designated Development-only. `POST /api/creator-platform/subscribe` and `POST /api/creator-platform/gift` now call the same strict `NODE_ENV === "development"` predicate as their first operation. Outside Development they return 403 with operation-specific `*_DEVELOPMENT_ONLY` codes and `Cache-Control: no-store`; they do not authenticate, parse the request, connect to PostgreSQL, or mutate relationship, entitlement, promotion, Gift, or commercial-event state. Development continues into the pre-existing route logic unchanged. No payment-provider abstraction, schema change, pricing change, entitlement reinterpretation, Gift reinterpretation, or Protected Media change was introduced.
 
 ### F-02 — pending human reply can race a Twin turn (P1)
 
@@ -244,7 +250,7 @@ The public Creator profile performs `hasRecentCommercialEvent` and then a separa
 - Creator preview is development-only, Creator-owner scoped, limited to `beta-b`, and requires a unique relationship.
 - protected-media review fixtures and Presence lifecycle simulations are development-gated.
 - `/creator/brain` remains a public hard-coded local simulator noted by the existing private-beta evidence; it does not authorize database access or mutate relationship state.
-- **Exception:** mock subscription and Gift semantics are not under `/api/dev` and are not environment-gated (F-01). The UI discloses prototype/no-payment behavior, but server state is still ordinary entitlement/commercial state.
+- **Original F-01 exception, now remediated:** mock subscription and Gift semantics remain on their existing ordinary route paths, but both POST handlers now fail closed outside `NODE_ENV=development` before any commercial state access or mutation. Development retains the disclosed prototype/no-payment behavior.
 - OpenAI configuration is optional in every environment; the documented local fallback is reachable in production unless an external deployment policy prevents it (F-09).
 
 ## 10. Frozen-boundary review
@@ -255,7 +261,7 @@ Repository governance was preserved:
 - Development MVP Security gate: closed only for documented authorization/isolation scope; this audit does not broaden the claim.
 - Private Presence & Relationship Memory v0.1: preserved as frozen with incomplete canonical evidence.
 - Relationship Presence v0.2: frozen; its engine, lifecycle rules, and tests were not changed.
-- Relationship Economy v0.1: frozen; mock-route and Gift issues were documented only.
+- Relationship Economy v0.1: frozen. The F-01 route boundary was changed only after explicit human approval for this required production-safety guard; Development behavior, pricing, entitlement meaning, Gift meaning, and schema were preserved.
 - Messenger Lab v0.2 and Conversation Design System v1: frozen study files were not changed.
 - Production Conversation Migration Slice 1: accepted/frozen and untouched.
 - Production Conversation Migration Slice 2: remains implemented, ready for human visual review, and **NOT FROZEN**. No visual acceptance or freeze was inferred.
@@ -280,19 +286,22 @@ Why it qualified:
 
 No other finding met all automatic-remediation conditions.
 
+### Human-approved F-01 remediation
+
+F-01 was not automatically remediated. After explicit HUMAN_GATE approval, the two mock commercial POST handlers were given the smallest server-side boundary: a shared exact Development predicate and an immediate non-Development 403 response. Four deterministic route tests cover Development pass-through and non-Development fail-closed behavior for both operations. F-02 through F-10 were not changed.
+
 ## 12. HUMAN_GATE findings
 
-Human review/authorization is required before acting on:
+F-01 received explicit human authorization for the Development-only fail-closed boundary described above. Human review/authorization is still required before acting on:
 
-1. **F-01:** choose the production boundary/payment truth for subscription and Gift writes.
-2. **F-02:** approve relationship-lock behavior and conflict UX for pending-human sends.
-3. **F-03:** approve the RED persistence-failure status and Subscriber retry presentation.
-4. **F-05:** choose protected-object deletion/reconciliation semantics and any schema lifecycle.
-5. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
-6. **F-07:** approve Gift idempotency semantics and any schema key.
-7. **F-08:** define the meaning and duration of Human Takeover before adding state.
-8. **F-09:** decide production provider fallback/observability policy.
-9. **F-10:** approve any commercial analytics uniqueness/schema change.
+1. **F-02:** approve relationship-lock behavior and conflict UX for pending-human sends.
+2. **F-03:** approve the RED persistence-failure status and Subscriber retry presentation.
+3. **F-05:** choose protected-object deletion/reconciliation semantics and any schema lifecycle.
+4. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
+5. **F-07:** approve Gift idempotency semantics and any schema key.
+6. **F-08:** define the meaning and duration of Human Takeover before adding state.
+7. **F-09:** decide production provider fallback/observability policy.
+8. **F-10:** approve any commercial analytics uniqueness/schema change.
 
 No automatic deploy, production data mutation, major schema/product change, monetization change, After Dark/adult-policy change, or subsystem freeze was attempted.
 
@@ -309,6 +318,16 @@ Results:
 - Next.js production build: passed; all application/API routes compiled and 22 static pages generated.
 - No provider, storage, external delivery, or database write was performed by verification.
 
+F-01 remediation verification is recorded separately from the original audit run:
+
+- Focused environment-boundary tests: **4 passed, 0 failed**.
+- Relevant safe commercial regression with `DATABASE_URL` unset: **31 tests discovered; 30 passed; 0 failed; 1 database-backed test skipped**.
+- Broad safe repository regression with `DATABASE_URL` unset: **227 tests discovered; 222 passed; 0 failed; 5 database-backed tests skipped**.
+- `tsc --noEmit`: passed.
+- Next.js production build: passed; all application/API routes compiled and 22 static pages generated.
+- The route tests execute the real POST handlers. Development reaches the existing authentication boundary; production receives the fail-closed response before authentication, parsing, or database access.
+- Database-backed mutation verification was not run because no disposable Development database was confirmed.
+
 The earlier Slice 2 status remains separate repository evidence: its recorded latest verification was 222 passing tests and `READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_VISUAL_REVIEW`. This audit added one test, producing the 223-test safe run above; it does not visually accept or freeze Slice 2.
 
 ## 14. Remaining uncertainty
@@ -320,15 +339,16 @@ The earlier Slice 2 status remains separate repository evidence: its recorded la
 - No production infrastructure, scheduler, queue, webhook, or deployment configuration outside this repository was inspected. An external Presence worker or payment gate could exist, but repository evidence does not show one.
 - Human Takeover duration is not specified strongly enough to infer a correct state machine.
 - Security CLOSED remains scoped evidence, not penetration testing or production certification.
+- F-01 route-boundary behavior is deterministically verified without a database; an end-to-end Development write was not freshly exercised because the available database target was not confirmed disposable.
 
 ## 15. Recommended next actions, without making product decisions
 
-1. **First HUMAN_GATE:** decide whether the mock subscription/Gift routes are permitted in any deployed production environment. Do not deploy the current commercial write path until that boundary is explicit.
+1. Human-review the scoped F-01 fail-closed implementation and verification evidence; do not interpret it as payment integration or Relationship Economy acceptance.
 2. On a confirmed disposable development database, reproduce and test the pending-human/chat race, then present the smallest same-lock proposal and failure UX for approval.
 3. Review the RED persistence-failure UI/API behavior against the frozen Conversation Surface and approve a retry-state contract before changing it.
 4. Specify a production Presence invocation boundary that reuses, rather than changes, frozen v0.2 decision/deduplication behavior.
 5. Define protected-media deletion recovery and Gift idempotency contracts before schema work.
 6. Define Human Takeover duration/state semantics and provider fallback observability as explicit product/operations decisions.
-7. Run the five skipped database integration tests only after confirming the target is disposable development data.
+7. Run database integration tests only after confirming the target is disposable Development data.
 
-The **next step only** is the F-01 HUMAN_GATE decision: explicitly approve either a development-only fail-closed boundary or a verified-payment production design for subscription/Gift state before any production publish/deploy.
+The **next step only** is human review of the F-01 fail-closed implementation on this branch. F-02 through F-10 remain outside this remediation scope.
