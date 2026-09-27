@@ -1,0 +1,119 @@
+JUME Production Conversation Migration Slice 2 — Creator Cluster Feasibility Audit v0.1
+
+Production Conversation Migration Slice 1 is accepted and frozen under:
+
+JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_1_ACCEPTED_FROZEN
+
+Do NOT modify or reopen Slice 1.
+
+Before implementing Slice 2, perform a read-only source/data feasibility audit for Creator message clustering and presence identity.
+
+Goal:
+
+Determine whether the current production conversation data model and renderer can reliably identify consecutive Mia/Creator messages that should visually belong to one Creator presence cluster, without inventing relationship meaning or incorrectly grouping messages.
+
+Example:
+
+Mia:
+`you nailed it 😭`
+`knew you had it in you.`
+
+These should potentially render as one visual Mia cluster rather than two unrelated Creator message records.
+
+AUDIT ONLY. Do not implement clustering yet.
+
+Inspect:
+
+1. Current production message schema/data shape
+2. Message author/role/source fields
+3. Creator vs Twin identity information
+4. Human Creator / Human Appearance metadata, if present
+5. createdAt/timestamp availability
+6. message ordering guarantees
+7. media/message type fields
+8. system messages or non-conversation records that may interrupt a cluster
+9. current ConversationPresentation inputs
+10. current `/chat/[slug]` message transformation path
+11. whether consecutive Creator/Twin messages can be identified deterministically
+12. whether a time-gap rule is necessary
+13. whether Human Appearance must always create a new cluster boundary
+14. whether Subscriber messages always terminate a Creator cluster
+15. whether voice/photo/video/protected media can later participate in the same cluster architecture without redesigning it
+16. whether existing data is sufficient to distinguish:
+   - Twin-authored Mia
+   - human Creator-authored Mia
+   - system/platform content
+   - Subscriber
+17. any ambiguity that would make clustering unsafe today
+
+Important architecture principle:
+
+Human Appearance is a presence change, not a message type.
+
+Do not create a separate visual message grammar for human Creator messages during this audit.
+
+Evaluate a minimal deterministic clustering rule such as:
+
+- Same relationship
+- Same visible Creator identity
+- Consecutive eligible Creator-side messages
+- No Subscriber/system boundary between them
+- Compatible presence source
+- Optional bounded time gap if required
+
+But do NOT adopt this rule unless supported by the actual production data.
+
+Explicitly determine whether human Creator takeover should:
+A. continue an existing Mia cluster,
+B. begin a new Mia presence cluster while retaining the same Mia message grammar,
+or
+C. require additional metadata before this can be decided safely.
+
+Also determine whether Twin → Human Creator and Human Creator → Twin transitions should be cluster boundaries even though both display as Mia.
+
+Do NOT:
+- change production code
+- change CSS
+- change schema
+- add migrations
+- mutate beta-b
+- modify deterministic fixture data
+- change APIs/auth/providers
+- implement voice/photo/video
+- implement Human Appearance visuals
+- implement After Dark
+- modify any frozen study
+- publish
+
+Deliver:
+
+1. A concise source-of-truth map of the current message path:
+   storage/data → API → transformation → ConversationPresentation
+
+2. A field-level table showing which existing fields can support clustering and which cannot.
+
+3. A list of deterministic cluster boundaries that are safe with current data.
+
+4. A list of ambiguous cases.
+
+5. Recommendation:
+   - READY_WITH_EXISTING_DATA
+   - READY_WITH_PRESENTATION_ONLY_HELPER
+   - NEEDS_MINIMAL_DATA_CHANGE
+   - NOT_READY
+
+6. If ready, define the smallest safe Slice 2 implementation scope.
+
+7. If not ready, define the smallest prerequisite only.
+
+Create:
+
+docs/JUME_PRODUCTION_CONVERSATION_SLICE_2_CLUSTER_FEASIBILITY_AUDIT_V0_1.md
+
+Run read-only verification as appropriate, including TypeScript/tests/build only if needed to verify current state.
+
+Do not change product behavior.
+
+Final marker:
+
+READY_FOR_JUME_PRODUCTION_CONVERSATION_SLICE_2_CLUSTER_FEASIBILITY_REVIEW
