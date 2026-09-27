@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import { PRODUCT_BRAND } from "@/lib/productBrand";
 
 export default function HomePage() {
   return (
@@ -24,7 +25,7 @@ export default function HomePage() {
 
         <section className="container section">
           <h2>A real person, extended by AI.</h2>
-          <p className="sectionIntro">Parallel Twin is not a dating app and not a generic chatbot. It is a creator relationship platform where AI provides availability while the creator remains the source of identity, boundaries and reality.</p>
+          <p className="sectionIntro">{PRODUCT_BRAND} is not a dating app and not a generic chatbot. It is a creator relationship platform where AI provides availability while the creator remains the source of identity, boundaries and reality.</p>
           <div className="steps">
             <div className="step"><div className="stepNum">1</div><div><strong>Creator defines the Twin.</strong><div className="notice">Personality, boundaries, tone, voice permissions and parallel personas.</div></div></div>
             <div className="step"><div className="stepNum">2</div><div><strong>Subscribers connect.</strong><div className="notice">They know the creator and Twin may both participate in the relationship.</div></div></div>

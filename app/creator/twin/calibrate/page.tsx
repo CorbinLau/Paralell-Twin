@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import styles from "./page.module.css";
+import CreatorStudioNavigation from "@/components/creator-platform/CreatorStudioNavigation";
+import { PRODUCT_BRAND } from "@/lib/productBrand";
 
 type ProbeStep = {
   key: string;
@@ -187,9 +189,10 @@ export default function CalibratePage() {
     <main className={styles.page}>
       <div className={styles.frame}>
         <header className={styles.topline}>
-          <span className={styles.wordmark}>Parallel Twin</span>
+          <span className={styles.wordmark}>{PRODUCT_BRAND}</span>
           <span className={styles.quietNote}>A little more like you, each time</span>
         </header>
+        <CreatorStudioNavigation />
 
         {loading ? (
           <section className={styles.workspace} aria-label="Loading your calibration">

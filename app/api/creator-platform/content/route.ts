@@ -1,11 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
-import { isValidMediaReference } from "@/lib/creatorPlatform";
+import {
+  isValidMediaReference,
+  type CreatorContentVisibility,
+  type CreatorTwinPermission,
+} from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-const visibilities = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "HUMAN_ONLY"];
+const visibilities: readonly string[] = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY"];
+const twinPermissions: readonly string[] = ["TWIN_ALLOWED", "HUMAN_ONLY"];
 const mediaTypes = ["PHOTO", "VIDEO"];
 
 type ContentBody = {
@@ -13,7 +18,8 @@ type ContentBody = {
   mediaReference: string;
   caption: string;
   teaser: string;
-  visibility: "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "HUMAN_ONLY";
+  visibility: CreatorContentVisibility;
+  twinPermission: CreatorTwinPermission;
   publicationState: "DRAFT" | "PUBLISHED";
   specificRelationshipId: string | null;
   sortOrder: number;
@@ -21,14 +27,15 @@ type ContentBody = {
 
 function validate(body: Record<string, unknown>): body is ContentBody {
   return Object.keys(body).every((key) => [
-    "mediaType", "mediaReference", "caption", "teaser", "visibility",
+    "mediaType", "mediaReference", "caption", "teaser", "visibility", "twinPermission",
     "publicationState", "specificRelationshipId", "sortOrder",
   ].includes(key)) &&
     mediaTypes.includes(String(body.mediaType)) &&
     typeof body.mediaReference === "string" && isValidMediaReference(body.mediaReference) &&
-    typeof body.caption === "string" && body.caption.length <= 500 &&
+     typeof body.caption === "string" && body.caption.length <= 500 &&
     typeof body.teaser === "string" && body.teaser.length <= 500 &&
     visibilities.includes(String(body.visibility)) &&
+     twinPermissions.includes(String(body.twinPermission)) &&
     ["DRAFT", "PUBLISHED"].includes(String(body.publicationState)) &&
     Number.isInteger(body.sortOrder) && Number(body.sortOrder) >= 0 && Number(body.sortOrder) <= 10000 &&
     (body.visibility === "SPECIFIC_RELATIONSHIP"
@@ -41,7 +48,7 @@ export async function GET() {
     const { creatorId } = await requireCreator();
     const [items, relationships] = await Promise.all([
       getDb().query(
-        `SELECT id, media_type, media_reference, caption, teaser, visibility, publication_state,
+        `SELECT id, media_type, media_reference, caption, teaser, visibility, twin_permission, publication_state,
                 specific_relationship_id, sort_order, created_at, updated_at
          FROM creator_content_items WHERE creator_id = $1
          ORDER BY sort_order, created_at DESC LIMIT 200`,
@@ -61,6 +68,7 @@ export async function GET() {
         return {
           id: item.id, mediaType: item.media_type, mediaReference: item.media_reference,
           caption: item.caption, teaser: item.teaser, visibility: item.visibility,
+          twinPermission: item.twin_permission,
           publicationState: item.publication_state, specificRelationshipId: item.specific_relationship_id,
           sortOrder: item.sort_order, createdAt: item.created_at,
         };
@@ -83,7 +91,7 @@ export async function POST(request: Request) {
   }
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
-  if (!validate(body)) return NextResponse.json({ error: "Check the content details and visibility settings." }, { status: 400 });
+  if (!validate(body)) return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
   try {
     if (body.visibility === "SPECIFIC_RELATIONSHIP") {
       const target = await getDb().query(
@@ -95,11 +103,11 @@ export async function POST(request: Request) {
     const id = randomUUID();
     await getDb().query(
       `INSERT INTO creator_content_items
-        (id, creator_id, media_type, media_reference, caption, teaser, visibility,
+        (id, creator_id, media_type, media_reference, caption, teaser, visibility, twin_permission,
          publication_state, specific_relationship_id, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [id, creatorId, body.mediaType, body.mediaReference.trim(), body.caption.trim(),
-        body.teaser.trim(), body.visibility, body.publicationState, body.specificRelationshipId, body.sortOrder],
+        body.teaser.trim(), body.visibility, body.twinPermission, body.publicationState, body.specificRelationshipId, body.sortOrder],
     );
     return NextResponse.json({ id }, { status: 201 });
   } catch { return NextResponse.json({ error: "Content item could not be saved." }, { status: 503 }); }

@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  presenceCheckInLabel,
+  presenceRhythmLabel,
+  presenceRhythmOptions,
+  presenceSupportingCopy,
+} from "@/lib/creatorPresencePresentation";
 import styles from "./PresenceControls.module.css";
 
 type Settings = {
@@ -85,11 +91,11 @@ export default function PresenceControls() {
     });
   }
   return <div className={styles.shell}>
-    <header><p className={styles.kicker}>Creator controls · development</p><h1>Private presence</h1><p>Choose whether the Twin may prepare a quiet, relationship-scoped check-in. These controls do not create messages or send media.</p></header>
+    <header><p className={styles.kicker}>Creator controls · development</p><h1>Presence</h1><p>{presenceSupportingCopy}</p><p className={styles.help}>These controls do not create messages or send media.</p></header>
     {error && <p className={styles.error} role="alert">{error}</p>}{notice && <p className={styles.notice} role="status">{notice}</p>}
     <section className={styles.card} aria-labelledby="gate"><h2 id="gate">Presence gate</h2>
-      <label className={styles.toggle}><input type="checkbox" checked={settings.proactivePresenceEnabled} onChange={(e) => set("proactivePresenceEnabled", e.target.checked)} /><span>Allow proactive presence preparation</span></label>
-      <label>Intensity<select value={settings.intensity} onChange={(e) => set("intensity", e.target.value as Settings["intensity"])}><option value="QUIET">Quiet</option><option value="NORMAL">Normal</option><option value="CLOSE">Close</option></select></label>
+      <label className={styles.toggle}><input type="checkbox" checked={settings.proactivePresenceEnabled} onChange={(e) => set("proactivePresenceEnabled", e.target.checked)} /><span>{presenceCheckInLabel}</span></label>
+      <label>{presenceRhythmLabel}<select value={settings.intensity} onChange={(e) => set("intensity", e.target.value as Settings["intensity"])}>{presenceRhythmOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
       <label>Timezone<input value={settings.timezoneName} onChange={(e) => set("timezoneName", e.target.value)} /></label>
       <fieldset className={styles.windows}>
         <legend>Quiet windows</legend>

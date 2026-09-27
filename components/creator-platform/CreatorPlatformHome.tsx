@@ -33,7 +33,7 @@ function sourceLabel(value: string | null | undefined) {
   }
 }
 
-export default function CreatorPlatformHome() {
+export default function CreatorPlatformHome({ summaryOnly = false }: { summaryOnly?: boolean } = {}) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -41,20 +41,49 @@ export default function CreatorPlatformHome() {
       .then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error || "Creator dashboard unavailable."); setData(result); })
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Creator dashboard unavailable."));
   }, []);
+  if (error && summaryOnly) {
+    return <section className={styles.panel} aria-label="Relationship economy">
+      <h2>Your relationship economy</h2>
+      <p className={styles.error} role="alert">{error}</p>
+    </section>;
+  }
   if (error) return <section className={styles.panel}><p className={styles.error}>{error}</p><p className={styles.muted}>Creator tools are available after the account is verified and linked to a Creator profile.</p><Link className="button primary" href="/creator/apply">Apply to become a Creator</Link></section>;
-  if (!data) return <div className={styles.panel}>Loading your Creator space…</div>;
+  if (!data) return <div className={styles.panel}>{summaryOnly ? "Loading relationship economy…" : "Loading your Creator space…"}</div>;
   const summary = data.summary ?? {};
   const currency = String(summary.currency ?? "USD");
+  if (summaryOnly) {
+    return (
+      <section className={styles.panel}>
+        <div className="kicker">Private Creator overview</div>
+        <h2>Your relationship economy</h2>
+        <p className={styles.muted}>Development prototype values for your Creator account. These are not payouts or accounting.</p>
+        <div className={styles.cards}>
+          <div className={styles.stat}><span>Active subscribers</span><strong>{summary.active_subscribers ?? 0}</strong></div>
+          <div className={styles.stat}><span>Monthly subscription value</span><strong>{money(summary.subscription_value_cents, currency)}</strong></div>
+          <div className={styles.stat}><span>Gift value</span><strong>{money(summary.gift_value_cents, currency)}</strong></div>
+          <div className={styles.stat}><span>Total mock subscriber spend</span><strong>{money(summary.total_value_cents, currency)}</strong></div>
+        </div>
+        <p className={styles.muted}>
+          {data.topSupporters?.[0]
+            ? `Private top supporter: ${data.topSupporters[0].display_name} · ${money(data.topSupporters[0].total_cents, currency)} in mock value.`
+            : "No private top supporter activity yet."}
+        </p>
+        <div className={styles.actions}>
+          <Link className="button secondary" href="/creator/platform">Private commercial details</Link>
+        </div>
+      </section>
+    );
+  }
   return <div className={styles.stack}>
-    <section className={styles.panel}><h2>{data.creator?.display_name ?? "Your Creator space"}</h2>
-      <p>Set up your human Creator identity, choose what to share, and preview it before publication.</p>
+    <section className={styles.panel}><h2>Your relationship economy</h2>
+      <p>{data.creator?.display_name ? `Private prototype summary for ${data.creator.display_name}.` : "A private summary of your Creator activity."}</p>
       <div className={styles.cards}>
         <div className={styles.stat}><span>Active subscribers</span><strong>{summary.active_subscribers ?? 0}</strong></div>
         <div className={styles.stat}><span>Monthly subscription value</span><strong>{money(summary.subscription_value_cents, currency)}</strong></div>
         <div className={styles.stat}><span>Mock Gift value</span><strong>{money(summary.gift_value_cents, currency)}</strong></div>
         <div className={styles.stat}><span>Total mock subscriber spend</span><strong>{money(summary.total_value_cents, currency)}</strong></div>
       </div>
-      <p className={styles.muted}>Commercial information is private to your Creator account. These are prototype values, not payouts or accounting.</p>
+      <p className={styles.muted}>Commercial information is private to your Creator account. These are development prototype values, not payouts or accounting.</p>
       <div className={styles.actions}>
         <Link className="button primary" href="/creator/profile">Edit your profile</Link>
         <Link className="button secondary" href="/creator/content">Manage your content</Link>

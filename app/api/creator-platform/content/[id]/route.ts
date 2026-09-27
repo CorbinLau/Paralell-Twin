@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
-import { assertCreatorOwnsResource, isValidMediaReference } from "@/lib/creatorPlatform";
+import {
+  assertCreatorOwnsResource,
+  isValidMediaReference,
+  type CreatorContentVisibility,
+  type CreatorTwinPermission,
+} from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-const visibilities = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "HUMAN_ONLY"];
+const visibilities: readonly string[] = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY"];
+const twinPermissions: readonly string[] = ["TWIN_ALLOWED", "HUMAN_ONLY"];
 const mediaTypes = ["PHOTO", "VIDEO"];
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -17,16 +23,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   if (Object.keys(body).some((key) => ![
     "mediaType", "mediaReference", "caption", "teaser", "visibility",
-    "publicationState", "specificRelationshipId", "sortOrder",
+    "twinPermission", "publicationState", "specificRelationshipId", "sortOrder",
   ].includes(key)) ||
       !mediaTypes.includes(String(body.mediaType)) || typeof body.mediaReference !== "string" || !isValidMediaReference(body.mediaReference) ||
       typeof body.caption !== "string" || body.caption.length > 500 || typeof body.teaser !== "string" || body.teaser.length > 500 ||
-      !visibilities.includes(String(body.visibility)) || !["DRAFT", "PUBLISHED"].includes(String(body.publicationState)) ||
+      !visibilities.includes(String(body.visibility)) || !twinPermissions.includes(String(body.twinPermission)) ||
+      !["DRAFT", "PUBLISHED"].includes(String(body.publicationState)) ||
       !Number.isInteger(body.sortOrder) || Number(body.sortOrder) < 0 || Number(body.sortOrder) > 10000 ||
       (body.visibility === "SPECIFIC_RELATIONSHIP"
         ? typeof body.specificRelationshipId !== "string" || !body.specificRelationshipId
         : body.specificRelationshipId !== null)) {
-    return NextResponse.json({ error: "Check the content details and visibility settings." }, { status: 400 });
+    return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
   }
   try {
     const existing = await getDb().query<{ creator_id: string }>(
@@ -43,10 +50,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     await getDb().query(
       `UPDATE creator_content_items SET media_type=$1, media_reference=$2, caption=$3, teaser=$4,
-        visibility=$5, publication_state=$6, specific_relationship_id=$7, sort_order=$8, updated_at=now()
-       WHERE id=$9 AND creator_id=$10`,
+        visibility=$5, twin_permission=$6, publication_state=$7, specific_relationship_id=$8, sort_order=$9, updated_at=now()
+       WHERE id=$10 AND creator_id=$11`,
       [body.mediaType, body.mediaReference.trim(), body.caption.trim(), body.teaser.trim(), body.visibility,
-        body.publicationState, body.specificRelationshipId, body.sortOrder, id, creatorId],
+        body.twinPermission, body.publicationState, body.specificRelationshipId, body.sortOrder, id, creatorId],
     );
     return NextResponse.json({ saved: true });
   } catch (error) {

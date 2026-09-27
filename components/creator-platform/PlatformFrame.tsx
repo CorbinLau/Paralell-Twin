@@ -1,10 +1,7 @@
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import {
-  creatorPlatformNavigationFor,
-  creatorPlatformPresenceDescription,
-} from "@/lib/creatorPlatformNavigation";
+import CreatorStudioNavigation from "./CreatorStudioNavigation";
 import styles from "./platform.module.css";
 
 export default function PlatformFrame({
@@ -20,7 +17,6 @@ export default function PlatformFrame({
   children: React.ReactNode;
   audience?: "creator" | "subscriber";
 }) {
-  const navigation = creatorPlatformNavigationFor(audience);
   return (
     <>
       <Nav />
@@ -38,12 +34,7 @@ export default function PlatformFrame({
             {audience === "creator" ? "Discover Creators" : "For Creators: apply"}
           </Link>
         </header>
-        {navigation.length > 0 && <>
-          <nav className={styles.nav} aria-label="Creator tools">
-            {navigation.map((item) => <Link key={item.href} href={item.href}>{item.label}</Link>)}
-          </nav>
-          <p className={styles.presenceNote}>{creatorPlatformPresenceDescription}</p>
-        </>}
+        {audience === "creator" && <CreatorStudioNavigation />}
         {children}
       </main>
       <Footer />

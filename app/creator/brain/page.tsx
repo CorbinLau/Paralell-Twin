@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CreatorStudioNavigation from "@/components/creator-platform/CreatorStudioNavigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   evaluateMessage,
@@ -205,6 +206,7 @@ export default function RelationshipBrainPage() {
   return (
     <>
       <main className="container section brainPage">
+        <CreatorStudioNavigation />
         <div className="brainTopbar">
           <div>
             <Link href="/creator/dashboard" className="backLink">← Creator dashboard</Link>

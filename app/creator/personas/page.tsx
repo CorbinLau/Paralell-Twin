@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import CreatorStudioNavigation from "@/components/creator-platform/CreatorStudioNavigation";
 
 type Key = "real_me" | "midnight_me" | "parallel_me";
 type EmojiLevel = "low" | "medium" | "high";
@@ -112,6 +113,7 @@ export default function PersonaStudioPage() {
     <>
       <Nav />
       <main className="container canonPage">
+        <CreatorStudioNavigation />
         <Link className="backLink" href="/creator/dashboard">← Back to your space</Link>
         <div className="canonHero">
           <div>

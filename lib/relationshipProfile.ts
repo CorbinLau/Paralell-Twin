@@ -2,6 +2,10 @@ export type RelationshipProfileVisibility = "PUBLIC" | "SUBSCRIBER" | "SPECIFIC_
 export type RelationshipProfileEntitlement = "ACTIVE" | "ENDED" | "NONE";
 export type RelationshipProfilePreviewMode = "FREE" | "RELATIONSHIP_STARTED" | "SUBSCRIBER";
 
+export function shouldOfferCreatorTreat(treatActive: boolean | null | undefined, entitled: boolean): boolean {
+  return Boolean(treatActive && !entitled);
+}
+
 export type RelationshipProfileMedia = {
   id: string;
   title: string;

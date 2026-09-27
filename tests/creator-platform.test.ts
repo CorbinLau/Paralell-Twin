@@ -4,6 +4,7 @@ import { AccessError } from "../lib/actor";
 import {
   assertCreatorOwnsResource,
   buildMockGiftRecord,
+  canTwinUseCreatorContent,
   canViewCreatorMediaReference,
   formatMonthlyPrice,
   hasActiveEntitlementFor,
@@ -78,7 +79,7 @@ test("entitlements stay scoped to a Subscriber × Creator pair", () => {
   assert.equal(hasActiveEntitlementFor(rows, "subscriber-b", "creator-a"), false);
 });
 
-test("specific relationship content requires the matching relationship and HUMAN_ONLY never delivers", () => {
+test("specific relationship and creator-only audiences keep their existing visibility rules", () => {
   const specific = {
     visibility: "SPECIFIC_RELATIONSHIP" as const, published: true, entitled: true,
     isSpecificRelationship: true,
@@ -86,16 +87,36 @@ test("specific relationship content requires the matching relationship and HUMAN
   assert.equal(canViewCreatorMediaReference({ ...specific, matchesSpecificRelationship: false }), false);
   assert.equal(canViewCreatorMediaReference({ ...specific, matchesSpecificRelationship: true }), true);
   assert.equal(canViewCreatorMediaReference({
-    visibility: "HUMAN_ONLY", published: true, entitled: true,
+    visibility: "CREATOR_ONLY", published: true, entitled: true,
     isSpecificRelationship: true, matchesSpecificRelationship: true,
   }), false);
 });
 
-test("APP_ELIGIBLE content stays closed until eligibility is implemented", () => {
-  assert.equal(canViewCreatorMediaReference({
-    visibility: "APP_ELIGIBLE", published: true, entitled: true,
-    isSpecificRelationship: false, matchesSpecificRelationship: false,
+test("subscriber audience and Human-only Twin permission are independent", () => {
+  const subscriberVisibleHumanOnly = {
+    visibility: "SUBSCRIBER" as const,
+    twinPermission: "HUMAN_ONLY" as const,
+    published: true,
+    entitled: true,
+    isSpecificRelationship: false,
+    matchesSpecificRelationship: false,
+  };
+
+  assert.equal(canViewCreatorMediaReference(subscriberVisibleHumanOnly), true);
+  assert.equal(canTwinUseCreatorContent(subscriberVisibleHumanOnly), false);
+  assert.equal(canTwinUseCreatorContent({ ...subscriberVisibleHumanOnly, twinPermission: "TWIN_ALLOWED" }), true);
+  assert.equal(canTwinUseCreatorContent({
+    ...subscriberVisibleHumanOnly, visibility: "APP_ELIGIBLE", twinPermission: "TWIN_ALLOWED",
   }), false);
+});
+
+test("APP_ELIGIBLE content stays closed until eligibility is implemented", () => {
+  const access = {
+    visibility: "APP_ELIGIBLE" as const, published: true, entitled: true,
+    isSpecificRelationship: false, matchesSpecificRelationship: false, twinPermission: "TWIN_ALLOWED" as const,
+  };
+  assert.equal(canViewCreatorMediaReference(access), false);
+  assert.equal(canTwinUseCreatorContent(access), false);
 });
 
 test("Creator slug normalization is stable and media references reject unsafe schemes", () => {

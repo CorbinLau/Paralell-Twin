@@ -7,6 +7,7 @@ import SubscriberBLinkOperatorFlow from "@/components/SubscriberBLinkOperatorFlo
 import SubscriberReviewOperatorFlow from "@/components/SubscriberReviewOperatorFlow";
 import DevCookieTransportProbe from "@/components/DevCookieTransportProbe";
 import { CREATOR_B_FINGERPRINT, identityFingerprint } from "@/lib/subscriberALinkPreflight";
+import { PRODUCT_BRAND } from "@/lib/productBrand";
 
 export default async function AccountPage() {
   const { userId } = await auth();
@@ -26,7 +27,7 @@ export default async function AccountPage() {
             {identityFingerprint(userId) === CREATOR_B_FINGERPRINT && <SubscriberReviewOperatorFlow />}
           </>
         )}
-        <p><Link href="/">Back to Parallel Twin</Link></p>
+        <p><Link href="/">Back to {PRODUCT_BRAND}</Link></p>
       </main>
     </>
   );

@@ -5,6 +5,7 @@ import {
   formatRelationshipProfilePrice,
   formatRelationshipTenure,
   getRelationshipProfileState,
+  shouldOfferCreatorTreat,
   type RelationshipProfileGift,
   type RelationshipProfileViewModel,
 } from "@/lib/relationshipProfile";
@@ -46,7 +47,7 @@ export default function CanonicalRelationshipProfile({
   const state = getRelationshipProfileState(model.relationship);
   const treat = model.treat;
   const promotion = model.promotion;
-  const canOfferTreat = Boolean(treat?.active && !model.relationship.entitled);
+  const canOfferTreat = shouldOfferCreatorTreat(treat?.active, model.relationship.entitled);
 
   useEffect(() => {
     if (!subscriptionSheetOpen) return;
@@ -221,6 +222,13 @@ export default function CanonicalRelationshipProfile({
           {!model.relationship.entitled && (
             <p className={styles.privateFootnote}>The preview describes real shared content; individual moments are not sold separately.</p>
           )}
+        </section>
+      )}
+
+      {!model.relationship.entitled && model.publicMedia.length === 0 && model.subscriberMedia.length === 0 && (
+        <section className={styles.emptyMediaState} aria-label="Creator moments">
+          <span className={styles.eyebrow}>A little more to discover</span>
+          <p>No moments have been shared here yet.</p>
         </section>
       )}
 

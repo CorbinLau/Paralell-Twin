@@ -6,23 +6,56 @@ import {
   creatorPlatformPresenceDescription,
 } from "../lib/creatorPlatformNavigation";
 import { mapCreatorPresenceSettings } from "../lib/creatorPresenceSettings";
+import {
+  presenceCheckInLabel,
+  presenceRhythmLabel,
+  presenceRhythmOptions,
+  presenceSupportingCopy,
+} from "../lib/creatorPresencePresentation";
 
-test("Creator Platform navigation exposes the existing Private presence page", () => {
+test("Creator Studio navigation exposes the major Creator tools", () => {
   const creatorNavigation = creatorPlatformNavigationFor("creator");
   const presenceEntry = creatorNavigation.find((item) => item.href === "/creator/presence");
 
   assert.deepEqual(presenceEntry, {
     href: "/creator/presence",
-    label: "Private presence",
+    label: "Presence",
   });
-  assert.match(
-    creatorPlatformPresenceDescription,
-    /Allow your Twin to proactively maintain relationship continuity when appropriate/,
-  );
+  assert.deepEqual(creatorNavigation.map((item) => [item.label, item.href]), [
+    ["Overview", "/creator/dashboard"],
+    ["Profile", "/creator/profile"],
+    ["Content", "/creator/content"],
+    ["Creator Treat", "/creator/treat"],
+    ["Gifts", "/creator/gifts"],
+    ["Presence", "/creator/presence"],
+    ["Twin", "/creator/twin"],
+    ["Relationships", "/creator/brain"],
+    ["Preview", "/creator/preview"],
+  ]);
+  assert.equal(creatorPlatformPresenceDescription, presenceSupportingCopy);
   assert.equal(
     creatorPlatformNavigationFor("subscriber").some((item) => item.href === "/creator/presence"),
     false,
   );
+});
+
+test("Presence wording changes only labels, preserving stored values and safe defaults", () => {
+  assert.equal(presenceCheckInLabel, "Let my Twin check in when it makes sense");
+  assert.equal(presenceRhythmLabel, "Presence rhythm");
+  assert.deepEqual(presenceRhythmOptions, [
+    { value: "QUIET", label: "Quiet" },
+    { value: "NORMAL", label: "Balanced" },
+    { value: "CLOSE", label: "More present" },
+  ]);
+  assert.deepEqual(mapCreatorPresenceSettings(undefined), {
+    proactivePresenceEnabled: false,
+    intensity: "NORMAL",
+    quietWindows: [],
+    timezoneName: "UTC",
+    flirtingPermitted: false,
+    suggestiveMediaPermitted: false,
+    syntheticVoicePermitted: false,
+  });
 });
 
 test("unlinked identities cannot resolve or manage a Creator-owned Presence scope", async () => {

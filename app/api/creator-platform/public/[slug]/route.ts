@@ -104,9 +104,9 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     );
     const content = contentResult.rows.flatMap((raw) => {
       const item = raw as Record<string, unknown>;
-      const visibility = String(item.visibility) as "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "HUMAN_ONLY";
+      const visibility = String(item.visibility) as "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "CREATOR_ONLY";
       const specific = visibility === "SPECIFIC_RELATIONSHIP";
-      if (visibility === "HUMAN_ONLY" || visibility === "APP_ELIGIBLE") return [];
+      if (visibility === "CREATOR_ONLY" || visibility === "APP_ELIGIBLE") return [];
       let matchesSpecificRelationship = false;
       if (specific && subscriber && relationshipId) {
         // Relationship targeting is separately checked against the current subscriber.

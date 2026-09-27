@@ -101,6 +101,8 @@
 .tenure { color: #827389; font-size: 12px; }
 .relationshipNote { max-width: 460px; margin: 19px 0 0; color: #837586; font-size: 12px; line-height: 1.6; }
 .mediaSection { padding: 62px 0 8px; }
+.emptyMediaState { max-width: 780px; min-height: 140px; display: grid; align-content: center; justify-items: center; gap: 8px; margin: 28px auto 8px; padding: 28px; border: 1px solid rgba(255,255,255,.72); border-radius: 24px; background: rgba(255,255,255,.4); text-align: center; }
+.emptyMediaState p { margin: 0; color: #766a7a; font-family: Georgia,serif; font-size: 17px; }
 .sectionHeading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 22px; }
 .sectionHeading h2,.giftIntro h2 { margin: 8px 0 0; color: #493c4b; font-size: clamp(34px,5vw,53px); letter-spacing: -.045em; }
 .sectionHeading > p { max-width: 360px; margin: 0 0 5px; color: #837787; font-size: 13px; line-height: 1.6; }

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import MiaCommercialPanel from "@/components/relationship-economy/MiaCommercialPanel";
+import CreatorPlatformHome from "@/components/creator-platform/CreatorPlatformHome";
+import CreatorStudioNavigation from "@/components/creator-platform/CreatorStudioNavigation";
 
 type PendingReply = {
   id: string;
@@ -50,6 +51,95 @@ type ActivitySummary = {
     relatedLoopStatus: "active" | "resolved" | null;
   }>;
 };
+
+function WhileAwaySection({
+  creatorAccess,
+  pendingError,
+  continuitySummaries,
+  creatorBPreviewAvailable,
+}: {
+  creatorAccess: "checking" | "linked" | "unlinked" | "unavailable";
+  pendingError: string | null;
+  continuitySummaries: ActivitySummary["whileAway"];
+  creatorBPreviewAvailable: boolean;
+}) {
+  return (
+    <section className="creatorNeeds" aria-labelledby="while-away-title">
+      <div className="creatorNeedsHeader">
+        <div>
+          <span className="kicker">Relationship continuity</span>
+          <h2 id="while-away-title">While you were away</h2>
+        </div>
+        {creatorBPreviewAvailable && (
+          <Link className="creatorReplyButton" href="/chat/beta-b?creatorPreview=1">
+            Open Creator B development scenario
+          </Link>
+        )}
+      </div>
+      {creatorAccess === "checking" ? (
+        <p className="creatorActivityNote">Checking saved relationship activity…</p>
+      ) : pendingError ? (
+        <p className="creatorActivityNote">Saved relationship activity could not be loaded.</p>
+      ) : continuitySummaries.length === 0 ? (
+        <p className="creatorActivityNote">No proactive check-ins have been delivered yet.</p>
+      ) : (
+        <div className="creatorPendingList">
+          {continuitySummaries.map((summary) => (
+            <article className="creatorPendingItem" key={summary.relationshipId}>
+              <div className="creatorPendingTop">
+                <h3>{summary.subscriberName}</h3>
+                <span>{summary.messagesSincePresence} messages since check-in</span>
+              </div>
+              <div className="creatorAwaySummary">
+                <p>{summary.whatHappened[0] ?? "Twin check-in recorded."}</p>
+                <p>
+                  <strong>Subscriber outcome </strong>
+                  {summary.resolutionSummary ?? summary.latestSubscriberReply ?? "No Subscriber outcome is recorded after the check-in."}
+                </p>
+                <p>
+                  <strong>Follow-up</strong>
+                  {summary.relatedLoopStatus === "resolved" ? "Resolved."
+                    : summary.relatedLoopStatus === "active" ? "Still open."
+                      : "Status is not available in saved relationship data."}
+                </p>
+                {summary.humanAppearanceAt && (
+                  <p>
+                    <strong>Creator appeared </strong>
+                    <time dateTime={summary.humanAppearanceAt}>
+                      {new Date(summary.humanAppearanceAt).toLocaleString()}
+                    </time>
+                  </p>
+                )}
+                {summary.subscriberReplyAfterAppearance && (
+                  <p>
+                    <strong>Subscriber response after appearance </strong>
+                    {summary.subscriberReplyAfterAppearance}
+                  </p>
+                )}
+                <p>
+                  <strong>Relationship rhythm </strong>
+                  Last Subscriber message: {summary.rhythm.lastSubscriberMessageAt
+                    ? new Date(summary.rhythm.lastSubscriberMessageAt).toLocaleString() : "not recorded"};{" "}
+                  last Twin message: {summary.rhythm.lastTwinMessageAt
+                    ? new Date(summary.rhythm.lastTwinMessageAt).toLocaleString() : "not recorded"};{" "}
+                  recent delivered check-ins: {summary.rhythm.recentProactiveCount};{" "}
+                  active Open Loops: {summary.rhythm.unresolvedOpenLoopCount}.
+                </p>
+              </div>
+              <Link
+                className="creatorReplyButton"
+                href={`/creator/relationships/${encodeURIComponent(summary.relationshipId)}`}
+                aria-label={`Open ${summary.subscriberName}'s relationship and reply as yourself`}
+              >
+                Open relationship
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 
 export default function CreatorDashboardPage() {
   const [pending, setPending] = useState<PendingReply[] | null>(null);
@@ -230,23 +320,23 @@ export default function CreatorDashboardPage() {
             <h1>While you were away.</h1>
             <p>A quiet place to catch up on what matters, and pick up where you’re needed.</p>
           </div>
-          <span className="creatorHomeBadge">{creatorName}’s space · prototype</span>
+            <span className="creatorHomeBadge">JUME Creator Studio</span>
         </div>
 
-        <nav className="creatorHomeNav" aria-label="Creator pages">
-          <Link href="/creator/dashboard" aria-current="page">Dashboard</Link>
-          <Link href="/creator/canon">What my Twin knows</Link>
-          <Link href="/creator/personas">How my Twin sounds</Link>
-          <Link href="/creator/twin/calibrate">Calibrate my Twin</Link>
-          <Link href="/creator/brain">Relationship Brain <small>internal prototype</small></Link>
-        </nav>
+        <CreatorStudioNavigation />
         {creatorAccess === "unlinked" && (
           <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
         )}
-        {creatorAccess === "linked" && <MiaCommercialPanel />}
+
+        <WhileAwaySection
+          creatorAccess={creatorAccess}
+          pendingError={pendingError}
+          continuitySummaries={continuitySummaries}
+          creatorBPreviewAvailable={creatorBPreviewAvailable}
+        />
 
         <section className="creatorSummary" aria-label="At a glance">
-           <div className="creatorSummaryCard">
+          <div className="creatorSummaryCard">
             <span>Conversations continued</span>
             <strong>{conversationsContinued === null ? (pendingError ? "—" : "Checking…") : conversationsContinued}</strong>
             <p>{pendingError
@@ -260,7 +350,7 @@ export default function CreatorDashboardPage() {
             <strong>{pendingError ? "Unavailable" : pending === null ? "Checking…" : pending.length}</strong>
             <p>{pendingError ? "Live queue could not be shown." : "Questions waiting in your creator inbox."}</p>
           </div>
-           <div className="creatorSummaryCard">
+          <div className="creatorSummaryCard">
             <span>Recent relationship activity</span>
              <strong>{awayActivity.length}</strong>
              <p>Recent conversation activity.</p>
@@ -354,81 +444,6 @@ export default function CreatorDashboardPage() {
           )}
         </section>
 
-        <section className="creatorNeeds" aria-labelledby="while-away-title">
-          <div className="creatorNeedsHeader">
-            <div>
-              <span className="kicker">Relationship continuity</span>
-              <h2 id="while-away-title">While you were away</h2>
-            </div>
-            {creatorBPreviewAvailable && (
-              <Link className="creatorReplyButton" href="/chat/beta-b?creatorPreview=1">
-                Open Creator B development scenario
-              </Link>
-            )}
-          </div>
-          {creatorAccess === "checking" ? (
-            <p className="creatorActivityNote">Checking saved relationship activity…</p>
-          ) : pendingError ? (
-            <p className="creatorActivityNote">Saved relationship activity could not be loaded.</p>
-          ) : continuitySummaries.length === 0 ? (
-            <p className="creatorActivityNote">No proactive check-ins have been delivered yet.</p>
-          ) : (
-            <div className="creatorPendingList">
-              {continuitySummaries.map((summary) => (
-                <article className="creatorPendingItem" key={summary.relationshipId}>
-                  <div className="creatorPendingTop">
-                    <h3>{summary.subscriberName}</h3>
-                    <span>{summary.messagesSincePresence} messages since check-in</span>
-                  </div>
-                  <div className="creatorAwaySummary">
-                    <p>{summary.whatHappened[0] ?? "Twin check-in recorded."}</p>
-                    <p>
-                      <strong>Subscriber outcome </strong>
-                      {summary.resolutionSummary ?? summary.latestSubscriberReply ?? "No Subscriber outcome is recorded after the check-in."}
-                    </p>
-                    <p>
-                      <strong>Follow-up</strong>
-                      {summary.relatedLoopStatus === "resolved" ? "Resolved."
-                        : summary.relatedLoopStatus === "active" ? "Still open."
-                          : "Status is not available in saved relationship data."}
-                    </p>
-                    {summary.humanAppearanceAt && (
-                      <p>
-                        <strong>Creator appeared </strong>
-                        <time dateTime={summary.humanAppearanceAt}>
-                          {new Date(summary.humanAppearanceAt).toLocaleString()}
-                        </time>
-                      </p>
-                    )}
-                    {summary.subscriberReplyAfterAppearance && (
-                      <p>
-                        <strong>Subscriber response after appearance </strong>
-                        {summary.subscriberReplyAfterAppearance}
-                      </p>
-                    )}
-                    <p>
-                      <strong>Relationship rhythm </strong>
-                      Last Subscriber message: {summary.rhythm.lastSubscriberMessageAt
-                        ? new Date(summary.rhythm.lastSubscriberMessageAt).toLocaleString() : "not recorded"};{" "}
-                      last Twin message: {summary.rhythm.lastTwinMessageAt
-                        ? new Date(summary.rhythm.lastTwinMessageAt).toLocaleString() : "not recorded"};{" "}
-                      recent delivered check-ins: {summary.rhythm.recentProactiveCount};{" "}
-                      active Open Loops: {summary.rhythm.unresolvedOpenLoopCount}.
-                    </p>
-                  </div>
-                  <Link
-                    className="creatorReplyButton"
-                    href={`/creator/relationships/${encodeURIComponent(summary.relationshipId)}`}
-                    aria-label={`Open ${summary.subscriberName}'s relationship and reply as yourself`}
-                  >
-                    Open relationship
-                  </Link>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
         <div className="creatorLower">
           <section className="creatorDetailCard" aria-labelledby="relationship-title">
             <div className="creatorDetailTop"><span className="kicker">Relationship details</span><span>Live data only</span></div>
@@ -448,6 +463,7 @@ export default function CreatorDashboardPage() {
             )}
           </section>
         </div>
+        {creatorAccess === "linked" && <CreatorPlatformHome summaryOnly />}
       </main>
       <Footer />
     </>

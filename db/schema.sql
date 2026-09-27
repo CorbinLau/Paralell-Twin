@@ -465,7 +465,9 @@ CREATE TABLE IF NOT EXISTS creator_content_items (
   caption text NOT NULL DEFAULT '' CHECK (length(caption) <= 500),
   teaser text NOT NULL DEFAULT '' CHECK (length(teaser) <= 500),
   visibility text NOT NULL DEFAULT 'SUBSCRIBER'
-    CHECK (visibility IN ('PUBLIC', 'SUBSCRIBER', 'APP_ELIGIBLE', 'SPECIFIC_RELATIONSHIP', 'HUMAN_ONLY')),
+    CHECK (visibility IN ('PUBLIC', 'SUBSCRIBER', 'APP_ELIGIBLE', 'SPECIFIC_RELATIONSHIP', 'CREATOR_ONLY')),
+  twin_permission text NOT NULL DEFAULT 'HUMAN_ONLY'
+    CHECK (twin_permission IN ('TWIN_ALLOWED', 'HUMAN_ONLY')),
   publication_state text NOT NULL DEFAULT 'DRAFT'
     CHECK (publication_state IN ('DRAFT', 'PUBLISHED')),
   specific_relationship_id text REFERENCES relationships(id) ON DELETE SET NULL,

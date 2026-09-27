@@ -5,7 +5,9 @@ export type CreatorContentVisibility =
   | "SUBSCRIBER"
   | "APP_ELIGIBLE"
   | "SPECIFIC_RELATIONSHIP"
-  | "HUMAN_ONLY";
+  | "CREATOR_ONLY";
+
+export type CreatorTwinPermission = "TWIN_ALLOWED" | "HUMAN_ONLY";
 
 export type CreatorContentAccess = {
   visibility: CreatorContentVisibility;
@@ -83,7 +85,7 @@ export function hasActiveEntitlementFor(
 }
 
 export function canViewCreatorMediaReference(access: CreatorContentAccess): boolean {
-  if (!access.published || access.visibility === "HUMAN_ONLY") return false;
+  if (!access.published || access.visibility === "CREATOR_ONLY") return false;
   if (access.visibility === "PUBLIC") return true;
   if (access.visibility === "SUBSCRIBER") return access.entitled;
   if (access.visibility === "SPECIFIC_RELATIONSHIP") {
@@ -91,6 +93,12 @@ export function canViewCreatorMediaReference(access: CreatorContentAccess): bool
   }
   // APP_ELIGIBLE is deliberately closed until JUME has an app eligibility model.
   return false;
+}
+
+export function canTwinUseCreatorContent(
+  access: CreatorContentAccess & { twinPermission: CreatorTwinPermission },
+): boolean {
+  return access.twinPermission === "TWIN_ALLOWED" && canViewCreatorMediaReference(access);
 }
 
 export function assertCreatorOwnsResource(

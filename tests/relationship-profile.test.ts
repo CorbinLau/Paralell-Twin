@@ -119,7 +119,7 @@ function previewPayload(): CreatorPreviewPayload {
         mediaReference: "/private/human-only.jpg",
         caption: "Only me",
         teaser: "",
-        visibility: "HUMAN_ONLY",
+        visibility: "CREATOR_ONLY",
         publicationState: "PUBLISHED",
       },
       {

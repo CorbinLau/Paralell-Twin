@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
+import CreatorStudioNavigation from "@/components/creator-platform/CreatorStudioNavigation";
 
 type Category = "stable_fact" | "like" | "dislike" | "value" | "boundary";
 type CanonItem = {
@@ -139,6 +140,7 @@ export default function CanonStudioPage() {
     <>
       <Nav />
       <main className="container canonPage">
+        <CreatorStudioNavigation />
         <Link href="/creator/dashboard" className="backLink">← Back to your space</Link>
         <div className="canonHero">
           <div>

@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import type { CreatorContentVisibility, CreatorTwinPermission } from "@/lib/creatorPlatform";
 import styles from "./platform.module.css";
 
-type Visibility = "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "HUMAN_ONLY";
 type ContentItem = {
   id: string;
   mediaType: "PHOTO" | "VIDEO";
   mediaReference: string;
   caption: string;
   teaser: string;
-  visibility: Visibility;
+  visibility: CreatorContentVisibility;
+  twinPermission: CreatorTwinPermission;
   publicationState: "DRAFT" | "PUBLISHED";
   specificRelationshipId: string | null;
   sortOrder: number;
@@ -26,16 +27,17 @@ const blank: Omit<ContentItem, "id"> = {
   caption: "",
   teaser: "",
   visibility: "SUBSCRIBER",
+  twinPermission: "HUMAN_ONLY",
   publicationState: "DRAFT",
   specificRelationshipId: null,
   sortOrder: 0,
 };
-const visibilityLabels: Record<Visibility, string> = {
+const visibilityLabels: Record<CreatorContentVisibility, string> = {
   PUBLIC: "Everyone",
   SUBSCRIBER: "Subscribers",
   APP_ELIGIBLE: "App eligibility not available",
   SPECIFIC_RELATIONSHIP: "One relationship",
-  HUMAN_ONLY: "Only me",
+  CREATOR_ONLY: "Only me",
 };
 
 export default function CreatorContentLibrary() {
@@ -84,6 +86,7 @@ export default function CreatorContentLibrary() {
       caption: item.caption,
       teaser: item.teaser,
       visibility: item.visibility,
+      twinPermission: item.twinPermission,
       publicationState: item.publicationState,
       specificRelationshipId: item.specificRelationshipId,
       sortOrder: item.sortOrder,
@@ -150,7 +153,7 @@ export default function CreatorContentLibrary() {
         <div className="kicker">Your moments</div>
         <h2>Choose what you want to share</h2>
         <p className={styles.warning}>
-          This prototype uses sample artwork and reference-only media. Secure private uploads and delivery are not ready; do not add real subscriber-only media.
+          This prototype uses sample artwork and reference-only media. Secure private uploads and protected delivery are not ready; Twin permission is recorded only, and this prototype does not select or send media. Do not add real subscriber-only media.
         </p>
         {!draftStarted && (
           <div className={styles.actions}>
@@ -169,7 +172,7 @@ export default function CreatorContentLibrary() {
               <select
                 value={form.mediaType}
                 onChange={(event) => {
-                  const mediaType = event.target.value as ContentItem["mediaType"];
+                    const mediaType = event.target.value as ContentItem["mediaType"];
                   setForm((current) => ({
                     ...current,
                     mediaType,
@@ -204,7 +207,7 @@ export default function CreatorContentLibrary() {
             </fieldset>
 
             <label>
-              Who should see this?
+              Audience
               {form.visibility === "APP_ELIGIBLE" ? (
                 <div className={styles.fieldNote}>
                   App eligibility is not available in this prototype. This existing setting will stay unchanged when you save.
@@ -214,16 +217,29 @@ export default function CreatorContentLibrary() {
                   value={form.visibility}
                   onChange={(event) => setForm({
                     ...form,
-                    visibility: event.target.value as Visibility,
+                    visibility: event.target.value as CreatorContentVisibility,
                     specificRelationshipId: event.target.value === "SPECIFIC_RELATIONSHIP" ? (form.specificRelationshipId ?? "") : null,
                   })}
                 >
                   <option value="PUBLIC">Everyone</option>
                   <option value="SUBSCRIBER">My subscribers</option>
                   <option value="SPECIFIC_RELATIONSHIP">One relationship</option>
-                  <option value="HUMAN_ONLY">Only me — not shown to subscribers or the Twin</option>
+                  <option value="CREATOR_ONLY">Only me</option>
                 </select>
               )}
+            </label>
+            <label>
+              Can your Twin use this?
+              <select
+                value={form.twinPermission}
+                onChange={(event) => setForm({ ...form, twinPermission: event.target.value as CreatorTwinPermission })}
+              >
+                <option value="TWIN_ALLOWED">Twin may use this</option>
+                <option value="HUMAN_ONLY">Human only</option>
+              </select>
+              <span className={styles.fieldNote}>
+                Human only lets you share this personally with your selected audience, but prevents the Twin and proactive Presence from autonomously selecting or sending this moment.
+              </span>
             </label>
             {form.visibility === "SPECIFIC_RELATIONSHIP" && (
               <label>
@@ -244,7 +260,7 @@ export default function CreatorContentLibrary() {
               Add a caption
               <input maxLength={500} value={form.caption} onChange={(event) => setForm({ ...form, caption: event.target.value })} placeholder="What’s happening in this moment?" />
             </label>
-            {form.visibility !== "PUBLIC" && form.visibility !== "HUMAN_ONLY" && (
+            {form.visibility !== "PUBLIC" && form.visibility !== "CREATOR_ONLY" && (
               <label>
                 A true preview for subscribers <span className={styles.muted}>(optional)</span>
                 <input maxLength={500} value={form.teaser} onChange={(event) => setForm({ ...form, teaser: event.target.value })} placeholder="Describe the actual moment, without giving it all away." />
@@ -288,6 +304,7 @@ export default function CreatorContentLibrary() {
                 <p className={styles.muted}>{item.teaser || "No preview added."}</p>
                 <div className={styles.pills}>
                   <span>{visibilityLabels[item.visibility]}</span>
+                  <span>{item.twinPermission === "HUMAN_ONLY" ? "Human only" : "Twin may use"}</span>
                   <span>{item.publicationState === "PUBLISHED" ? "Shared" : "Draft"}</span>
                 </div>
               </div>

@@ -130,7 +130,7 @@ export default function CreatorProfileEditor() {
             <button className="button secondary" type="button" onClick={() => setPersonalityIdeaIndex((index) => (index + 1) % personalityIdeas.length)}>Another idea</button>
           </div>
         </div>
-        <label>Your presence line<input maxLength={180} value={profile.presenceLine} onChange={(e) => update("presenceLine", e.target.value)} /></label>
+        <label>Profile status line<input maxLength={180} value={profile.presenceLine} onChange={(e) => update("presenceLine", e.target.value)} /></label>
         <div className={styles.ideaCard}>
           <div className={styles.muted}>Example starting point · not generated from your profile</div>
           <p>{presenceIdeas[presenceIdeaIndex]}</p>
