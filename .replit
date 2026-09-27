@@ -30,3 +30,6 @@ outputType = "webview"
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[objectStorage]
+defaultBucketID = "replit-objstore-71d93c76-7b3f-45b4-9571-2f6da20c9e1c"
