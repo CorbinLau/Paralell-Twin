@@ -1,0 +1,462 @@
+We are starting:
+
+PROTECTED MEDIA v0.1
+
+This is a focused infrastructure/security slice for Creator media.
+
+GOAL
+
+Replace the current reference-only / potentially public media model for protected Creator media with a secure delivery path:
+
+private storage
+→ authenticated/authorized access check
+→ short-lived media delivery URL or equivalent controlled response
+→ no public raw asset URL exposed to unauthorized users
+
+This slice is specifically for:
+- subscriber-only media
+- one-relationship media
+- human-only protected media
+
+Do NOT redesign the Content UI broadly.
+Do NOT publish.
+Do NOT add real payments.
+Do NOT reopen frozen Conversation / Presence / Relationship semantics.
+
+==================================================
+1. SECURITY MODEL
+==================================================
+
+Protected media must NOT rely on:
+- CSS blur
+- hidden DOM state
+- omitted frontend links only
+- obscured filenames
+- guess-resistant public URLs
+
+Blur is presentation only, never authorization.
+
+The server must enforce access before protected media bytes or a usable delivery URL are exposed.
+
+Desired model:
+
+Creator uploads protected media
+→ media stored privately
+→ database stores internal media identifier / storage key
+→ client requests access
+→ server verifies identity + Creator/content entitlement
+→ server returns short-lived signed URL OR controlled authenticated media response
+→ URL expires quickly
+→ raw permanent private storage location is never exposed publicly
+
+==================================================
+2. STORAGE
+==================================================
+
+Use the safest practical storage mechanism available in the current Replit environment.
+
+Before implementing:
+- inspect available Replit-native/private object storage options already available to the project
+- prefer a private object-store mechanism over public/static filesystem hosting
+- do not place protected media under /public
+- do not invent external paid infrastructure if an existing secure project-native option is available
+
+If the environment cannot provide genuinely private object storage, STOP and report the limitation instead of faking protection.
+
+Do not implement pseudo-security around a public URL.
+
+==================================================
+3. MEDIA RECORD MODEL
+==================================================
+
+Extend the Creator content/media model additively.
+
+Protected media records should distinguish at minimum:
+
+- media id
+- Creator id
+- content item id
+- storage key/internal object identifier
+- media type
+- original filename if needed
+- mime type
+- created at
+- protection/access class
+
+Preserve existing content dimensions:
+
+Audience:
+- Everyone
+- My subscribers
+- One relationship
+- Only me
+
+Twin permission:
+- Twin may use this
+- Human only
+
+Important:
+Audience and Twin permission remain independent.
+
+Do not collapse them.
+
+==================================================
+4. ACCESS RULES
+==================================================
+
+Implement server-authoritative access checks.
+
+PUBLIC / EVERYONE
+- may use public delivery where appropriate
+
+MY SUBSCRIBERS
+- only active entitled subscribers for that Creator may access full protected media
+
+ONE RELATIONSHIP
+- only the exact authorized relationship/subscriber may access full protected media
+
+ONLY ME
+- Creator-only access
+
+HUMAN ONLY
+- affects Twin/Presence usage
+- does NOT override audience entitlement
+- if audience allows the subscriber, the subscriber may still view it
+- Twin/Presence may never autonomously select/send HUMAN ONLY content
+
+Do not allow:
+- cross-Creator access
+- entitlement by client-supplied Creator id
+- entitlement by client-supplied price
+- relationship spoofing
+- direct storage-key guessing
+- predictable permanent asset URLs
+
+==================================================
+5. SUBSCRIPTION ENTITLEMENT
+==================================================
+
+Reuse the existing Creator Relationship subscription entitlement model.
+
+Do not create a second entitlement system.
+
+For protected subscriber media:
+
+subscriber full access
+= valid relationship + active subscription entitlement + matching Creator/content audience
+
+For mock/development subscriptions:
+keep using the existing development entitlement semantics.
+
+Do not add real billing.
+
+==================================================
+6. PREVIEW / LOCKED MEDIA
+==================================================
+
+Unentitled users may still see a safe teaser/preview if the content model provides one.
+
+Important:
+
+The teaser must NOT be the protected full-resolution private asset blurred in the browser.
+
+Use one of these safe patterns:
+
+A. separately stored public-safe preview asset
+or
+B. server-generated derivative/thumbnail that contains no recoverable full protected original
+
+Do NOT send the protected original to the browser and rely on CSS blur.
+
+If secure derivative generation is not practical in v0.1:
+use placeholder artwork for locked state rather than exposing the original.
+
+==================================================
+7. UPLOAD FLOW
+==================================================
+
+Add the smallest Creator upload flow needed for manual review.
+
+Creator should be able to:
+
+- select a real test image
+- upload it securely
+- choose Audience
+- choose Twin permission
+- save
+
+Use Creator ownership authorization.
+
+Do not allow an unlinked Creator to upload on behalf of another Creator.
+
+For v0.1:
+image support is enough if video protection would materially expand scope.
+
+If video can reuse the exact same secure mechanism safely, it may be included.
+Otherwise explicitly leave video for v0.2.
+
+Do not accept executable or unsafe file types.
+
+Validate:
+- MIME type
+- size limit
+- allowed extension if used
+- Creator ownership
+
+Do not trust client MIME alone if server-side metadata can be checked.
+
+==================================================
+8. DELIVERY ENDPOINT
+==================================================
+
+Create a dedicated protected-media access path.
+
+Example architecture:
+
+GET /api/media/:mediaId/access
+
+or equivalent.
+
+The endpoint should:
+
+1. authenticate request
+2. load media record server-side
+3. resolve Creator/content ownership
+4. evaluate audience entitlement
+5. reject if not authorized
+6. return short-lived signed delivery URL or secure streamed response
+
+Do not expose storage keys to unauthorized callers.
+
+For denied access:
+use a generic authorization response that does not leak private object metadata.
+
+==================================================
+9. CREATOR PREVIEW
+==================================================
+
+Creator Preview must still work.
+
+Creator should be able to preview:
+- free visitor state
+- relationship-started state
+- subscriber state
+
+But Preview must not bypass the underlying media authorization model by exposing permanent private URLs.
+
+Development Preview may use a server-authorized Creator preview branch if needed, but it must remain explicit and Creator-scoped.
+
+Do not reuse beta-b special cases for general Creator media.
+
+==================================================
+10. TWIN / PRESENCE SAFETY
+==================================================
+
+Do not change frozen Presence or Conversation behavior.
+
+Only wire media eligibility into existing content authorization where necessary.
+
+Rules:
+
+If Twin permission = Human only:
+- Twin cannot select it
+- Presence cannot select it
+
+If Twin permission = Twin may use this:
+- Twin still must also pass audience/relationship/media eligibility
+- Twin permission alone never grants subscriber access
+
+Do not create a new autonomous media sender in this slice.
+
+==================================================
+11. LOGGING / AUDIT
+==================================================
+
+Add minimal safe auditability for protected media access.
+
+Record or expose in development diagnostics as appropriate:
+
+- media id
+- actor type
+- Creator/content owner
+- access allowed/denied
+- reason code
+- timestamp
+
+Do NOT log:
+- raw signed URL
+- storage credentials
+- secret tokens
+- file contents
+- sensitive full identifiers if existing project conventions sanitize them
+
+==================================================
+12. FAILURE MODES
+==================================================
+
+Explicitly test:
+
+- anonymous access denied
+- wrong subscriber denied
+- correct active subscriber allowed
+- unsubscribed relationship denied
+- wrong Creator denied
+- one-relationship media denied to another relationship
+- only-me denied to subscriber
+- Creator allowed to their own media
+- human-only still viewable to entitled audience
+- human-only never Twin-eligible
+- expired delivery token/URL no longer works if signed URLs are used
+- deleted/deactivated content is not accessible
+- inactive subscription loses access
+- public-safe teaser does not expose original protected media
+
+==================================================
+13. MIGRATION / DATA SAFETY
+==================================================
+
+Development only.
+
+Use additive schema migration(s).
+
+Do NOT change Production schema.
+
+Do NOT migrate or rewrite beta-b relationship semantics.
+
+Do NOT delete existing reference-only fixtures.
+
+Existing reference-only demo content may remain for development fixtures, clearly marked as legacy/sample-only.
+
+Real protected test media must use the new secure path.
+
+==================================================
+14. UI COPY
+==================================================
+
+Keep Creator-facing language simple.
+
+Suggested protected upload notice:
+
+“Subscriber-only media is stored privately and delivered only after access is checked.”
+
+Avoid technical language such as:
+- signed URL
+- object key
+- ACL
+- bucket policy
+
+Those belong in implementation, not Creator UI.
+
+==================================================
+15. DO NOT DO
+==================================================
+
+Do NOT:
+- publish
+- add Production migrations
+- add real payments
+- add payouts
+- add DRM claims
+- promise screenshot prevention
+- add watermarking unless trivial and explicitly isolated
+- add video transcoding unless already safely supported
+- change Creator Treat
+- change Gift Economy
+- change Offers
+- change Campaigns
+- change After Dark
+- change frozen Conversation Surface
+- change frozen Presence lifecycle
+- change Relationship Brain sentiment logic
+- rename internal architecture symbols unnecessarily
+
+==================================================
+16. TESTS
+==================================================
+
+Add focused tests covering:
+
+- private media not under /public
+- unauthorized access denied
+- anonymous access denied
+- correct entitled subscriber allowed
+- wrong Creator/subscriber denied
+- inactive entitlement denied
+- one-relationship scoping
+- Creator self-access
+- Human only does not block entitled subscriber viewing
+- Human only blocks Twin/Presence eligibility
+- public teaser does not expose protected original
+- storage key/internal identifier never appears in unauthorized public API response
+- delivery URLs/tokens are short-lived if applicable
+- Creator Preview does not expose permanent protected URLs
+- legacy fallback/demo content remains functional
+- no cross-Creator leakage
+
+Then run:
+
+npm test
+npx tsc --noEmit
+npm run build
+git diff --check
+
+==================================================
+17. MANUAL REVIEW TARGET
+==================================================
+
+After implementation, prepare a safe Development-only review path.
+
+We need to manually test:
+
+A. Creator uploads one protected test image
+B. Audience = My subscribers
+C. Twin permission = Human only
+D. Free visitor sees teaser/locked state, not original
+E. Subscriber with entitlement sees full image
+F. Wrong/anonymous user cannot retrieve original
+G. Creator can still view/manage it
+H. Original permanent storage URL/key never appears in page source/API payload for unauthorized viewer
+
+Do NOT automatically create a new account.
+
+Reuse existing linked development identities where possible.
+
+==================================================
+18. REPORT
+==================================================
+
+Report:
+
+1. storage mechanism selected
+2. why it is genuinely private
+3. upload architecture
+4. delivery/access architecture
+5. entitlement rules
+6. teaser strategy
+7. schema changes
+8. API/routes added or changed
+9. Creator UI changes
+10. Twin/Human-only enforcement
+11. audit/logging approach
+12. files changed
+13. tests added
+14. final test count
+15. TypeScript result
+16. build result
+17. git diff --check result
+18. exact manual review route and identity/state needed
+19. confirmation:
+   - no Production migration
+   - no publishing
+   - no frozen behavior changed
+   - no protected original is exposed through public/static URLs
+
+If genuinely private storage is not available in the current environment, do NOT fake the result.
+
+Instead stop and end with:
+
+BLOCKED_PROTECTED_MEDIA_PRIVATE_STORAGE_UNAVAILABLE
+
+Otherwise end exactly with:
+
+READY_FOR_PROTECTED_MEDIA_V0_1_MANUAL_REVIEW
