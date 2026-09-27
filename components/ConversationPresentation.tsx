@@ -7,7 +7,10 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
-import { getConversationTimestampDisplay } from "@/lib/conversationPresentation";
+import {
+  getConversationTimestampDisplay,
+  type ConversationTimestampFormat,
+} from "@/lib/conversationPresentation";
 
 export type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
 
@@ -50,6 +53,7 @@ type ConversationPresentationProps = {
   headerAddon?: ReactNode;
   introMarker?: string;
   timestampReference?: Date;
+  timestampFormat?: ConversationTimestampFormat;
   disableSendButton?: boolean;
 };
 
@@ -73,6 +77,7 @@ export default function ConversationPresentation({
   headerAddon,
   introMarker,
   timestampReference: timestampReferenceProp,
+  timestampFormat,
   disableSendButton = false,
 }: ConversationPresentationProps) {
   const timestampReference = timestampReferenceProp ?? new Date();
@@ -149,7 +154,7 @@ export default function ConversationPresentation({
           {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
           {messages.map((message) => {
             const timestamp = message.createdAt
-              ? getConversationTimestampDisplay(message.createdAt, timestampReference)
+              ? getConversationTimestampDisplay(message.createdAt, timestampReference, timestampFormat)
               : null;
             const startsNewDay = Boolean(timestamp && timestamp.dayKey !== previousMessageDay);
             if (timestamp) previousMessageDay = timestamp.dayKey;

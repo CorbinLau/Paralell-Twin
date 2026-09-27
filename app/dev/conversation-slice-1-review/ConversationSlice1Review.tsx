@@ -96,6 +96,7 @@ const messages: ConversationMessage[] = [
 ];
 
 const timestampReference = new Date("2026-09-27T23:59:00.000Z");
+const timestampFormat = { locale: "en-US", timeZone: "UTC" };
 
 export default function ConversationSlice1Review() {
   const [selectedPersona, setSelectedPersona] = useState<PersonaKey>("real_me");
@@ -126,6 +127,7 @@ export default function ConversationSlice1Review() {
           chatError={null}
           introMarker="DEV · Slice 1 Visual Review"
           timestampReference={timestampReference}
+          timestampFormat={timestampFormat}
           disableSendButton
         />
       </main>

@@ -10,3 +10,4 @@
 - [Subscriber review session](subscriber-review-session.md) — development review must resolve to a real linked fixture identity and retain normal account-link authorization.
 - [Brand-lab study IDs](brand-lab-study-ids.md) — namespace headings and aria-labelledby targets across stacked studies to prevent cross-study references.
 - [JUME conversation design status](conversation-design-system-v1.md) — both conversation studies are frozen; v1 remains development-only guidance.
+- [Hydrated timestamp formatting](timestamp-hydration.md) — pin locale and timezone for server-rendered fixtures to prevent hydration mismatches.

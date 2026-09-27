@@ -36,6 +36,20 @@ test("conversation timestamps identify yesterday and older calendar dates", () =
   );
 });
 
+test("conversation timestamps support deterministic locale and timezone formatting", () => {
+  const display = getConversationTimestampDisplay(
+    "2026-09-26T22:15:00.000Z",
+    new Date("2026-09-27T23:59:00.000Z"),
+    { locale: "en-US", timeZone: "UTC" },
+  );
+
+  assert.deepEqual(display, {
+    dayKey: "2026-09-26",
+    dayLabel: "Yesterday",
+    timeLabel: "10:15 PM",
+  });
+});
+
 test("invalid conversation timestamps are omitted", () => {
   assert.equal(getConversationTimestampDisplay("not-a-date", new Date(2026, 8, 27)), null);
 });
