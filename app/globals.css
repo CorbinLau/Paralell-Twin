@@ -85,6 +85,8 @@ textarea { min-height:120px; resize:vertical; }
 .chatShell .chatDateSeparator { display:block; align-self:center; margin:4px 0 0; padding:4px 9px; border:1px solid #e8e3dc; border-radius:999px; color:#77717a; background:#f2efe9; font-size:10px; font-weight:550; line-height:1.35; text-align:center; }
 .chatShell .messageItem { display:flex; flex-direction:column; align-items:flex-start; gap:3px; width:fit-content; max-width:min(82%, 560px); }
 .chatShell .messageItem.me { align-self:flex-end; align-items:flex-end; margin-left:auto; }
+.chatShell .messageItem.them.creatorCluster-middle,
+.chatShell .messageItem.them.creatorCluster-end { margin-top:-9px; }
 .chatShell .chatMessageTime { display:block; padding:0 3px; color:#88818a; font-size:10px; font-variant-numeric:tabular-nums; line-height:1.35; }
 .chatShell .bubble { width:fit-content; max-width:100%; padding:11px 14px; border:1px solid transparent; border-radius:13px; line-height:1.55; font-size:14px; white-space:pre-wrap; overflow-wrap:anywhere; box-shadow:none; animation:chatAppear .3s ease-out both; }
 .chatShell .bubble.them:not(.typing) { padding:3px 1px; border-color:transparent; border-radius:0; color:#37333a; background:transparent; }
@@ -398,6 +400,8 @@ input[type="range"]::-webkit-slider-thumb { appearance:none; width:18px; height:
   .personaPreviewOptions { margin:0; gap:12px; }
   .chatShell .messages { padding:18px 14px 22px; gap:13px; }
   .chatShell .messageItem { max-width:88%; }
+  .chatShell .messageItem.them.creatorCluster-middle,
+  .chatShell .messageItem.them.creatorCluster-end { margin-top:-8px; }
   .chatShell .bubble { max-width:100%; padding:10px 12px; font-size:13px; }
   .chatShell .bubble.them:not(.typing) { padding:3px 0; }
   .chatComposer { padding:9px 10px max(9px, env(safe-area-inset-bottom)); }

@@ -93,6 +93,27 @@ const messages: ConversationMessage[] = [
     text: "too late",
     createdAt: "2026-09-27T22:18:00.000Z",
   },
+  {
+    id: "review-12",
+    sender: "them",
+    source: "twin",
+    text: "I knew you had more in you.",
+    createdAt: "2026-09-27T22:19:00.000Z",
+  },
+  {
+    id: "review-13",
+    sender: "them",
+    source: "human",
+    text: "I saw how hard you worked for it. I’m proud of you.",
+    createdAt: "2026-09-27T22:20:00.000Z",
+  },
+  {
+    id: "review-14",
+    sender: "me",
+    source: "human",
+    text: "I’m getting emotional again 😭",
+    createdAt: "2026-09-27T22:21:00.000Z",
+  },
 ];
 
 const timestampReference = new Date("2026-09-27T23:59:00.000Z");
@@ -125,7 +146,7 @@ export default function ConversationSlice1Review() {
           isTyping={false}
           loadingHistory={false}
           chatError={null}
-          introMarker="DEV · Slice 1 Visual Review"
+          introMarker="DEV · Slice 1 + 2 Cluster Review"
           timestampReference={timestampReference}
           timestampFormat={timestampFormat}
           disableSendButton

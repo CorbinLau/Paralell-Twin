@@ -11,6 +11,7 @@ import {
   getConversationTimestampDisplay,
   type ConversationTimestampFormat,
 } from "@/lib/conversationPresentation";
+import { getCreatorMessageClusterPositions } from "@/lib/conversationClusters";
 
 export type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
 
@@ -82,6 +83,7 @@ export default function ConversationPresentation({
 }: ConversationPresentationProps) {
   const timestampReference = timestampReferenceProp ?? new Date();
   const composerDisabled = isTyping || loadingHistory || !selectedPersona || Boolean(chatError);
+  const creatorClusterPositions = getCreatorMessageClusterPositions(messages);
   let previousMessageDay: string | null = null;
 
   return (
@@ -147,12 +149,14 @@ export default function ConversationPresentation({
             </button>
           )}
           {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
-          {messages.map((message) => {
+          {messages.map((message, index) => {
             const timestamp = message.createdAt
               ? getConversationTimestampDisplay(message.createdAt, timestampReference, timestampFormat)
               : null;
             const startsNewDay = Boolean(timestamp && timestamp.dayKey !== previousMessageDay);
             if (timestamp) previousMessageDay = timestamp.dayKey;
+            const clusterPosition = creatorClusterPositions[index];
+            const clusterClassName = clusterPosition ? `creatorCluster-${clusterPosition}` : "";
 
             return (
               <Fragment key={message.id}>
@@ -161,7 +165,7 @@ export default function ConversationPresentation({
                     {timestamp.dayLabel}
                   </time>
                 )}
-                <div className={`messageItem ${message.sender}`}>
+                <div className={`messageItem ${message.sender} ${clusterClassName}`.trim()}>
                   <div className={`bubble ${message.sender}`}>
                     {message.text}
                     {message.delivery && message.delivery.modality !== "TEXT" && (

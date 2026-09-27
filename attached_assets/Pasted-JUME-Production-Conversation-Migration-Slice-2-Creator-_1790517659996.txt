@@ -1,0 +1,219 @@
+JUME Production Conversation Migration Slice 2 — Creator Clusters & Presence Identity v0.1
+
+Prerequisites:
+
+JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_1_ACCEPTED_FROZEN
+
+and the accepted feasibility audit:
+
+docs/JUME_PRODUCTION_CONVERSATION_SLICE_2_CLUSTER_FEASIBILITY_AUDIT_V0_1.md
+
+Audit recommendation:
+READY_WITH_PRESENTATION_ONLY_HELPER
+
+Implement the smallest safe presentation-only Slice 2.
+
+GOAL
+
+Make consecutive Mia-side messages feel like one continuous Creator presence cluster instead of unrelated individual message records.
+
+This is a presentation grouping change only.
+
+Do not change relationship meaning, persisted message data, message ordering, or authorship.
+
+CLUSTER RULES
+
+Build a deterministic presentation helper using the existing ordered message array.
+
+Eligible Creator-side messages may belong to the same cluster only when:
+
+- they are adjacent in the existing ordered conversation
+- they belong to the same visible Creator identity
+- they have the same explicit source
+- no Subscriber message occurs between them
+- no system/platform boundary occurs between them
+- source is explicitly known
+
+Cluster boundaries MUST occur when:
+
+- Subscriber message appears
+- Twin → human Creator source changes
+- human Creator → Twin source changes
+- system/platform content interrupts
+- source is missing or ambiguous
+
+Do NOT use a timestamp/time-gap rule.
+
+Do NOT infer missing source.
+
+Do NOT reorder messages.
+
+HUMAN APPEARANCE
+
+Preserve the frozen principle:
+
+Human Appearance is a presence change, not a message type.
+
+A Twin → human Creator transition begins a new Mia presence cluster.
+
+Human Creator messages must retain the same Mia message grammar as Twin Mia.
+
+Do NOT create:
+- a separate human message bubble
+- REAL HUMAN badges
+- coral message treatments
+- a different human typography system
+
+Do not implement the final Human Appearance signature in this slice unless an already-frozen existing presentation primitive can be reused without inventing new visual language.
+
+If not, defer the signature explicitly.
+
+PRESENTATION
+
+Use the existing shared ConversationPresentation.
+
+Within a Mia cluster:
+
+- reduce redundant repeated Creator identity treatment
+- preserve chronological message order
+- preserve each message's actual text
+- preserve timestamps/data
+- make consecutive Mia messages visually read as one continuous speaking turn
+- do not merge message records into one synthetic message
+- do not alter Subscriber message grammar
+
+The UI should feel closer to:
+
+Mia
+  you nailed it 😭
+  knew you had it in you.
+
+rather than two visually unrelated Mia records.
+
+Do not over-design the cluster.
+
+The Conversation Design System principle still applies:
+
+UI recedes.
+Mia's presence is felt.
+Relationship depth is not gamified or scored.
+
+MEDIA FUTURE-COMPATIBILITY
+
+Design the presentation helper so future eligible Creator-side:
+- voice
+- photo
+- video
+
+can participate in the same cluster architecture.
+
+But DO NOT implement new voice/photo/video UI in this slice.
+
+Grouping must never imply:
+- media entitlement
+- protected-media authorization
+- After Dark authorization
+- Adult Twin authorization
+
+Those remain separate systems.
+
+DETERMINISTIC REVIEW FIXTURE
+
+Update the existing development-only:
+
+/dev/conversation-slice-1-review
+
+only if necessary to expose the new production cluster presentation.
+
+Prefer renaming or extending it carefully only if doing so does not disturb the frozen Slice 1 record.
+
+Do not create a separate fake Messenger renderer.
+
+The review must continue using the same production ConversationPresentation and shared styles.
+
+Ensure the fixture visibly contains:
+- at least one multi-message Twin Mia cluster
+- Subscriber boundary
+- another Mia cluster
+
+If safely possible using local deterministic presentation data, include a Twin → human Creator → Subscriber sequence to verify source boundaries.
+
+Do not create API calls, writes, auth bypasses, or beta-b mutations.
+
+TESTS
+
+Add focused deterministic tests for the clustering helper covering at least:
+
+1. Twin + Twin → same cluster
+2. Human + Human → same cluster
+3. Twin + Human → separate clusters
+4. Human + Twin → separate clusters
+5. Twin + Subscriber + Twin → separate clusters
+6. Missing source → do not infer/group
+7. System/platform boundary → separate clusters
+8. Message ordering remains unchanged
+
+Verify that presentation grouping never changes the underlying message records.
+
+PROTECTED / FROZEN BOUNDARIES
+
+Do NOT change:
+- Slice 1 accepted behavior outside the intended grouping presentation
+- schema
+- database
+- APIs
+- auth
+- providers
+- Relationship Brain
+- Relationship Memory
+- Presence
+- Human Appearance semantics
+- protected-media authorization
+- monetization
+- After Dark
+- Adult Twin
+- beta-b production data
+- frozen Brand Lab
+- frozen Messenger Lab
+- frozen Conversation Design System
+
+Do NOT publish.
+
+VERIFICATION
+
+Run:
+- TypeScript
+- full test suite
+- production build
+- git diff --check
+- frozen-study hash checks
+
+Perform responsive visual verification at:
+- 390×844
+- 768×1024
+- 1280×900
+
+Confirm no horizontal overflow.
+
+STATUS
+
+Create:
+
+docs/JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_STATUS.md
+
+Record:
+- implementation scope
+- deterministic clustering rules
+- explicit boundaries
+- deferred Human Appearance signature
+- media future compatibility
+- tests
+- verification
+- files changed
+- frozen systems preserved
+
+Do NOT freeze Slice 2.
+
+Final marker:
+
+READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_VISUAL_REVIEW
