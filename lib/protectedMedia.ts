@@ -94,6 +94,7 @@ export type ProtectedMediaAccessRecord = {
   creatorId: string;
   visibility: CreatorContentVisibility;
   publicationState: string;
+  deletionRequestedAt: Date | string | null;
   creatorPublicationStatus: string | null;
   specificRelationshipId: string | null;
 };
@@ -109,6 +110,7 @@ export type ProtectedMediaDecision = {
   allowed: boolean;
   reasonCode:
     | "creator_owner"
+    | "deletion_requested"
     | "unpublished"
     | "public"
     | "active_subscription"
@@ -124,6 +126,7 @@ export function decideProtectedMediaAccess(
   actor: ProtectedMediaActor,
 ): ProtectedMediaDecision {
   if (actor.creatorId === record.creatorId) return { allowed: true, reasonCode: "creator_owner" };
+  if (record.deletionRequestedAt !== null) return { allowed: false, reasonCode: "deletion_requested" };
   if (record.publicationState !== "PUBLISHED" || record.creatorPublicationStatus !== "PUBLISHED") {
     return { allowed: false, reasonCode: "unpublished" };
   }
@@ -154,7 +157,9 @@ export function canTwinUseProtectedMedia(
   record: ProtectedMediaAccessRecord & { twinPermission: CreatorTwinPermission },
   actor: ProtectedMediaActor,
 ): boolean {
-  return record.twinPermission === "TWIN_ALLOWED" && decideProtectedMediaAccess(record, actor).allowed;
+  return record.deletionRequestedAt === null &&
+    record.twinPermission === "TWIN_ALLOWED" &&
+    decideProtectedMediaAccess(record, actor).allowed;
 }
 
 export type ProtectedMediaContentProjection = {

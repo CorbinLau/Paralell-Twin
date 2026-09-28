@@ -21,6 +21,7 @@ type ProtectedMediaRow = {
   size_bytes: number;
   visibility: "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "CREATOR_ONLY";
   publication_state: string;
+  deletion_requested_at: Date | null;
   specific_relationship_id: string | null;
   creator_publication_status: string | null;
 };
@@ -57,7 +58,8 @@ export async function GET(_request: Request, context: { params: Promise<{ mediaI
     const mediaResult = await getDb().query<ProtectedMediaRow>(
       `SELECT pm.id, pm.creator_id, pm.content_item_id, pm.storage_object_key,
               pm.mime_type, pm.size_bytes, ci.visibility, ci.publication_state,
-              ci.specific_relationship_id, cp.publication_status AS creator_publication_status
+              ci.deletion_requested_at, ci.specific_relationship_id,
+              cp.publication_status AS creator_publication_status
        FROM creator_protected_media pm
        JOIN creator_content_items ci
          ON ci.id = pm.content_item_id AND ci.creator_id = pm.creator_id
@@ -117,6 +119,7 @@ export async function GET(_request: Request, context: { params: Promise<{ mediaI
       creatorId: row.creator_id,
       visibility: row.visibility,
       publicationState: row.publication_state,
+      deletionRequestedAt: row.deletion_requested_at,
       creatorPublicationStatus: row.creator_publication_status,
       specificRelationshipId: row.specific_relationship_id,
     }, actor);

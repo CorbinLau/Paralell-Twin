@@ -22,6 +22,7 @@ const subscriberMedia: ProtectedMediaAccessRecord = {
   creatorId: "creator-a",
   visibility: "SUBSCRIBER",
   publicationState: "PUBLISHED",
+  deletionRequestedAt: null,
   creatorPublicationStatus: "PUBLISHED",
   specificRelationshipId: null,
 };
@@ -95,6 +96,38 @@ test("an active subscription is scoped to the exact Subscriber and Creator", () 
     subscriberId: "subscriber-a",
     subscriptions: [{ creatorId: "creator-b", subscriberId: "subscriber-a", status: "ACTIVE" }],
   })).allowed, false);
+});
+
+test("durable deletion intent overrides Subscriber audience, entitlement, and Twin permission", () => {
+  const deletionRequested = {
+    ...subscriberMedia,
+    deletionRequestedAt: "2026-09-28T00:00:00.000Z",
+    twinPermission: "TWIN_ALLOWED" as const,
+  };
+  const entitledSubscriber = actor({
+    subscriberId: "subscriber-a",
+    subscriptions: [{ creatorId: "creator-a", subscriberId: "subscriber-a", status: "ACTIVE" }],
+  });
+
+  assert.deepEqual(decideProtectedMediaAccess(deletionRequested, entitledSubscriber), {
+    allowed: false,
+    reasonCode: "deletion_requested",
+  });
+  assert.equal(decideProtectedMediaAccess({
+    ...deletionRequested,
+    visibility: "PUBLIC",
+  }, actor()).allowed, false);
+  assert.equal(decideProtectedMediaAccess({
+    ...deletionRequested,
+    visibility: "SPECIFIC_RELATIONSHIP",
+    specificRelationshipId: "relationship-a",
+  }, actor({ subscriberId: "subscriber-a", relationshipId: "relationship-a" })).allowed, false);
+  assert.equal(canTwinUseProtectedMedia(deletionRequested, entitledSubscriber), false);
+  assert.equal(canTwinUseProtectedMedia(deletionRequested, actor({ creatorId: "creator-a" })), false);
+  assert.deepEqual(decideProtectedMediaAccess(deletionRequested, actor({ creatorId: "creator-a" })), {
+    allowed: true,
+    reasonCode: "creator_owner",
+  });
 });
 
 test("Creator self-access works while another Creator cannot access creator-only media", () => {

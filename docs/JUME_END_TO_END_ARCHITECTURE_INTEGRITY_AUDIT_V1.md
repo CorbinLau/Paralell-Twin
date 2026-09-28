@@ -14,6 +14,8 @@
 
 **F-03 decision addendum:** Human approval on 2026-09-28 established: **“Only durable events become Relationship Truth.”** RED/handoff persistence now receives one safe request-ID-preserving recovery attempt; persistent failure returns a non-success response without fabricated exchange data.
 
+**F-05 decision addendum:** Human approval on 2026-09-28 established: **“Access revocation first, physical deletion second.”** and **“Creator Delete is monotonic.”** A nullable `deletion_requested_at` is the approved durable deletion intent and cleanup-pending record; ordinary PATCH cannot reactivate marked content.
+
 ## 1. Executive summary
 
 The repository implements most of the persistent Creator/Subscriber relationship path: Clerk identity resolution, account-to-actor links, Creator profile and content management, Subscriber relationships, conversation authorization, Twin generation and authority gates, relationship-private continuity, Open Loops, protected-media authorization, human-authored messages, Creator dashboards, and relationship continuation.
@@ -37,6 +39,8 @@ After the original audit, the F-01 HUMAN_GATE decision was approved and implemen
 F-02 was subsequently approved and implemented without changing the Conversation Surface: Pending Human Reply waits on the same relationship advisory-lock key used by Subscriber/Twin turns, then revalidates and commits. An in-flight Twin finishes before the Human Send is accepted; if the Human holds the relationship turn first, the existing Subscriber/Twin try-lock conflict prevents later stale persistence. No takeover state, timeout, adaptive inference, new response status, or client retry contract was added.
 
 F-03 was subsequently approved and implemented using the existing optimistic-error behavior rather than a new visible surface. The RED persistence transaction is retried once with the same request ID and already-generated reply. Persistent failure returns HTTP 503 with a retryable durability code and no `reply` or `messages`; the client removes the uncommitted optimistic bubble, restores the Subscriber text to the draft, and retains the request ID for a later safe retry. The legacy local false-success Creator reply was removed.
+
+F-05 was subsequently approved and implemented with the single authorized schema field. Creator-owned DELETE locks the item and commits `deletion_requested_at` plus `publication_state='DRAFT'` before object storage is touched. Storage or final database failure leaves the item durably unavailable and retryable with its protected metadata and key intact. Successful cleanup deletes the parent row and uses the existing cascade. No cancellation, worker, outbox, queue, sweeper, or background reconciliation was added.
 
 ## 2. Scope and methodology
 
@@ -160,7 +164,7 @@ Boundary exceptions/risks are findings F-01 through F-10 below. No cross-Creator
 | F-02 | **P1** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Human reply, conversation | Relationship Presence / conversation behavior | The original pending-reply lock bypass was confirmed. Pending Human Reply now waits on the existing relationship turn lock and cannot be crossed by stale Twin persistence after acceptance. |
 | F-03 | **P2** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Conversation, API/UI failure semantics | Conversation Surface v0.3.1 / Slice 1 | The original false-success path was confirmed. Persistent RED persistence failure now returns 503 without fabricated exchange data after one idempotent recovery attempt. |
 | F-04 | **P2** | **CONFIRMED** | **AUTO_FIX_ELIGIBLE** | Protected Media/content | Protected Media is not frozen | A protected image could be relabelled as video, drifting from schema/storage truth. Fixed in this mission. |
-| F-05 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Protected Media deletion | Protected Media is not frozen | Object deletion precedes database deletion; a later DB failure leaves a live row pointing to a missing object. |
+| F-05 | **P2** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Protected Media deletion | Protected Media is not frozen | The original object-first partial-failure window was confirmed. Durable deletion intent and access revocation now commit before idempotent physical cleanup. |
 | F-06 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Presence, Open Loops, continuation | Relationship Presence v0.2 | No production caller evaluates/delivers proactive Presence; only development simulation invokes the full path. |
 | F-07 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Gifts, dashboard | Relationship Economy v0.1 | Gift POST is non-idempotent; retry can record duplicate Gift and commercial events. |
 | F-08 | **P2** | **MEDIUM** | **HUMAN_GATE** | Human Takeover | Product/relationship semantics | Human-authored messages exist, but no durable takeover state is stored or honored by chat. Intended duration/semantics are not established. |
@@ -213,11 +217,13 @@ No P0 finding was established. In particular, the audit did not confirm a cross-
 
 ### F-05 — protected-media deletion has an unavoidable partial-failure window (P2)
 
-**Evidence:** `DELETE /api/creator-platform/content/[id]` deletes the private object first. Only after object deletion succeeds does it delete `creator_content_items`, which cascades protected metadata. PostgreSQL and Replit object storage do not share a transaction.
+**Evidence before fix:** `DELETE /api/creator-platform/content/[id]` deleted the private object first. Only after object deletion succeeded did it delete `creator_content_items`, which cascades protected metadata. PostgreSQL and Replit object storage do not share a transaction.
 
 **Reasoning/reproduction path:** storage deletion succeeds, then the database deletion fails or the process terminates. The content/protected-media rows remain, but delivery points to a missing object and returns a storage failure.
 
 **Smallest safe remediation:** define a deletion lifecycle such as a DB tombstone/outbox with retry and reconciliation, or an explicit compensating policy. Reversing the order merely trades a broken row for an orphaned private object. The repository does not establish the intended recovery policy, so no automatic change was made.
+
+**Human decision and implemented remediation (2026-09-28):** “Access revocation first, physical deletion second” and “Creator Delete is monotonic.” Migration `007_creator_content_monotonic_delete.sql` adds only nullable `creator_content_items.deletion_requested_at`. An authorized DELETE transaction locks the Creator-owned content row, preserves an existing deletion timestamp with `COALESCE`, records deletion intent, forces `publication_state='DRAFT'`, and commits before storage deletion. A transaction failure never touches storage. Storage uses the existing `ignoreNotFound:true`; failure returns retryable 503 while the revoked row, protected metadata, and storage key remain. After storage success, parent deletion uses the existing cascade. If final database cleanup fails, the row remains revoked and repeat DELETE can safely resume even when the object is already absent. Ordinary PATCH rejects a marked row and its final update predicate also requires `deletion_requested_at IS NULL`, closing the concurrent PATCH race. Subscriber delivery checks the marker before audience/entitlement authorization, public profile projection excludes marked content, and Twin use is denied regardless of permission. Creator-owner direct access remains unchanged. Concurrent pending deletes converge safely; after full row deletion, a later retry still returns 404 because no deletion-result tombstone was authorized. No cancellation, worker, outbox, queue, sweeper, or background reconciliation was added.
 
 ### F-06 — proactive Presence is not production-integrated (P2)
 
@@ -310,18 +316,21 @@ F-02 was implemented only after explicit HUMAN_GATE approval of the current-turn
 
 ### Human-approved F-03 remediation
 
-F-03 was implemented only after explicit HUMAN_GATE approval of the durable Relationship Truth principle. Automatic recovery is limited to one persistence retry with the existing request ID; persistent failure uses the existing non-success client behavior and never presents an uncommitted Creator/Twin response. F-05 through F-10 were not remediated.
+F-03 was implemented only after explicit HUMAN_GATE approval of the durable Relationship Truth principle. Automatic recovery is limited to one persistence retry with the existing request ID; persistent failure uses the existing non-success client behavior and never presents an uncommitted Creator/Twin response. At that checkpoint, F-05 through F-10 were not remediated.
+
+### Human-approved F-05 remediation
+
+F-05 was implemented only after explicit HUMAN_GATE approval of the monotonic deletion contract and its single-field schema evolution. The content row itself is the temporary cleanup-pending record until successful object and parent-row deletion. Existing entitlement meaning, audience rules for active content, Creator ownership, private storage, and protected-media cascading remain unchanged. F-06 through F-10 were not remediated.
 
 ## 12. HUMAN_GATE findings
 
-F-01, F-02, and F-03 received the explicit human authorizations described above. Human review/authorization is still required before acting on:
+F-01, F-02, F-03, and F-05 received the explicit human authorizations described above. Human review/authorization is still required before acting on:
 
-1. **F-05:** choose protected-object deletion/reconciliation semantics and any schema lifecycle.
-2. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
-3. **F-07:** approve Gift idempotency semantics and any schema key.
-4. **F-08:** approve the implementation contract for the recorded adaptive Human Takeover direction before adding state, inference, controls, recommendations, or Creator-approved handoff speech.
-5. **F-09:** decide production provider fallback/observability policy.
-6. **F-10:** approve any commercial analytics uniqueness/schema change.
+1. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
+2. **F-07:** approve Gift idempotency semantics and any schema key.
+3. **F-08:** approve the implementation contract for the recorded adaptive Human Takeover direction before adding state, inference, controls, recommendations, or Creator-approved handoff speech.
+4. **F-09:** decide production provider fallback/observability policy.
+5. **F-10:** approve any commercial analytics uniqueness/schema change.
 
 No automatic deploy, production data mutation, major schema/product change, monetization change, After Dark/adult-policy change, or subsystem freeze was attempted.
 
@@ -368,6 +377,17 @@ F-03 remediation verification is recorded separately from the original audit run
 - Next.js production build: passed; all application/API routes compiled and 22 static pages generated.
 - The focused tests inject first-attempt and persistent persistence failures without timing or database effects. They verify same-request-ID recovery, unchanged success, retryable 503 failure, absence of fabricated exchange fields, draft preservation, and removal of the legacy false-success shape.
 
+F-05 remediation verification is recorded separately from the original audit run:
+
+- Focused deterministic deletion lifecycle: **10 tests discovered; 9 passed; 0 failed; 1 database-backed test skipped**.
+- Protected Media regression: **22 tests discovered; 21 passed; 0 failed; 1 database-backed test skipped**.
+- Relevant deletion, PATCH, delivery, entitlement, projection, isolation, Subscriber-flow, and tenant regression: **57 tests discovered; 55 passed; 0 failed; 2 database-backed tests skipped**.
+- Broad safe repository regression with `DATABASE_URL` unset: **244 tests discovered; 238 passed; 0 failed; 6 database-backed tests skipped**.
+- `tsc --noEmit`: passed.
+- Next.js production build: passed; all application/API routes compiled and 22 static pages generated.
+- Deterministic fakes cover intent failure before storage, ordering, storage failure, retry, missing objects, final database failure, legacy content, and concurrent attempts. Source-contract assertions cover authentication order, tenant-scoped row locking, monotonic PATCH predicates, projection/delivery filtering, migration shape, and the existing cascade.
+- The migration and database cascade fixture were not executed because no disposable Development database was confirmed. No database or object-storage mutation occurred during verification.
+
 The earlier Slice 2 status remains separate repository evidence: its recorded latest verification was 222 passing tests and `READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_VISUAL_REVIEW`. The original audit added one test, producing its separately recorded 223-test safe run; later remediation totals do not visually accept or freeze Slice 2.
 
 ## 14. Remaining uncertainty
@@ -381,14 +401,16 @@ The earlier Slice 2 status remains separate repository evidence: its recorded la
 - Security CLOSED remains scoped evidence, not penetration testing or production certification.
 - F-01 route-boundary behavior is deterministically verified without a database; an end-to-end Development write was not freshly exercised because the available database target was not confirmed disposable.
 - F-03 does not add the preferred future per-message `SENDING`/`SENT`/`Couldn't send · Tap to retry` presentation or a general client/network retry queue. Persistent failure uses the existing inline error plus restored draft; any new visible status treatment remains a separate Conversation Surface HUMAN_GATE.
+- F-05 does not implement automatic/background cleanup. A marked row is safely retryable through another authorized DELETE, but a process crash requires a later request to resume physical cleanup.
+- F-05 cannot return historical idempotent success after the content row is fully gone; without an authorized deletion-result tombstone, a repeat after completed deletion or a lost success response returns the existing 404.
 
 ## 15. Recommended next actions, without making product decisions
 
-1. Human-review the scoped F-03 durable-truth implementation and verification evidence; do not interpret it as acceptance of a new visible message-status surface.
+1. Human-review the scoped F-05 monotonic deletion implementation and verification evidence; do not interpret it as approval for background reconciliation or deletion cancellation.
 2. Specify a production Presence invocation boundary that reuses, rather than changes, frozen v0.2 decision/deduplication behavior.
-3. Define protected-media deletion recovery and Gift idempotency contracts before schema work.
+3. Define Gift idempotency before schema work.
 4. Convert the recorded F-08 direction into a separate implementation contract and HUMAN_GATE before adding takeover state, adaptive inference, controls, recommendations, or handoff speech.
 5. Decide provider fallback observability as an explicit product/operations decision.
-6. Run the five skipped database integration tests, including the F-02 PostgreSQL ordering regression, only after confirming the target is disposable Development data.
+6. Run the six skipped database integration tests, including the F-02 ordering and F-05 cascade fixtures, only after confirming the target is disposable Development data with migration 007 applied.
 
-The **next step only** is human review of the F-03 durable Relationship Truth implementation on this branch. F-05 through F-10 remain outside this remediation scope, and any richer visible retry state requires a separate HUMAN_GATE.
+The **next step only** is human review of the F-05 monotonic Protected Media deletion implementation on this branch. F-06 through F-10 remain outside this remediation scope; background reconciliation and deletion cancellation require separate authorization.

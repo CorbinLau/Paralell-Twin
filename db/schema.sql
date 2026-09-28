@@ -470,6 +470,7 @@ CREATE TABLE IF NOT EXISTS creator_content_items (
     CHECK (twin_permission IN ('TWIN_ALLOWED', 'HUMAN_ONLY')),
   publication_state text NOT NULL DEFAULT 'DRAFT'
     CHECK (publication_state IN ('DRAFT', 'PUBLISHED')),
+  deletion_requested_at timestamptz,
   specific_relationship_id text REFERENCES relationships(id) ON DELETE SET NULL,
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),

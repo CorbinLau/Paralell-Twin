@@ -51,8 +51,9 @@ and the existing operator-controlled account-link step remain required before
 Creator editing is enabled.
 
 Creator Platform content can retain legacy sample/reference media. New private
-Creator photo uploads use the additive Development migration
-`006_creator_protected_media.sql` and the configured private App Storage bucket.
+Creator photo uploads use the additive Development migrations
+`006_creator_protected_media.sql` and `007_creator_content_monotonic_delete.sql`
+and the configured private App Storage bucket.
 Only an opaque `/api/media/{id}` app route is exposed; the object key stays
 server-side, and the route checks Creator ownership or the content audience
 before streaming. Locked profile payloads omit the media route. Existing sample

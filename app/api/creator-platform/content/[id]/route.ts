@@ -11,12 +11,57 @@ import {
   isProtectedMediaContentTypeCompatible,
   protectedMediaIdFromReference,
 } from "@/lib/protectedMedia";
+import {
+  deleteProtectedMediaWithRevocationFirst,
+  type ProtectedMediaDeletionTarget,
+} from "@/lib/protectedMediaDeletion";
 import { getProtectedMediaStorage } from "@/lib/protectedMediaStorage";
 
 export const dynamic = "force-dynamic";
 const visibilities: readonly string[] = ["PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY"];
 const twinPermissions: readonly string[] = ["TWIN_ALLOWED", "HUMAN_ONLY"];
 const mediaTypes = ["PHOTO", "VIDEO"];
+
+async function persistDeletionIntent(
+  contentItemId: string,
+  creatorId: string,
+): Promise<ProtectedMediaDeletionTarget | null> {
+  const client = await getDb().connect();
+  let transactionStarted = false;
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+    const target = await client.query<{ storage_object_key: string | null }>(
+      `SELECT pm.storage_object_key
+       FROM creator_content_items i
+       LEFT JOIN creator_protected_media pm
+         ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
+       WHERE i.id = $1 AND i.creator_id = $2
+       FOR UPDATE OF i`,
+      [contentItemId, creatorId],
+    );
+    if (!target.rows[0]) {
+      await client.query("ROLLBACK");
+      transactionStarted = false;
+      return null;
+    }
+    await client.query(
+      `UPDATE creator_content_items
+       SET deletion_requested_at = COALESCE(deletion_requested_at, now()),
+           publication_state = 'DRAFT', updated_at = now()
+       WHERE id = $1 AND creator_id = $2`,
+      [contentItemId, creatorId],
+    );
+    await client.query("COMMIT");
+    transactionStarted = false;
+    return { storageObjectKey: target.rows[0].storage_object_key };
+  } catch (error) {
+    if (transactionStarted) await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   let creatorId: string;
@@ -41,8 +86,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
   }
   try {
-    const existing = await getDb().query<{ creator_id: string; protected_media_id: string | null }>(
-      `SELECT i.creator_id, pm.id AS protected_media_id
+    const existing = await getDb().query<{
+      creator_id: string;
+      protected_media_id: string | null;
+      deletion_requested_at: Date | null;
+    }>(
+      `SELECT i.creator_id, i.deletion_requested_at, pm.id AS protected_media_id
        FROM creator_content_items i
        LEFT JOIN creator_protected_media pm ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
        WHERE i.id = $1`,
@@ -50,6 +99,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     );
     if (!existing.rows[0]) return NextResponse.json({ error: "Content item not found." }, { status: 404 });
     assertCreatorOwnsResource(creatorId, existing.rows[0].creator_id);
+    if (existing.rows[0].deletion_requested_at !== null) {
+      return NextResponse.json({ error: "Content item is being removed." }, { status: 409 });
+    }
     const existingProtectedId = existing.rows[0].protected_media_id;
     const requestedProtectedId = protectedMediaIdFromReference(body.mediaReference);
     if (
@@ -68,13 +120,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       );
       if (!target.rows[0]) return NextResponse.json({ error: "Choose a relationship belonging to your Creator profile." }, { status: 400 });
     }
-    await getDb().query(
+    const saved = await getDb().query(
       `UPDATE creator_content_items SET media_type=$1, media_reference=$2, caption=$3, teaser=$4,
         visibility=$5, twin_permission=$6, publication_state=$7, specific_relationship_id=$8, sort_order=$9, updated_at=now()
-       WHERE id=$10 AND creator_id=$11`,
+       WHERE id=$10 AND creator_id=$11 AND deletion_requested_at IS NULL`,
       [body.mediaType, body.mediaReference.trim(), body.caption.trim(), body.teaser.trim(), body.visibility,
         body.twinPermission, body.publicationState, body.specificRelationshipId, body.sortOrder, id, creatorId],
     );
+    if (saved.rowCount !== 1) {
+      return NextResponse.json({ error: "Content item is being removed." }, { status: 409 });
+    }
     return NextResponse.json({ saved: true });
   } catch (error) {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Content item could not be saved." }, { status: 503 });
@@ -88,29 +143,37 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
   }
   const { id } = await context.params;
   try {
-    const existing = await getDb().query<{ creator_id: string }>(
-      "SELECT creator_id FROM creator_content_items WHERE id = $1", [id],
-    );
-    if (!existing.rows[0]) return NextResponse.json({ error: "Content item not found." }, { status: 404 });
-    assertCreatorOwnsResource(creatorId, existing.rows[0].creator_id);
-    const protectedMedia = await getDb().query<{ id: string; storage_object_key: string }>(
-      `SELECT id, storage_object_key FROM creator_protected_media
-       WHERE content_item_id = $1 AND creator_id = $2`,
-      [id, creatorId],
-    );
-    const protectedRow = protectedMedia.rows[0];
-    if (protectedRow) {
-      const removal = await getProtectedMediaStorage().delete(
-        protectedRow.storage_object_key,
-        { ignoreNotFound: true },
-      );
-      if (!removal.ok) {
-        return NextResponse.json({ error: "Private image storage is temporarily unavailable." }, { status: 503 });
-      }
+    const result = await deleteProtectedMediaWithRevocationFirst({
+      persistDeletionIntent: () => persistDeletionIntent(id, creatorId),
+      deleteStorageObject: async (storageObjectKey) => {
+        const removal = await getProtectedMediaStorage().delete(
+          storageObjectKey,
+          { ignoreNotFound: true },
+        );
+        return removal.ok;
+      },
+      deleteContentRow: async () => {
+        await getDb().query(
+          `DELETE FROM creator_content_items
+           WHERE id = $1 AND creator_id = $2 AND deletion_requested_at IS NOT NULL`,
+          [id, creatorId],
+        );
+      },
+    });
+    if (result.status === "not_found") {
+      return NextResponse.json({ error: "Content item not found." }, { status: 404 });
     }
-    await getDb().query("DELETE FROM creator_content_items WHERE id = $1 AND creator_id = $2", [id, creatorId]);
+    if (result.status === "storage_failed") {
+      return NextResponse.json({
+        error: "Private image storage is temporarily unavailable.",
+        retryable: true,
+      }, { status: 503 });
+    }
     return NextResponse.json({ deleted: true });
   } catch (error) {
-    return accessErrorResponse(error) ?? NextResponse.json({ error: "Content item could not be removed." }, { status: 503 });
+    return accessErrorResponse(error) ?? NextResponse.json({
+      error: "Content item could not be removed.",
+      retryable: true,
+    }, { status: 503 });
   }
 }

@@ -103,6 +103,7 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
        LEFT JOIN creator_protected_media pm
          ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
        WHERE i.creator_id = $1 AND i.publication_state = 'PUBLISHED'
+         AND i.deletion_requested_at IS NULL
        ORDER BY i.sort_order, i.created_at DESC LIMIT 100`,
       [profile.id],
     );
