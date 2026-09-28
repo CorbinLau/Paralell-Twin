@@ -512,6 +512,58 @@ test("tenant database isolation covers canon, sentiment, style evidence, persona
     assert.deepEqual((await getCreatorLinguisticProfile(creatorB)).preferences, []);
     assert.equal(await removeCreatorStylePreference(creatorA, preferenceId), true);
 
+    // F-02: a Pending Human Reply started during an in-flight Twin turn waits
+    // on the same relationship advisory lock. The Twin persistence completes
+    // first; the accepted Human Send is the final message across that boundary.
+    const racePendingId = await createPendingHumanReply(
+      relationshipA,
+      "Should the Human reply win this current relationship turn?",
+    );
+    const twinTurnLock = await acquireChatTurn(relationshipA);
+    assert.ok(twinTurnLock);
+    const humanSend = sendPendingHumanReply(
+      creatorA,
+      racePendingId,
+      "Yes — I am replying as myself now.",
+    );
+    let inFlightTwinExchange: Awaited<ReturnType<typeof persistChatExchange>>;
+    try {
+      assert.equal(await acquireChatTurn(relationshipA), null);
+      const otherRelationshipLock = await acquireChatTurn(relationshipB);
+      assert.ok(otherRelationshipLock);
+      await releaseChatTurn(otherRelationshipLock, relationshipB);
+      inFlightTwinExchange = await persistChatExchange(
+        relationshipA,
+        "Subscriber message already being processed",
+        "Twin reply generated before the accepted Human Send",
+        false,
+        randomUUID(),
+      );
+    } finally {
+      await releaseChatTurn(twinTurnLock, relationshipA);
+    }
+    const acceptedHumanSend = await humanSend;
+    assert.equal(acceptedHumanSend?.status, "resolved");
+    const humanBoundary = await db.query<{ message_order: string }>(
+      `SELECT message_order::text FROM conversation_messages
+       WHERE pending_reply_id = $1::uuid AND relationship_id = $2`,
+      [racePendingId, relationshipA],
+    );
+    const inFlightTwin = await db.query<{ message_order: string }>(
+      `SELECT message_order::text FROM conversation_messages
+       WHERE id = $1::uuid AND relationship_id = $2
+         AND role = 'creator' AND source = 'twin'`,
+      [inFlightTwinExchange.messages[1].id, relationshipA],
+    );
+    assert.ok(BigInt(inFlightTwin.rows[0].message_order) < BigInt(humanBoundary.rows[0].message_order));
+    const staleTwinAfterHuman = await db.query<{ count: number }>(
+      `SELECT count(*)::int AS count FROM conversation_messages
+       WHERE relationship_id = $1 AND role = 'creator' AND source = 'twin'
+         AND message_order > $2::bigint`,
+      [relationshipA, humanBoundary.rows[0].message_order],
+    );
+    assert.equal(staleTwinAfterHuman.rows[0].count, 0);
+
     await db.query("UPDATE creator_personas SET active = false WHERE creator_id = $1 AND key = $2", [creatorA, personaKey]);
     assert.equal(await getActivePersona(creatorA, personaKey), null);
     assert.equal((await getCreatorPersonas(creatorA)).find((p) => p.key === personaKey)?.active, false);

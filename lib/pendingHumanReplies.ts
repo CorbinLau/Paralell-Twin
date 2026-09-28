@@ -4,6 +4,11 @@ import { getDb } from "./db";
 import { hasCanonConflict } from "./humanMemory";
 import { getActiveCreatorCanon } from "./creatorCanon";
 import { recordHumanAppearanceEvent } from "./relationshipEvents";
+import {
+  acquireChatTurn,
+  releaseChatTurn,
+  runSerializedChatTurn,
+} from "./chatBudget";
 
 export type PendingHumanReply = {
   id: string;
@@ -131,48 +136,73 @@ export async function getRecentResolvedReplies(creatorId: string) {
   }));
 }
 
-// Lock the pending row so concurrent sends cannot create two messages or memories.
+// Resolve ownership before waiting, then take the same relationship turn lock as
+// Subscriber/Twin chat. The pending row is locked only after the relationship
+// lock so Twin persistence and Human Send cannot deadlock in opposite order.
 export async function sendPendingHumanReply(creatorId: string, id: string, reply: string) {
+  const target = await getDb().query<{ relationship_id: string }>(
+    `SELECT p.relationship_id FROM pending_human_replies p
+      JOIN relationships r ON r.id = p.relationship_id
+      WHERE p.id = $1::uuid AND r.creator_id = $2
+        AND p.status IN ('pending', 'drafted')`,
+    [id, creatorId],
+  );
+  const relationshipId = target.rows[0]?.relationship_id;
+  if (!relationshipId) return null;
+
   const creatorCanon = await getActiveCreatorCanon(creatorId);
-  const client = await getDb().connect();
-  try {
-    await client.query("BEGIN");
-    const pending = await client.query<{ status: string; relationship_id: string }>(
-      `SELECT p.status, p.relationship_id FROM pending_human_replies p
-        JOIN relationships r ON r.id = p.relationship_id
-        WHERE p.id = $1::uuid AND r.creator_id = $2 FOR UPDATE OF p`,
-      [id, creatorId],
-    );
-    if (!pending.rows[0] || pending.rows[0].status === "resolved") {
-      await client.query("ROLLBACK");
-      return null;
-    }
-    const relationshipId = pending.rows[0].relationship_id;
-    const messageId = randomUUID();
-    const conflict = hasCanonConflict(reply, creatorCanon);
-    await client.query(
-      `INSERT INTO conversation_messages (id, relationship_id, role, source, content, pending_reply_id)
-       VALUES ($1, $2, 'creator', 'human', $3, $4::uuid)`,
-      [messageId, relationshipId, reply, id],
-    );
-    await client.query(
-      `INSERT INTO relationship_memories (id, relationship_id, source_message_id, content, authority, review_status)
-       VALUES ($1, $2, $3::uuid, $4, 'human_confirmed', $5)`,
-      [randomUUID(), relationshipId, messageId, reply, conflict ? "canon_conflict" : "clear"],
-    );
-    await recordHumanAppearanceEvent(client, relationshipId, messageId);
-    const updated = await client.query<{ resolved_at: Date }>(
-      `UPDATE pending_human_replies
-       SET status = 'resolved', resolved_at = now(), draft_reply = $1, draft_updated_at = now()
-       WHERE id = $2::uuid RETURNING resolved_at`,
-      [reply, id],
-    );
-    await client.query("COMMIT");
-    return { id, status: "resolved" as const, resolvedAt: updated.rows[0].resolved_at.toISOString(), needsReview: conflict };
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
+  const serialized = await runSerializedChatTurn(
+    relationshipId,
+    "wait",
+    { acquire: acquireChatTurn, release: releaseChatTurn },
+    async (client) => {
+      try {
+        await client.query("BEGIN");
+        const pending = await client.query<{ status: string }>(
+          `SELECT p.status FROM pending_human_replies p
+            JOIN relationships r ON r.id = p.relationship_id
+            WHERE p.id = $1::uuid AND r.creator_id = $2 AND p.relationship_id = $3
+            FOR UPDATE OF p`,
+          [id, creatorId, relationshipId],
+        );
+        if (!pending.rows[0] || pending.rows[0].status === "resolved") {
+          await client.query("ROLLBACK");
+          return null;
+        }
+        const messageId = randomUUID();
+        const conflict = hasCanonConflict(reply, creatorCanon);
+        await client.query(
+          `INSERT INTO conversation_messages (id, relationship_id, role, source, content, pending_reply_id)
+           VALUES ($1, $2, 'creator', 'human', $3, $4::uuid)`,
+          [messageId, relationshipId, reply, id],
+        );
+        await client.query(
+          `INSERT INTO relationship_memories (id, relationship_id, source_message_id, content, authority, review_status)
+           VALUES ($1, $2, $3::uuid, $4, 'human_confirmed', $5)`,
+          [randomUUID(), relationshipId, messageId, reply, conflict ? "canon_conflict" : "clear"],
+        );
+        await recordHumanAppearanceEvent(client, relationshipId, messageId);
+        const updated = await client.query<{ resolved_at: Date }>(
+          `UPDATE pending_human_replies
+           SET status = 'resolved', resolved_at = now(), draft_reply = $1, draft_updated_at = now()
+           WHERE id = $2::uuid RETURNING resolved_at`,
+          [reply, id],
+        );
+        await client.query("COMMIT");
+        return {
+          id,
+          status: "resolved" as const,
+          resolvedAt: updated.rows[0].resolved_at.toISOString(),
+          needsReview: conflict,
+        };
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      }
+    },
+  );
+  if (!serialized.acquired) {
+    throw new Error("Waiting relationship turn lock was not acquired.");
   }
+  return serialized.value;
 }

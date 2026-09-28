@@ -1,23 +1,31 @@
 import type { PoolClient } from "pg";
 import { getDb } from "./db";
 
+export type ChatTurnAcquireMode = "try" | "wait";
+
 // A PostgreSQL session lock spans the model call, including across app instances.
 // The caller MUST release the connection in a finally block.
-export async function acquireChatTurn(relationshipId: string): Promise<PoolClient | null> {
-  const client = await getDb().connect();
-  try {
-    const result = await client.query<{ acquired: boolean }>(
-      "SELECT pg_try_advisory_lock(hashtextextended($1, 6106)) AS acquired",
-      [relationshipId],
-    );
-    if (!result.rows[0]?.acquired) {
+export async function acquireChatTurn(
+  relationshipId: string,
+  mode: ChatTurnAcquireMode = "try",
+): Promise<PoolClient | null> {
+  for (;;) {
+    const client = await getDb().connect();
+    try {
+      const result = await client.query<{ acquired: boolean }>(
+        "SELECT pg_try_advisory_lock(hashtextextended($1, 6106)) AS acquired",
+        [relationshipId],
+      );
+      if (result.rows[0]?.acquired) return client;
       client.release();
-      return null;
+      if (mode === "try") return null;
+    } catch (error) {
+      client.release();
+      throw error;
     }
-    return client;
-  } catch (error) {
-    client.release();
-    throw error;
+    // A waiting Human Send must not occupy the bounded database pool while the
+    // active Twin turn needs another connection to read or persist its result.
+    await new Promise((resolve) => setTimeout(resolve, 25));
   }
 }
 
@@ -54,5 +62,25 @@ export async function releaseChatTurn(client: PoolClient, relationshipId: string
   } catch {
     // A failed unlock must not return a possibly locked connection to the pool.
     client.release(true);
+  }
+}
+
+export type ChatTurnLockManager<TLock> = {
+  acquire: (relationshipId: string, mode: ChatTurnAcquireMode) => Promise<TLock | null>;
+  release: (lock: TLock, relationshipId: string) => Promise<void>;
+};
+
+export async function runSerializedChatTurn<TLock, TResult>(
+  relationshipId: string,
+  mode: ChatTurnAcquireMode,
+  lockManager: ChatTurnLockManager<TLock>,
+  operation: (lock: TLock) => Promise<TResult>,
+): Promise<{ acquired: false } | { acquired: true; value: TResult }> {
+  const lock = await lockManager.acquire(relationshipId, mode);
+  if (!lock) return { acquired: false };
+  try {
+    return { acquired: true, value: await operation(lock) };
+  } finally {
+    await lockManager.release(lock, relationshipId);
   }
 }
