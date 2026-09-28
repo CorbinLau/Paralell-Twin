@@ -27,6 +27,7 @@ import { runConversationTurn } from "@/lib/conversationTurn";
 import { getCreatorLinguisticProfile } from "@/lib/creatorFingerprintStore";
 import { getDb } from "@/lib/db";
 import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior } from "@/lib/relationshipContinuityStore";
+import { persistChatExchangeWithRecovery } from "@/lib/chatDurability";
 
 export async function POST(request: Request) {
   let body: {
@@ -115,20 +116,21 @@ export async function POST(request: Request) {
     };
 
     if (evaluation.status === "RED") {
-      let safeReply = evaluation.suggestedResponse;
-      try {
-        const turn = await runConversationTurn(immediateTurnInput);
-        safeReply = turn.response.text;
-        return NextResponse.json(await persistChatExchange(
-          relationship.id, message, turn.response.text, true, requestId,
-        ));
-      } catch {
+      const turn = await runConversationTurn(immediateTurnInput);
+      const persistence = await persistChatExchangeWithRecovery(
+        requestId,
+        (retryRequestId) => persistChatExchange(
+          relationship.id, message, turn.response.text, true, retryRequestId,
+        ),
+      );
+      if (!persistence.ok) {
         console.error("Could not persist the deferred question for the creator.");
-        return NextResponse.json({
-          reply: `${safeReply} I couldn't save this for the creator just now. Please try again later.`,
-          handoffSaved: false,
+        return NextResponse.json(persistence.body, {
+          status: persistence.status,
+          headers: { "Cache-Control": "no-store" },
         });
       }
+      return NextResponse.json(persistence.exchange);
     }
     const boundedReply = getBoundedYellowReply(message, evaluation, persona);
     if (boundedReply !== null) {

@@ -114,12 +114,7 @@ export default function ChatPage() {
         throw new Error("Chat request failed.");
       }
 
-      const data = await response.json() as { reply?: unknown; handoffSaved?: boolean; messages?: Message[] };
-      if (data.handoffSaved === false && typeof data.reply === "string") {
-        retryRequest.current = null;
-        setMessages((current) => [...current, { id: `local-${crypto.randomUUID()}`, sender: "them", text: data.reply as string }]);
-        return;
-      }
+      const data = await response.json() as { reply?: unknown; messages?: Message[] };
       if (typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error("Chat response was empty.");
       }

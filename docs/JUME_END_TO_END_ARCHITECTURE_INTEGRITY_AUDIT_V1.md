@@ -12,6 +12,8 @@
 
 **F-02 decision addendum:** Human approval on 2026-09-28 established the current-turn rule: an explicit Creator Send accepted by the server wins the Human reply boundary. Pending Human Reply now participates in the existing per-relationship serialization discipline. The separately approved adaptive Human Takeover direction is recorded under F-08 only and was not implemented.
 
+**F-03 decision addendum:** Human approval on 2026-09-28 established: **“Only durable events become Relationship Truth.”** RED/handoff persistence now receives one safe request-ID-preserving recovery attempt; persistent failure returns a non-success response without fabricated exchange data.
+
 ## 1. Executive summary
 
 The repository implements most of the persistent Creator/Subscriber relationship path: Clerk identity resolution, account-to-actor links, Creator profile and content management, Subscriber relationships, conversation authorization, Twin generation and authority gates, relationship-private continuity, Open Loops, protected-media authorization, human-authored messages, Creator dashboards, and relationship continuation.
@@ -33,6 +35,8 @@ The development MVP security gate remains **CLOSED only for its documented autho
 After the original audit, the F-01 HUMAN_GATE decision was approved and implemented as the narrow server-side environment boundary recorded below. Development mock behavior is preserved; non-Development requests now stop before authentication, request parsing, or database access. No payment integration or monetization redesign was introduced.
 
 F-02 was subsequently approved and implemented without changing the Conversation Surface: Pending Human Reply waits on the same relationship advisory-lock key used by Subscriber/Twin turns, then revalidates and commits. An in-flight Twin finishes before the Human Send is accepted; if the Human holds the relationship turn first, the existing Subscriber/Twin try-lock conflict prevents later stale persistence. No takeover state, timeout, adaptive inference, new response status, or client retry contract was added.
+
+F-03 was subsequently approved and implemented using the existing optimistic-error behavior rather than a new visible surface. The RED persistence transaction is retried once with the same request ID and already-generated reply. Persistent failure returns HTTP 503 with a retryable durability code and no `reply` or `messages`; the client removes the uncommitted optimistic bubble, restores the Subscriber text to the draft, and retains the request ID for a later safe retry. The legacy local false-success Creator reply was removed.
 
 ## 2. Scope and methodology
 
@@ -154,7 +158,7 @@ Boundary exceptions/risks are findings F-01 through F-10 below. No cross-Creator
 |---|---|---|---|---|---|---|
 | F-01 | **P1** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Subscription, entitlement, protected media, dashboard | Relationship Economy v0.1 | The original ordinary-route exposure was confirmed. Human approval made mock writes Development-only; both routes now fail closed before mutation outside Development. |
 | F-02 | **P1** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Human reply, conversation | Relationship Presence / conversation behavior | The original pending-reply lock bypass was confirmed. Pending Human Reply now waits on the existing relationship turn lock and cannot be crossed by stale Twin persistence after acceptance. |
-| F-03 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Conversation, API/UI failure semantics | Conversation Surface v0.3.1 / Slice 1 | RED persistence failure returns 200 and presents an unsaved local exchange. |
+| F-03 | **P2** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Conversation, API/UI failure semantics | Conversation Surface v0.3.1 / Slice 1 | The original false-success path was confirmed. Persistent RED persistence failure now returns 503 without fabricated exchange data after one idempotent recovery attempt. |
 | F-04 | **P2** | **CONFIRMED** | **AUTO_FIX_ELIGIBLE** | Protected Media/content | Protected Media is not frozen | A protected image could be relabelled as video, drifting from schema/storage truth. Fixed in this mission. |
 | F-05 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Protected Media deletion | Protected Media is not frozen | Object deletion precedes database deletion; a later DB failure leaves a live row pointing to a missing object. |
 | F-06 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Presence, Open Loops, continuation | Relationship Presence v0.2 | No production caller evaluates/delivers proactive Presence; only development simulation invokes the full path. |
@@ -191,11 +195,13 @@ No P0 finding was established. In particular, the audit did not confirm a cross-
 
 ### F-03 — failed RED persistence is presented as local success (P2)
 
-**Evidence:** in the RED branch, `app/api/chat/route.ts` catches generation/persistence failure and returns HTTP 200 with `reply` plus `handoffSaved:false`. `app/chat/[slug]/page.tsx` retains the optimistic Subscriber message and appends the returned Creator reply locally while clearing retry state. Neither row is guaranteed to exist in PostgreSQL; refresh loses the apparent exchange.
+**Evidence before fix:** in the RED branch, `app/api/chat/route.ts` caught generation/persistence failure and returned HTTP 200 with `reply` plus `handoffSaved:false`. `app/chat/[slug]/page.tsx` retained the optimistic Subscriber message and appended the returned Creator reply locally while clearing retry state. Neither row was guaranteed to exist in PostgreSQL; refresh lost the apparent exchange.
 
 **Reasoning/reproduction path:** cause `persistChatExchange` to fail after the RED question is classified. The server returns a success status, the UI renders both sides, and the Creator pending queue does not contain the question.
 
 **Smallest safe remediation:** either return a failure status and roll back optimistic UI, or explicitly represent an unsaved/retryable local state. This changes the frozen production conversation surface and failure UX, so it requires human acceptance.
+
+**Human decision and implemented remediation (2026-09-28):** only durable events become Relationship Truth. `persistChatExchange` already writes the Subscriber message, Pending Human Reply when RED, Twin boundary response, relationship continuity, and Open Loop effects within one PostgreSQL transaction. Failure before a confirmed commit rolls the transaction back; an ambiguous commit is recoverable through the existing unique `(relationship_id, request_id)` Subscriber row and linked reply lookup. The RED route now reuses the already-generated response and the same request ID for exactly one automatic persistence retry. If recovery succeeds, the normal committed exchange response is unchanged. If both attempts fail, the route returns HTTP 503 with `CHAT_PERSISTENCE_FAILED`, `retryable:true`, and the request ID, but no `reply`, `messages`, handoff-success flag, memory, or continuity claim. The client no longer recognizes the legacy `handoffSaved:false` success shape. Its existing non-success path removes the uncommitted optimistic bubble, restores the submitted text to the draft, retains the request ID, and shows the existing inline error. No new visible Conversation Surface, schema, event-state architecture, provider regeneration, or general offline queue was added.
 
 ### F-04 — protected-image media-type contract drift (P2, remediated)
 
@@ -300,19 +306,22 @@ F-01 was not automatically remediated. After explicit HUMAN_GATE approval, the t
 
 ### Human-approved F-02 remediation
 
-F-02 was implemented only after explicit HUMAN_GATE approval of the current-turn contract. Pending Human Reply uses a waiting mode on the existing relationship advisory lock; it does not create a second lock system or a Human Takeover subsystem. A database-free deterministic scheduler test establishes contention order without sleeps, and a disposable-database regression fixture records the real PostgreSQL message-order assertion when such a target is available. F-03 through F-10 were not remediated.
+F-02 was implemented only after explicit HUMAN_GATE approval of the current-turn contract. Pending Human Reply uses a waiting mode on the existing relationship advisory lock; it does not create a second lock system or a Human Takeover subsystem. A database-free deterministic scheduler test establishes contention order without sleeps, and a disposable-database regression fixture records the real PostgreSQL message-order assertion when such a target is available. At that checkpoint, F-03 through F-10 were not remediated.
+
+### Human-approved F-03 remediation
+
+F-03 was implemented only after explicit HUMAN_GATE approval of the durable Relationship Truth principle. Automatic recovery is limited to one persistence retry with the existing request ID; persistent failure uses the existing non-success client behavior and never presents an uncommitted Creator/Twin response. F-05 through F-10 were not remediated.
 
 ## 12. HUMAN_GATE findings
 
-F-01 and F-02 received the explicit human authorizations described above. Human review/authorization is still required before acting on:
+F-01, F-02, and F-03 received the explicit human authorizations described above. Human review/authorization is still required before acting on:
 
-1. **F-03:** approve the RED persistence-failure status and Subscriber retry presentation.
-2. **F-05:** choose protected-object deletion/reconciliation semantics and any schema lifecycle.
-3. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
-4. **F-07:** approve Gift idempotency semantics and any schema key.
-5. **F-08:** approve the implementation contract for the recorded adaptive Human Takeover direction before adding state, inference, controls, recommendations, or Creator-approved handoff speech.
-6. **F-09:** decide production provider fallback/observability policy.
-7. **F-10:** approve any commercial analytics uniqueness/schema change.
+1. **F-05:** choose protected-object deletion/reconciliation semantics and any schema lifecycle.
+2. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
+3. **F-07:** approve Gift idempotency semantics and any schema key.
+4. **F-08:** approve the implementation contract for the recorded adaptive Human Takeover direction before adding state, inference, controls, recommendations, or Creator-approved handoff speech.
+5. **F-09:** decide production provider fallback/observability policy.
+6. **F-10:** approve any commercial analytics uniqueness/schema change.
 
 No automatic deploy, production data mutation, major schema/product change, monetization change, After Dark/adult-policy change, or subsystem freeze was attempted.
 
@@ -349,7 +358,17 @@ F-02 remediation verification is recorded separately from the original audit run
 - The database-free F-02 test uses explicit promise barriers and a deterministic relationship-scoped lock manager; it does not use sleeps or timing assumptions.
 - The tenant database fixture now contains a real PostgreSQL contention regression that holds the Twin relationship lock, starts Pending Human Send, persists the in-flight Twin exchange, releases the lock, and asserts the accepted Human message has the later `message_order` with no later Twin row. It was not executed because no disposable Development database was confirmed.
 
-The earlier Slice 2 status remains separate repository evidence: its recorded latest verification was 222 passing tests and `READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_VISUAL_REVIEW`. This audit added one test, producing the 223-test safe run above; it does not visually accept or freeze Slice 2.
+F-03 remediation verification is recorded separately from the original audit run:
+
+- Focused deterministic durability tests: **4 passed, 0 failed**.
+- Relevant chat, handoff, authority, continuity, presentation, F-02 serialization, isolation, and tenant regression with `DATABASE_URL` unset: **59 tests discovered; 58 passed; 0 failed; 1 database-backed test skipped**.
+- F-02 serialization subset: **2 passed, 0 failed**.
+- Broad safe repository regression with `DATABASE_URL` unset: **233 tests discovered; 228 passed; 0 failed; 5 database-backed tests skipped**.
+- `tsc --noEmit`: passed when run after Next.js finished regenerating `.next/types`.
+- Next.js production build: passed; all application/API routes compiled and 22 static pages generated.
+- The focused tests inject first-attempt and persistent persistence failures without timing or database effects. They verify same-request-ID recovery, unchanged success, retryable 503 failure, absence of fabricated exchange fields, draft preservation, and removal of the legacy false-success shape.
+
+The earlier Slice 2 status remains separate repository evidence: its recorded latest verification was 222 passing tests and `READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_VISUAL_REVIEW`. The original audit added one test, producing its separately recorded 223-test safe run; later remediation totals do not visually accept or freeze Slice 2.
 
 ## 14. Remaining uncertainty
 
@@ -361,15 +380,15 @@ The earlier Slice 2 status remains separate repository evidence: its recorded la
 - F-08 now has approved future direction toward adaptive takeover and explicit Creator controls, but no implementation state machine, signal contract, lifecycle, or UI acceptance exists; it remains outside F-02.
 - Security CLOSED remains scoped evidence, not penetration testing or production certification.
 - F-01 route-boundary behavior is deterministically verified without a database; an end-to-end Development write was not freshly exercised because the available database target was not confirmed disposable.
+- F-03 does not add the preferred future per-message `SENDING`/`SENT`/`Couldn't send · Tap to retry` presentation or a general client/network retry queue. Persistent failure uses the existing inline error plus restored draft; any new visible status treatment remains a separate Conversation Surface HUMAN_GATE.
 
 ## 15. Recommended next actions, without making product decisions
 
-1. Human-review the scoped F-02 serialization implementation and verification evidence; do not interpret it as F-08 Human Takeover implementation or acceptance.
-2. Review the RED persistence-failure UI/API behavior against the frozen Conversation Surface and approve a retry-state contract before changing it.
-3. Specify a production Presence invocation boundary that reuses, rather than changes, frozen v0.2 decision/deduplication behavior.
-4. Define protected-media deletion recovery and Gift idempotency contracts before schema work.
-5. Convert the recorded F-08 direction into a separate implementation contract and HUMAN_GATE before adding takeover state, adaptive inference, controls, recommendations, or handoff speech.
-6. Decide provider fallback observability as an explicit product/operations decision.
-7. Run the five skipped database integration tests, including the F-02 PostgreSQL ordering regression, only after confirming the target is disposable Development data.
+1. Human-review the scoped F-03 durable-truth implementation and verification evidence; do not interpret it as acceptance of a new visible message-status surface.
+2. Specify a production Presence invocation boundary that reuses, rather than changes, frozen v0.2 decision/deduplication behavior.
+3. Define protected-media deletion recovery and Gift idempotency contracts before schema work.
+4. Convert the recorded F-08 direction into a separate implementation contract and HUMAN_GATE before adding takeover state, adaptive inference, controls, recommendations, or handoff speech.
+5. Decide provider fallback observability as an explicit product/operations decision.
+6. Run the five skipped database integration tests, including the F-02 PostgreSQL ordering regression, only after confirming the target is disposable Development data.
 
-The **next step only** is human review of the F-02 relationship-turn serialization implementation on this branch. F-03 through F-10 remain outside this remediation scope, and F-08 direction remains record-only.
+The **next step only** is human review of the F-03 durable Relationship Truth implementation on this branch. F-05 through F-10 remain outside this remediation scope, and any richer visible retry state requires a separate HUMAN_GATE.
