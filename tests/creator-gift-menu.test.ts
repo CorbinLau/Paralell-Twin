@@ -104,10 +104,12 @@ test("optional Gift context tags normalize safely and support just-because as a 
 });
 
 test("Gift send payload accepts optional context but rejects client price changes", () => {
+  const idempotencyKey = "00000000-0000-4000-8000-000000000001";
   assert.deepEqual(
     validateCreatorGiftSendPayload({
       slug: "sample-creator",
       giftId: "little-something",
+      idempotencyKey,
       sourceSurface: "relationship_home",
       contextTag: " Just Because ",
     }),
@@ -116,19 +118,33 @@ test("Gift send payload accepts optional context but rejects client price change
       payload: {
         slug: "sample-creator",
         giftId: "little-something",
+        idempotencyKey,
         sourceSurface: "relationship_home",
         contextTag: "just-because",
       },
     },
   );
   assert.equal(
-    validateCreatorGiftSendPayload({ slug: "sample-creator", giftId: "little-something" }).ok,
+    validateCreatorGiftSendPayload({ slug: "sample-creator", giftId: "little-something", idempotencyKey }).ok,
     true,
+  );
+  assert.deepEqual(
+    validateCreatorGiftSendPayload({ slug: "sample-creator", giftId: "little-something" }),
+    { ok: false, error: "Gift idempotency key is required." },
+  );
+  assert.deepEqual(
+    validateCreatorGiftSendPayload({
+      slug: "sample-creator",
+      giftId: "little-something",
+      idempotencyKey: "not-a-uuid",
+    }),
+    { ok: false, error: "Gift idempotency key is invalid." },
   );
   assert.equal(
     validateCreatorGiftSendPayload({
       slug: "sample-creator",
       giftId: "little-something",
+      idempotencyKey,
       amountCents: 1,
     }).ok,
     false,
@@ -316,6 +332,7 @@ test("Creator Gift menu persistence is Creator-scoped and preserves fallback for
     const giftEventId = randomUUID();
     await recordCreatorGiftEvent(client, {
       id: giftEventId,
+      idempotencyKey: randomUUID(),
       creatorId: creatorA,
       subscriberId,
       relationshipId: null,
@@ -369,6 +386,7 @@ test("Gift event snapshots supplied source and campaign context, and permits abs
   };
   const baseEvent = {
     id: randomUUID(),
+    idempotencyKey: randomUUID(),
     creatorId: "creator-a",
     subscriberId: "subscriber-a",
     relationshipId: "relationship-a",
@@ -388,6 +406,7 @@ test("Gift event snapshots supplied source and campaign context, and permits abs
   await recordCreatorGiftEvent(fakeDb as never, {
     ...baseEvent,
     id: randomUUID(),
+    idempotencyKey: randomUUID(),
     relationshipId: null,
     sourceSurface: null,
     contextTag: null,
@@ -398,14 +417,16 @@ test("Gift event snapshots supplied source and campaign context, and permits abs
   assert.equal(writes.length, 2);
   assert.ok(writes.every(({ sql }) => /INSERT INTO gift_events/.test(sql)));
   assert.match(writes[0].sql, /gift_item_id, gift_label_snapshot, source_surface, context_tag, campaign_id/);
-  assert.deepEqual(writes[0].values.slice(7), [
+  assert.match(writes[0].sql, /ON CONFLICT \(subscriber_id, idempotency_key\)/);
+  assert.deepEqual(writes[0].values.slice(7, 12), [
     "A little something",
     "relationship_home",
     "just-because",
     "00000000-0000-4000-8000-000000000001",
     "spring-thanks",
   ]);
-  assert.deepEqual(writes[1].values.slice(7), ["A little something", null, null, null, null]);
+  assert.equal(writes[0].values[12], baseEvent.idempotencyKey);
+  assert.deepEqual(writes[1].values.slice(7, 12), ["A little something", null, null, null, null]);
 });
 
 test("Gift menu writes do not issue relationship or sentiment mutations", async () => {

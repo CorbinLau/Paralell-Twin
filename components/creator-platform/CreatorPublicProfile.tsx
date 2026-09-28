@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CanonicalRelationshipProfile, {
@@ -11,12 +11,18 @@ import {
   type CreatorPublicProfilePayload,
   type RelationshipProfileViewModel,
 } from "@/lib/relationshipProfile";
+import {
+  clearCreatorGiftIdempotencyKey,
+  creatorGiftClientIntentKey,
+  retainCreatorGiftIdempotencyKey,
+} from "@/lib/creatorGiftIdempotency";
 import styles from "./platform.module.css";
 
 export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: string; campaignSlug?: string }) {
   const router = useRouter();
   const [model, setModel] = useState<RelationshipProfileViewModel | null>(null);
   const [error, setError] = useState("");
+  const pendingGiftKeys = useRef(new Map<string, string>());
 
   async function warmConversationNavigation() {
     if (process.env.NODE_ENV !== "development") return;
@@ -69,7 +75,12 @@ export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: str
     // The route component is keyed by slug navigation and reloads its profile here.
   }, [slug, campaignSlug, router]);
 
-  async function action(path: string, payload: object, next = false): Promise<string> {
+  async function action(
+    path: string,
+    payload: object,
+    next = false,
+    onConfirmedSuccess?: () => void,
+  ): Promise<string> {
     setError("");
     const response = await fetch(path, {
       method: "POST",
@@ -85,6 +96,11 @@ export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: str
       }
       throw new Error(result.error || "Action could not be completed.");
     }
+    if (path === "/api/creator-platform/gift" &&
+        (result.sent !== true || result.noRealPayment !== true)) {
+      throw new Error("Gift result could not be confirmed.");
+    }
+    onConfirmedSuccess?.();
     if (result.developmentPreview) {
       return "Development preview only. No payment was processed; existing conversation tools require a verified account link.";
     }
@@ -118,11 +134,30 @@ export default function CreatorPublicProfile({ slug, campaignSlug }: { slug: str
     continueConversation: () => action("/api/creator-platform/relationship", { slug }, true),
     sendGift: (giftId) => {
       if (!model.gifts.some((gift) => gift.id === giftId)) throw new Error("That Gift is not available.");
+      const sourceSurface = model.relationship.relationshipStarted
+        ? "relationship_home" as const
+        : "creator_profile" as const;
+      const intentKey = creatorGiftClientIntentKey({
+        slug,
+        giftId,
+        sourceSurface,
+        contextTag: null,
+      });
+      const idempotencyKey = retainCreatorGiftIdempotencyKey(
+        pendingGiftKeys.current,
+        intentKey,
+        () => crypto.randomUUID(),
+      );
       return action("/api/creator-platform/gift", {
         slug,
         giftId,
-        sourceSurface: model.relationship.relationshipStarted ? "relationship_home" : "creator_profile",
-      });
+        sourceSurface,
+        idempotencyKey,
+      }, false, () => clearCreatorGiftIdempotencyKey(
+        pendingGiftKeys.current,
+        intentKey,
+        idempotencyKey,
+      ));
     },
   };
 

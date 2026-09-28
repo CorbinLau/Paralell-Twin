@@ -552,12 +552,16 @@ CREATE TABLE IF NOT EXISTS gift_events (
   campaign_slug_snapshot text CHECK (
     campaign_slug_snapshot IS NULL OR campaign_slug_snapshot ~ '^[a-z0-9]+(-[a-z0-9]+)*$'
   ),
+  idempotency_key uuid,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS gift_events_by_creator
   ON gift_events (creator_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS gift_events_by_subscriber_creator
   ON gift_events (subscriber_id, creator_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS gift_events_subscriber_idempotency_key
+  ON gift_events (subscriber_id, idempotency_key)
+  WHERE idempotency_key IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS creator_gift_menu_items (
   creator_id text NOT NULL REFERENCES creators(id) ON DELETE CASCADE,

@@ -16,6 +16,8 @@
 
 **F-05 decision addendum:** Human approval on 2026-09-28 established: **“Access revocation first, physical deletion second.”** and **“Creator Delete is monotonic.”** A nullable `deletion_requested_at` is the approved durable deletion intent and cleanup-pending record; ordinary PATCH cannot reactivate marked content.
 
+**F-07 decision addendum:** Human approval on 2026-09-28 established: **“Same Subscriber + same Gift idempotency key → at most one durable Gift effect.”** New Development Gift intents use a client-generated UUID, while matching retries recover the committed result and conflicting reuse fails without commercial mutation.
+
 ## 1. Executive summary
 
 The repository implements most of the persistent Creator/Subscriber relationship path: Clerk identity resolution, account-to-actor links, Creator profile and content management, Subscriber relationships, conversation authorization, Twin generation and authority gates, relationship-private continuity, Open Loops, protected-media authorization, human-authored messages, Creator dashboards, and relationship continuation.
@@ -41,6 +43,8 @@ F-02 was subsequently approved and implemented without changing the Conversation
 F-03 was subsequently approved and implemented using the existing optimistic-error behavior rather than a new visible surface. The RED persistence transaction is retried once with the same request ID and already-generated reply. Persistent failure returns HTTP 503 with a retryable durability code and no `reply` or `messages`; the client removes the uncommitted optimistic bubble, restores the Subscriber text to the draft, and retains the request ID for a later safe retry. The legacy local false-success Creator reply was removed.
 
 F-05 was subsequently approved and implemented with the single authorized schema field. Creator-owned DELETE locks the item and commits `deletion_requested_at` plus `publication_state='DRAFT'` before object storage is touched. Storage or final database failure leaves the item durably unavailable and retryable with its protected metadata and key intact. Successful cleanup deletes the parent row and uses the existing cascade. No cancellation, worker, outbox, queue, sweeper, or background reconciliation was added.
+
+F-07 was subsequently approved and implemented with the single authorized nullable `gift_events.idempotency_key` field and Subscriber-scoped partial unique index. The client retains one UUID while a Gift outcome is uncertain. The transaction's unique Gift insert is the concurrency authority: only its winner records `GIFT_SENT`; matching replays return the stored Gift result and conflicting intent returns 409. F-01 remains the first route boundary, and no payment provider, payment-intent abstraction, outbox, queue, or worker was added.
 
 ## 2. Scope and methodology
 
@@ -166,7 +170,7 @@ Boundary exceptions/risks are findings F-01 through F-10 below. No cross-Creator
 | F-04 | **P2** | **CONFIRMED** | **AUTO_FIX_ELIGIBLE** | Protected Media/content | Protected Media is not frozen | A protected image could be relabelled as video, drifting from schema/storage truth. Fixed in this mission. |
 | F-05 | **P2** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Protected Media deletion | Protected Media is not frozen | The original object-first partial-failure window was confirmed. Durable deletion intent and access revocation now commit before idempotent physical cleanup. |
 | F-06 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Presence, Open Loops, continuation | Relationship Presence v0.2 | No production caller evaluates/delivers proactive Presence; only development simulation invokes the full path. |
-| F-07 | **P2** | **CONFIRMED** | **HUMAN_GATE** | Gifts, dashboard | Relationship Economy v0.1 | Gift POST is non-idempotent; retry can record duplicate Gift and commercial events. |
+| F-07 | **P2** | **CONFIRMED** | **HUMAN_GATE APPROVED / REMEDIATED** | Gifts, dashboard | Relationship Economy v0.1 | The original retry duplication was confirmed. Subscriber-scoped Gift keys now recover matching commits, reject conflicting reuse, and serialize concurrent requests to one durable Gift/commercial effect. |
 | F-08 | **P2** | **MEDIUM** | **HUMAN_GATE** | Human Takeover | Product/relationship semantics | Human-authored messages exist, but no durable takeover state is stored or honored by chat. Intended duration/semantics are not established. |
 | F-09 | **P3** | **HIGH** | **HUMAN_GATE** | LLM/fallback operations | Provider/conversation behavior | Local fallback is intentional, but production policy/telemetry is not durable; provider failure can silently change generation source. |
 | F-10 | **P3** | **HIGH** | **HUMAN_GATE** | Commercial analytics | Relationship Economy v0.1/schema | GET analytics deduplication uses check-then-insert without a uniqueness constraint, so concurrent views can duplicate events. |
@@ -241,6 +245,8 @@ No P0 finding was established. In particular, the audit did not confirm a cross-
 
 **Smallest safe remediation:** define a Subscriber-scoped Gift idempotency key and uniqueness/recovery contract. This changes frozen commercial semantics/schema and therefore requires HUMAN_GATE.
 
+**Human decision and implemented remediation (2026-09-28):** the approved contract is: **“Same Subscriber + same Gift idempotency key → at most one durable Gift effect.”** Migration `008_gift_idempotency.sql` adds nullable `gift_events.idempotency_key` and a partial unique index on `(subscriber_id, idempotency_key)` for non-null keys; historical rows may remain null. New Gift actions generate `crypto.randomUUID()` client-side and retain it until confirmed success. The route requires and validates the UUID, recovers a matching stored Gift with HTTP 200, returns HTTP 409 for Creator/Gift/source/context conflicts, and keeps initial creation at HTTP 201. `gift_events` and `creator_commercial_events` remain in one transaction. `INSERT ... ON CONFLICT DO NOTHING` makes the unique Gift row authoritative, and only the insert winner writes `GIFT_SENT`. F-01 remains the route's first operation and no real-payment, payment-intent, outbox, queue, worker, pricing, entitlement, dashboard-design, relationship-state, or Creator-sentiment behavior was added or changed.
+
 ### F-08 — Human Takeover has no durable state (P2)
 
 **Evidence:** messages preserve `source='human'` and Creator interfaces can send direct or pending replies. No schema field or active continuity state represents “Twin paused/taken over,” and `/api/chat` does not query such state. The only pending-human block found is an input to Presence evaluation, whose delivery caller is development-only.
@@ -281,13 +287,13 @@ Repository governance was preserved:
 - Development MVP Security gate: closed only for documented authorization/isolation scope; this audit does not broaden the claim.
 - Private Presence & Relationship Memory v0.1: preserved as frozen with incomplete canonical evidence.
 - Relationship Presence v0.2: frozen; its engine, lifecycle rules, and tests were not changed.
-- Relationship Economy v0.1: frozen. The F-01 route boundary was changed only after explicit human approval for this required production-safety guard; Development behavior, pricing, entitlement meaning, Gift meaning, and schema were preserved.
+- Relationship Economy v0.1: frozen. F-01 and F-07 changed only under their explicit scoped approvals. F-07 is a narrow versioned evolution adding one nullable Gift idempotency field/index and retry semantics; Gift meaning, pricing, entitlement, Top Supporter semantics, dashboard design, relationship depth, and Creator Sentiment Authority remain unchanged.
 - Messenger Lab v0.2 and Conversation Design System v1: frozen study files were not changed.
 - Production Conversation Migration Slice 1: accepted/frozen and untouched.
 - Production Conversation Migration Slice 2: remains implemented, ready for human visual review, and **NOT FROZEN**. No visual acceptance or freeze was inferred.
 - Protected Media v0.1: implemented/not frozen with incomplete freeze evidence. The only code remediation is within this non-frozen area and enforces an already explicit image-only invariant.
 
-No frozen subsystem was reopened for cleanup, and no status/freeze document was changed.
+No frozen subsystem was reopened for cleanup. The F-07 change is the explicitly approved versioned evolution recorded above; no status/freeze document was changed and no subsystem was frozen again.
 
 ## 11. Automatic remediations performed
 
@@ -322,15 +328,18 @@ F-03 was implemented only after explicit HUMAN_GATE approval of the durable Rela
 
 F-05 was implemented only after explicit HUMAN_GATE approval of the monotonic deletion contract and its single-field schema evolution. The content row itself is the temporary cleanup-pending record until successful object and parent-row deletion. Existing entitlement meaning, audience rules for active content, Creator ownership, private storage, and protected-media cascading remain unchanged. F-06 through F-10 were not remediated.
 
+### Human-approved F-07 remediation
+
+F-07 was implemented only after explicit HUMAN_GATE approval of the Subscriber-scoped key, replay, conflict, and schema contract. Deterministic tests cover validation, first creation, replay, conflict, intentional repeats, cross-Subscriber scope, injected concurrency, failure rollback, client key retention, aggregate count, and the unchanged F-01 boundary. A PostgreSQL concurrency fixture is present but was not run without a confirmed disposable Development database. F-06 and F-08 through F-10 were not remediated.
+
 ## 12. HUMAN_GATE findings
 
-F-01, F-02, F-03, and F-05 received the explicit human authorizations described above. Human review/authorization is still required before acting on:
+F-01, F-02, F-03, F-05, and F-07 received the explicit human authorizations described above. Human review/authorization is still required before acting on:
 
 1. **F-06:** approve a production Presence invocation architecture while preserving frozen v0.2 behavior.
-2. **F-07:** approve Gift idempotency semantics and any schema key.
-3. **F-08:** approve the implementation contract for the recorded adaptive Human Takeover direction before adding state, inference, controls, recommendations, or Creator-approved handoff speech.
-4. **F-09:** decide production provider fallback/observability policy.
-5. **F-10:** approve any commercial analytics uniqueness/schema change.
+2. **F-08:** approve the implementation contract for the recorded adaptive Human Takeover direction before adding state, inference, controls, recommendations, or Creator-approved handoff speech.
+3. **F-09:** decide production provider fallback/observability policy.
+4. **F-10:** approve any commercial analytics uniqueness/schema change.
 
 No automatic deploy, production data mutation, major schema/product change, monetization change, After Dark/adult-policy change, or subsystem freeze was attempted.
 
@@ -388,6 +397,18 @@ F-05 remediation verification is recorded separately from the original audit run
 - Deterministic fakes cover intent failure before storage, ordering, storage failure, retry, missing objects, final database failure, legacy content, and concurrent attempts. Source-contract assertions cover authentication order, tenant-scoped row locking, monotonic PATCH predicates, projection/delivery filtering, migration shape, and the existing cascade.
 - The migration and database cascade fixture were not executed because no disposable Development database was confirmed. No database or object-storage mutation occurred during verification.
 
+F-07 remediation verification is recorded separately from the original audit run:
+
+- Focused F-07, Gift-menu, and F-01 regression: **25 tests discovered; 23 passed; 0 failed; 2 database-backed tests skipped**.
+- Relevant Gift, commercial-event, campaign/dashboard-model, Relationship Economy, profile, and F-01 regression: **62 tests discovered; 60 passed; 0 failed; 2 database-backed tests skipped**.
+- F-01 environment-boundary subset: **4 passed; 0 failed**.
+- Broad safe repository regression with `DATABASE_URL` unset: **254 tests discovered; 247 passed; 0 failed; 7 database-backed tests skipped**.
+- `tsc --noEmit`: passed before and after the production build.
+- Next.js production build: passed; all application/API routes compiled and 22 static pages generated.
+- `git diff --check`: passed.
+- Deterministic fakes cover first creation, matching replay, conflicting reuse across every approved intent dimension, intentional repeated Gifts, cross-Subscriber key reuse, concurrent convergence, insert/commercial failure, aggregate count, and client retention/clearing. Source-contract assertions cover the F-01 order, existing authorization/entitlement/menu gates, migration shape, UUID generation, and client key transmission.
+- The real PostgreSQL uniqueness/concurrency fixture was not executed because no disposable migrated Development database was confirmed. Verification explicitly unset `DATABASE_URL`; no database mutation occurred.
+
 The earlier Slice 2 status remains separate repository evidence: its recorded latest verification was 222 passing tests and `READY_FOR_JUME_PRODUCTION_CONVERSATION_MIGRATION_SLICE_2_VISUAL_REVIEW`. The original audit added one test, producing its separately recorded 223-test safe run; later remediation totals do not visually accept or freeze Slice 2.
 
 ## 14. Remaining uncertainty
@@ -403,14 +424,14 @@ The earlier Slice 2 status remains separate repository evidence: its recorded la
 - F-03 does not add the preferred future per-message `SENDING`/`SENT`/`Couldn't send · Tap to retry` presentation or a general client/network retry queue. Persistent failure uses the existing inline error plus restored draft; any new visible status treatment remains a separate Conversation Surface HUMAN_GATE.
 - F-05 does not implement automatic/background cleanup. A marked row is safely retryable through another authorized DELETE, but a process crash requires a later request to resume physical cleanup.
 - F-05 cannot return historical idempotent success after the content row is fully gone; without an authorized deletion-result tombstone, a repeat after completed deletion or a lost success response returns the existing 404.
+- F-07's real PostgreSQL concurrent-insert fixture remains unexecuted until a disposable Development database with migration 008 is explicitly confirmed. The unique-index query shape and deterministic orchestration passed without database access.
 
 ## 15. Recommended next actions, without making product decisions
 
 1. Human-review the scoped F-05 monotonic deletion implementation and verification evidence; do not interpret it as approval for background reconciliation or deletion cancellation.
 2. Specify a production Presence invocation boundary that reuses, rather than changes, frozen v0.2 decision/deduplication behavior.
-3. Define Gift idempotency before schema work.
-4. Convert the recorded F-08 direction into a separate implementation contract and HUMAN_GATE before adding takeover state, adaptive inference, controls, recommendations, or handoff speech.
-5. Decide provider fallback observability as an explicit product/operations decision.
-6. Run the six skipped database integration tests, including the F-02 ordering and F-05 cascade fixtures, only after confirming the target is disposable Development data with migration 007 applied.
+3. Convert the recorded F-08 direction into a separate implementation contract and HUMAN_GATE before adding takeover state, adaptive inference, controls, recommendations, or handoff speech.
+4. Decide provider fallback observability as an explicit product/operations decision.
+5. Run the seven skipped database integration tests, including the F-02 ordering, F-05 cascade, and F-07 concurrency fixtures, only after confirming the target is disposable Development data with migrations through 008 applied.
 
-The **next step only** is human review of the F-05 monotonic Protected Media deletion implementation on this branch. F-06 through F-10 remain outside this remediation scope; background reconciliation and deletion cancellation require separate authorization.
+The **next step only** is human review of the scoped F-07 idempotent Gift checkpoint on this branch. F-06 and F-08 through F-10 remain outside this remediation scope; no payment integration or further Relationship Economy evolution is authorized.

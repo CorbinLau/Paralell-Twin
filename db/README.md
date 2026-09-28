@@ -6,7 +6,8 @@ from HTTP handlers, at startup, or during a build. Publishing handles the manage
 production schema diff.
 
 Creator Platform Foundation v0.1, Creator Promotions v0.1, Creator Gift Menu
-v0.1, and Gift Economy v0.1.1 are additive extensions. Their Development DDL is recorded in numbered
+v0.1, Gift Economy v0.1.1, and Subscriber-scoped Gift idempotency are additive
+extensions. Their Development DDL is recorded in numbered
 migrations under `migrations/`. Do not replay the legacy full schema against an
 existing database. Production schema changes are applied through the normal
 Publish diff, not by running these Development migrations against Production.
@@ -17,6 +18,10 @@ Gift menu configuration is separate from Treats, Offers, and relationship
 sentiment. Gift Economy v0.1.1 adds optional normalized context tags to Creator
 menu items and snapshots event context when a Gift is sent. Context tags are
 private Creator metadata; they do not drive automatic recommendations.
+Migration `008_gift_idempotency.sql` adds a nullable historical key and enforces
+at most one Gift effect for the same Subscriber and non-null Gift idempotency
+key. New Gift writes require a client-generated UUID; historical rows remain
+valid with a null key.
 
 `creators`, `subscribers`, and `relationships` remain separate business records.
 `account_links` connects a verified Clerk user ID to **one** existing Creator or

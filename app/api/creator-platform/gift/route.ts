@@ -6,11 +6,20 @@ import {
   isDevelopmentMockCommercialWriteAllowed,
 } from "@/lib/creatorPlatform";
 import {
+  classifyExistingCreatorGift,
+  persistIdempotentCreatorGift,
+  type CreatorGiftIntent,
+  type PersistedCreatorGift,
+} from "@/lib/creatorGiftIdempotency";
+import {
+  getCreatorGiftEventByIdempotencyKey,
+  recordCreatorGiftEvent,
+} from "@/lib/creatorGiftEventStore";
+import {
   selectContextualCreatorGift,
   validateCreatorGiftSendPayload,
 } from "@/lib/creatorGiftMenuModel";
 import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
-import { recordCreatorGiftEvent } from "@/lib/creatorGiftEventStore";
 import {
   attributionKeyForRequest,
   latestCampaignTouch,
@@ -20,6 +29,20 @@ import {
 import { getDb } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+function successfulGiftResponse(
+  gift: PersistedCreatorGift,
+  status: 200 | 201,
+  attribution: ReturnType<typeof attributionKeyForRequest>,
+) {
+  const response = NextResponse.json({
+    sent: true,
+    amountCents: gift.amountCents,
+    noRealPayment: true,
+  }, { status });
+  setAttributionCookie(response, attribution.key, attribution.shouldSetCookie);
+  return response;
+}
 
 export async function POST(request: Request) {
   if (!isDevelopmentMockCommercialWriteAllowed()) {
@@ -65,6 +88,28 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Mock Gifts are available after joining this Creator relationship." }, { status: 403 });
     }
     const creatorId = String(row.creator_id);
+    const intent: CreatorGiftIntent = {
+      creatorId,
+      giftItemId: giftRequest.giftId,
+      sourceSurface: giftRequest.sourceSurface ?? null,
+      contextTag: giftRequest.contextTag ?? null,
+    };
+    const existing = await getCreatorGiftEventByIdempotencyKey(
+      client,
+      subscriber.subscriberId,
+      giftRequest.idempotencyKey,
+    );
+    if (existing) {
+      const recovery = classifyExistingCreatorGift(existing, intent);
+      await client.query("ROLLBACK");
+      if (recovery.status === "conflict") {
+        return NextResponse.json({
+          error: "Gift idempotency key was already used for a different Gift.",
+          code: "GIFT_IDEMPOTENCY_CONFLICT",
+        }, { status: 409 });
+      }
+      return successfulGiftResponse(recovery.gift, 200, attribution);
+    }
     const giftMenu = await getCreatorGiftMenu(creatorId, client);
     const selection = selectContextualCreatorGift({
       creatorId,
@@ -87,43 +132,59 @@ export async function POST(request: Request) {
       selectedGift.amountCents,
     );
     const touch = await latestCampaignTouch(client, gift.creatorId, attribution.key);
-    await recordCreatorGiftEvent(client, {
-      id: randomUUID(),
-      creatorId: gift.creatorId,
-      subscriberId: gift.subscriberId,
-      relationshipId: gift.relationshipId,
-      giftItemId: selectedGift.id,
-      giftLabel: selectedGift.label,
-      amountCents: selectedGift.amountCents,
-      currency: selectedGift.currency,
-      sourceSurface: giftRequest.sourceSurface ?? null,
-      contextTag: selection.contextTag,
-      campaignId: touch?.campaignId ?? null,
-      campaignSlug: touch?.campaignSlug ?? null,
-    });
-    await recordCommercialEvent(client, {
-      id: randomUUID(),
-      eventType: "GIFT_SENT",
-      creatorId: gift.creatorId,
-      attributionKey: attribution.key,
-      subscriberId: gift.subscriberId,
-      relationshipId: gift.relationshipId,
-      touch,
-      surface: "PUBLIC_PROFILE",
-      details: {
+    const persistence = await persistIdempotentCreatorGift(intent, {
+      findExistingGift: () => getCreatorGiftEventByIdempotencyKey(
+        client,
+        gift.subscriberId,
+        giftRequest.idempotencyKey,
+      ),
+      insertGift: () => recordCreatorGiftEvent(client, {
+        id: randomUUID(),
+        idempotencyKey: giftRequest.idempotencyKey,
+        creatorId: gift.creatorId,
+        subscriberId: gift.subscriberId,
+        relationshipId: gift.relationshipId,
         giftItemId: selectedGift.id,
         giftLabel: selectedGift.label,
-        amountCents: gift.amountCents,
-        currency: gift.currency,
+        amountCents: selectedGift.amountCents,
+        currency: selectedGift.currency,
         sourceSurface: giftRequest.sourceSurface ?? null,
         contextTag: selection.contextTag,
+        campaignId: touch?.campaignId ?? null,
         campaignSlug: touch?.campaignSlug ?? null,
-      },
+      }),
+      recordCommercialEvent: () => recordCommercialEvent(client, {
+        id: randomUUID(),
+        eventType: "GIFT_SENT",
+        creatorId: gift.creatorId,
+        attributionKey: attribution.key,
+        subscriberId: gift.subscriberId,
+        relationshipId: gift.relationshipId,
+        touch,
+        surface: "PUBLIC_PROFILE",
+        details: {
+          giftItemId: selectedGift.id,
+          giftLabel: selectedGift.label,
+          amountCents: gift.amountCents,
+          currency: gift.currency,
+          sourceSurface: giftRequest.sourceSurface ?? null,
+          contextTag: selection.contextTag,
+          campaignSlug: touch?.campaignSlug ?? null,
+        },
+      }),
     });
+    if (persistence.status !== "created") {
+      await client.query("ROLLBACK");
+      if (persistence.status === "conflict") {
+        return NextResponse.json({
+          error: "Gift idempotency key was already used for a different Gift.",
+          code: "GIFT_IDEMPOTENCY_CONFLICT",
+        }, { status: 409 });
+      }
+      return successfulGiftResponse(persistence.gift, 200, attribution);
+    }
     await client.query("COMMIT");
-    const response = NextResponse.json({ sent: true, amountCents: gift.amountCents, noRealPayment: true }, { status: 201 });
-    setAttributionCookie(response, attribution.key, attribution.shouldSetCookie);
-    return response;
+    return successfulGiftResponse(persistence.gift, 201, attribution);
   } catch {
     await client.query("ROLLBACK").catch(() => undefined);
     return NextResponse.json({ error: "Mock Gift could not be saved." }, { status: 503 });

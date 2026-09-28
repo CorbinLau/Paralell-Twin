@@ -42,6 +42,7 @@ export type GiftMenuValidation =
 export type CreatorGiftSendPayload = {
   slug: string;
   giftId: string;
+  idempotencyKey: string;
   sourceSurface?: CreatorGiftSourceSurface;
   contextTag?: string;
 };
@@ -73,6 +74,8 @@ export type ContextualCreatorGiftSelection =
 
 const giftMenuIdPattern = /^[A-Za-z0-9_-]{1,80}$/;
 const giftContextTagPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const giftIdempotencyKeyPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const vulnerabilityContextWords = new Set([
   "loneliness",
   "lonely",
@@ -86,6 +89,10 @@ const vulnerabilityContextWords = new Set([
 
 export function isCreatorGiftMenuItemId(value: unknown): value is string {
   return typeof value === "string" && giftMenuIdPattern.test(value);
+}
+
+export function isCreatorGiftIdempotencyKey(value: unknown): value is string {
+  return typeof value === "string" && giftIdempotencyKeyPattern.test(value);
 }
 
 export function normalizeCreatorGiftContextTag(value: unknown): string | null {
@@ -209,8 +216,14 @@ export function validateCreatorGiftSendPayload(value: unknown): CreatorGiftSendP
     return { ok: false, error: "Choose an available Gift." };
   }
   const payload = value as Record<string, unknown>;
+  if (payload.idempotencyKey === undefined) {
+    return { ok: false, error: "Gift idempotency key is required." };
+  }
+  if (!isCreatorGiftIdempotencyKey(payload.idempotencyKey)) {
+    return { ok: false, error: "Gift idempotency key is invalid." };
+  }
   if (Object.keys(payload).some((key) =>
-    !["slug", "giftId", "sourceSurface", "contextTag"].includes(key)) ||
+    !["slug", "giftId", "idempotencyKey", "sourceSurface", "contextTag"].includes(key)) ||
       typeof payload.slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,79}$/.test(payload.slug) ||
       !isCreatorGiftMenuItemId(payload.giftId)) {
     return { ok: false, error: "Choose an available Gift." };
@@ -237,6 +250,7 @@ export function validateCreatorGiftSendPayload(value: unknown): CreatorGiftSendP
     payload: {
       slug: payload.slug,
       giftId: payload.giftId,
+      idempotencyKey: payload.idempotencyKey,
       ...(sourceSurface ? { sourceSurface } : {}),
       ...(contextTag ? { contextTag } : {}),
     },
