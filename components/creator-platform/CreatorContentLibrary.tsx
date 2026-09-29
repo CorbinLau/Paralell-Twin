@@ -5,6 +5,7 @@ import type { CreatorContentVisibility, CreatorTwinPermission } from "@/lib/crea
 import {
   creatorMediaAccessModeRequiresFutureRouting,
   creatorMediaAccessModeUsesPrice,
+  isCreatorMediaRoutingPermissionValid,
   type CreatorMediaAccessMode,
   type CreatorMediaRoutingStatus,
 } from "@/lib/creatorMediaLibrary";
@@ -143,6 +144,10 @@ export default function CreatorContentLibrary() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!isCreatorMediaRoutingPermissionValid(form)) {
+      setError("Choose “Allow my JUME to share this” or turn routing off before saving.");
+      return;
+    }
     setSaving(true);
     setError("");
     setNotice("");
@@ -364,16 +369,25 @@ export default function CreatorContentLibrary() {
                 type="checkbox"
                 checked={form.routingStatus === "READY_FOR_ROUTING"}
                 disabled={!uploadFile && !form.mediaReference.startsWith("/api/media/")}
-                onChange={(event) => setForm({
-                  ...form,
-                  routingStatus: event.target.checked ? "READY_FOR_ROUTING" : "INACTIVE",
-                })}
+                onChange={(event) => {
+                  const ready = event.target.checked;
+                  setForm({
+                    ...form,
+                    routingStatus: ready ? "READY_FOR_ROUTING" : "INACTIVE",
+                    twinPermission: ready ? "TWIN_ALLOWED" : form.twinPermission,
+                  });
+                }}
               />
               <span>
-                <strong>Ready for future routing</strong>
-                <small>Requires a private uploaded file. This does not send the media to anyone.</small>
+                <strong>Allow my JUME to share this</strong>
+                <small>Marks this ready for routing and permits your authorized Twin to surface it in eligible private relationships. Audience and entitlement checks still apply.</small>
               </span>
             </label>
+            {!isCreatorMediaRoutingPermissionValid(form) && (
+              <span className={styles.fieldNote} role="alert">
+                Ready-for-routing media cannot remain Human only. Allow your JUME to share it, or turn routing off.
+              </span>
+            )}
 
             <label>
               Audience
@@ -402,13 +416,20 @@ export default function CreatorContentLibrary() {
               )}
             </label>
             <label>
-              Can your Twin use this?
+              JUME sharing permission
               <select
                 value={form.twinPermission}
-                onChange={(event) => setForm({ ...form, twinPermission: event.target.value as CreatorTwinPermission })}
+                onChange={(event) => {
+                  const twinPermission = event.target.value as CreatorTwinPermission;
+                  setForm({
+                    ...form,
+                    twinPermission,
+                    routingStatus: twinPermission === "HUMAN_ONLY" ? "INACTIVE" : form.routingStatus,
+                  });
+                }}
               >
-                <option value="TWIN_ALLOWED">Twin may use this</option>
-                <option value="HUMAN_ONLY">Human only</option>
+                <option value="TWIN_ALLOWED">Allow my JUME to share this</option>
+                <option value="HUMAN_ONLY">Human only — do not route</option>
               </select>
               <span className={styles.fieldNote}>
                 Human only lets you share this personally with your selected audience, but prevents the Twin and proactive Presence from autonomously selecting or sending this moment.

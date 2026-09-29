@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import {
   creatorMediaAccessModeRequiresFutureRouting,
   isCreatorMediaRoutable,
+  isCreatorMediaRoutingPermissionValid,
   parseCreatorMediaMetadata,
 } from "../lib/creatorMediaLibrary";
 
@@ -76,6 +77,21 @@ test("only active protected inventory is considered routable", () => {
   }), false);
 });
 
+test("ready-for-routing media requires explicit Twin permission", () => {
+  assert.equal(isCreatorMediaRoutingPermissionValid({
+    routingStatus: "READY_FOR_ROUTING",
+    twinPermission: "HUMAN_ONLY",
+  }), false);
+  assert.equal(isCreatorMediaRoutingPermissionValid({
+    routingStatus: "READY_FOR_ROUTING",
+    twinPermission: "TWIN_ALLOWED",
+  }), true);
+  assert.equal(isCreatorMediaRoutingPermissionValid({
+    routingStatus: "INACTIVE",
+    twinPermission: "HUMAN_ONLY",
+  }), true);
+});
+
 test("upload, management, schema, and UI encode the targeted pilot boundary", () => {
   const upload = source("app/api/creator-platform/content/upload/route.ts");
   const itemRoute = source("app/api/creator-platform/content/[id]/route.ts");
@@ -96,7 +112,7 @@ test("upload, management, schema, and UI encode the targeted pilot boundary", ()
   assert.match(contentRoute, /Upload a private media file before making it ready for routing/);
   assert.match(deliveryRoute, /decideProtectedMediaAccess/);
   assert.match(deliveryRoute, /X-Content-Type-Options/);
-  assert.match(library, /Ready for future routing/);
+  assert.match(library, /Allow my JUME to share this/);
   assert.match(library, /PPV price \(USD\)/);
   assert.match(library, /Theme:/);
   assert.match(dashboard, /Open Media Library/);
@@ -104,6 +120,20 @@ test("upload, management, schema, and UI encode the targeted pilot boundary", ()
   assert.match(schema, /routing_status text NOT NULL DEFAULT 'INACTIVE'/);
   assert.match(migration, /creator_content_items_routing_deletion_check/);
   assert.doesNotMatch(migration, /DELETE FROM|DROP TABLE|TRUNCATE/);
+});
+
+test("upload, edit, and Creator UI enforce the same routing permission invariant", () => {
+  const upload = source("app/api/creator-platform/content/upload/route.ts");
+  const itemRoute = source("app/api/creator-platform/content/[id]/route.ts");
+  const library = source("components/creator-platform/CreatorContentLibrary.tsx");
+  for (const route of [upload, itemRoute]) {
+    assert.match(route, /isCreatorMediaRoutingPermissionValid/);
+    assert.match(route, /Allow your JUME to share this before making it ready for routing/);
+  }
+  assert.match(library, /twinPermission: ready \? "TWIN_ALLOWED" : form\.twinPermission/);
+  assert.match(library, /twinPermission === "HUMAN_ONLY" \? "INACTIVE" : form\.routingStatus/);
+  assert.match(library, /Human only — do not route/);
+  assert.match(library, /Audience and entitlement checks still apply/);
 });
 
 test("future-only access metadata cannot silently activate an existing delivery audience", () => {

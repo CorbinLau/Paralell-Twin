@@ -83,3 +83,10 @@ export function isCreatorMediaRoutable(item: {
     item.deletionRequestedAt === null &&
     item.hasProtectedMedia;
 }
+
+export function isCreatorMediaRoutingPermissionValid(input: {
+  routingStatus: CreatorMediaRoutingStatus;
+  twinPermission: "TWIN_ALLOWED" | "HUMAN_ONLY";
+}): boolean {
+  return input.routingStatus !== "READY_FOR_ROUTING" || input.twinPermission === "TWIN_ALLOWED";
+}

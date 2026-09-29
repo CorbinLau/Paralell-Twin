@@ -14,6 +14,7 @@ import { getProtectedMediaStorage } from "@/lib/protectedMediaStorage";
 import type { CreatorContentVisibility, CreatorTwinPermission } from "@/lib/creatorPlatform";
 import {
   creatorMediaAccessModeRequiresFutureRouting,
+  isCreatorMediaRoutingPermissionValid,
   parseCreatorMediaMetadata,
 } from "@/lib/creatorMediaLibrary";
 
@@ -103,6 +104,14 @@ export async function POST(request: Request) {
   }
   if (!metadata.ok) {
     return NextResponse.json({ error: "Check the media theme, access mode, price, and routing status." }, { status: 400 });
+  }
+  if (!isCreatorMediaRoutingPermissionValid({
+    routingStatus: metadata.value.routingStatus,
+    twinPermission: twinPermission as CreatorTwinPermission,
+  })) {
+    return NextResponse.json({
+      error: "Allow your JUME to share this before making it ready for routing.",
+    }, { status: 400 });
   }
   if (
     creatorMediaAccessModeRequiresFutureRouting(metadata.value.accessMode) &&

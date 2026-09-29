@@ -137,6 +137,16 @@ test("routing relevance never bypasses existing entitlement or unfinished PPV ac
   }), actor());
   assert.equal(ppv.locked, true);
   assert.equal("mediaReference" in ppv, false);
+
+  const draft = projectRoutedMediaForSubscriber(candidate({
+    publicationState: "DRAFT",
+  }), actor([{
+    creatorId: "creator-mia",
+    subscriberId: "subscriber-alex",
+    status: "ACTIVE",
+  }]));
+  assert.equal(draft.locked, true);
+  assert.equal("mediaReference" in draft, false);
 });
 
 test("the endpoint derives Creator and relationship scope from authenticated access", () => {
