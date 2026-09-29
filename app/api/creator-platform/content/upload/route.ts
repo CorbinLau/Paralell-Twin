@@ -4,14 +4,18 @@ import type { PoolClient } from "pg";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
 import { getDb } from "@/lib/db";
 import {
-  PROTECTED_IMAGE_MAX_BYTES,
+  PROTECTED_MEDIA_MAX_BYTES,
   protectedMediaObjectKey,
   protectedMediaReference,
   sanitizeOriginalFilename,
-  validateProtectedImage,
+  validateProtectedMedia,
 } from "@/lib/protectedMedia";
 import { getProtectedMediaStorage } from "@/lib/protectedMediaStorage";
 import type { CreatorContentVisibility, CreatorTwinPermission } from "@/lib/creatorPlatform";
+import {
+  creatorMediaAccessModeRequiresFutureRouting,
+  parseCreatorMediaMetadata,
+} from "@/lib/creatorMediaLibrary";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,10 +24,11 @@ const visibilityValues: readonly CreatorContentVisibility[] = [
   "PUBLIC", "SUBSCRIBER", "APP_ELIGIBLE", "SPECIFIC_RELATIONSHIP", "CREATOR_ONLY",
 ];
 const twinPermissionValues: readonly CreatorTwinPermission[] = ["TWIN_ALLOWED", "HUMAN_ONLY"];
-const maximumFormBytes = PROTECTED_IMAGE_MAX_BYTES + 64 * 1024;
+const maximumFormBytes = PROTECTED_MEDIA_MAX_BYTES + 64 * 1024;
 const allowedFields = new Set([
-  "file", "caption", "teaser", "visibility", "twinPermission",
-  "publicationState", "specificRelationshipId", "sortOrder",
+  "file", "mediaType", "caption", "teaser", "visibility", "twinPermission",
+  "publicationState", "specificRelationshipId", "sortOrder", "theme", "accessMode",
+  "ppvPriceCents", "routingStatus",
 ]);
 
 function readText(form: FormData, key: string, fallback = ""): string | null {
@@ -45,14 +50,14 @@ export async function POST(request: Request) {
 
   const contentLength = request.headers.get("content-length");
   if (contentLength && /^\d+$/.test(contentLength) && Number(contentLength) > maximumFormBytes) {
-    return NextResponse.json({ error: "Choose an image smaller than 10 MB." }, { status: 413 });
+    return NextResponse.json({ error: "Choose a photo or video smaller than 10 MB." }, { status: 413 });
   }
 
   let form: FormData;
   try {
     form = await request.formData();
   } catch {
-    return NextResponse.json({ error: "Choose an image to upload." }, { status: 400 });
+    return NextResponse.json({ error: "Choose a photo or video to upload." }, { status: 400 });
   }
   for (const key of form.keys()) {
     if (!allowedFields.has(key)) return NextResponse.json({ error: "Invalid upload fields." }, { status: 400 });
@@ -61,12 +66,13 @@ export async function POST(request: Request) {
   const fileValues = form.getAll("file");
   const file = fileValues.length === 1 ? fileValues[0] : null;
   if (!(file instanceof File)) {
-    return NextResponse.json({ error: "Choose one image file." }, { status: 400 });
+    return NextResponse.json({ error: "Choose one photo or video file." }, { status: 400 });
   }
-  if (file.size > PROTECTED_IMAGE_MAX_BYTES || file.size < 1) {
-    return NextResponse.json({ error: "Choose an image smaller than 10 MB." }, { status: 413 });
+  if (file.size > PROTECTED_MEDIA_MAX_BYTES || file.size < 1) {
+    return NextResponse.json({ error: "Choose a photo or video smaller than 10 MB." }, { status: 413 });
   }
 
+  const declaredMediaType = readText(form, "mediaType");
   const caption = readText(form, "caption");
   const teaser = readText(form, "teaser");
   const visibility = readText(form, "visibility");
@@ -75,8 +81,15 @@ export async function POST(request: Request) {
   const specificRelationshipId = readText(form, "specificRelationshipId");
   const sortOrderValue = readText(form, "sortOrder", "0");
   const sortOrder = sortOrderValue === null ? Number.NaN : Number(sortOrderValue);
+  const metadata = parseCreatorMediaMetadata({
+    theme: readText(form, "theme"),
+    accessMode: readText(form, "accessMode"),
+    ppvPriceCents: readText(form, "ppvPriceCents"),
+    routingStatus: readText(form, "routingStatus"),
+  });
 
   if (
+    (declaredMediaType !== "PHOTO" && declaredMediaType !== "VIDEO") ||
     caption === null || caption.length > 500 ||
     teaser === null || teaser.length > 500 ||
     visibility === null || !visibilityValues.includes(visibility as CreatorContentVisibility) ||
@@ -87,6 +100,15 @@ export async function POST(request: Request) {
     (visibility === "SPECIFIC_RELATIONSHIP" ? !specificRelationshipId : specificRelationshipId !== "")
   ) {
     return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
+  }
+  if (!metadata.ok) {
+    return NextResponse.json({ error: "Check the media theme, access mode, price, and routing status." }, { status: 400 });
+  }
+  if (
+    creatorMediaAccessModeRequiresFutureRouting(metadata.value.accessMode) &&
+    (visibility !== "CREATOR_ONLY" || publicationState !== "DRAFT")
+  ) {
+    return NextResponse.json({ error: "That pilot access mode must remain private until Content Routing is implemented." }, { status: 400 });
   }
 
   if (visibility === "SPECIFIC_RELATIONSHIP") {
@@ -110,16 +132,19 @@ export async function POST(request: Request) {
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
-    return NextResponse.json({ error: "The image could not be read." }, { status: 400 });
+    return NextResponse.json({ error: "The media could not be read." }, { status: 400 });
   }
-  const validation = validateProtectedImage(file.type, file.size, bytes);
+  const validation = validateProtectedMedia(file.type, file.size, bytes);
   if (!validation.ok) {
     const message = validation.reason === "unsupported_mime_type"
-      ? "Use a JPEG, PNG, or WebP image."
+      ? "Use a JPEG, PNG, WebP, MP4, or WebM file."
       : validation.reason === "invalid_size"
-        ? "Choose an image smaller than 10 MB."
-        : "The image contents do not match the selected file type.";
+        ? "Choose a photo or video smaller than 10 MB."
+        : "The media contents do not match the selected file type.";
     return NextResponse.json({ error: message }, { status: 400 });
+  }
+  if (validation.mediaType !== declaredMediaType) {
+    return NextResponse.json({ error: "The selected media type does not match the uploaded file." }, { status: 400 });
   }
 
   const mediaId = randomUUID();
@@ -132,10 +157,10 @@ export async function POST(request: Request) {
   try {
     const upload = await storage.uploadFromBytes(storageObjectKey, Buffer.from(bytes));
     if (!upload.ok) {
-      return NextResponse.json({ error: "Private image storage is temporarily unavailable." }, { status: 503 });
+      return NextResponse.json({ error: "Private media storage is temporarily unavailable." }, { status: 503 });
     }
   } catch {
-    return NextResponse.json({ error: "Private image storage is temporarily unavailable." }, { status: 503 });
+    return NextResponse.json({ error: "Private media storage is temporarily unavailable." }, { status: 503 });
   }
 
   const db = getDb();
@@ -148,18 +173,22 @@ export async function POST(request: Request) {
     await client.query(
       `INSERT INTO creator_content_items
         (id, creator_id, media_type, media_reference, caption, teaser, visibility, twin_permission,
-         publication_state, specific_relationship_id, sort_order)
-       VALUES ($1, $2, 'PHOTO', $3, $4, $5, $6, $7, $8, $9, $10)`,
+         publication_state, specific_relationship_id, sort_order, theme, access_mode,
+         ppv_price_cents, routing_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
       [
-        contentItemId, creatorId, mediaReference, caption.trim(), teaser.trim(), visibility,
-        twinPermission, publicationState, specificRelationshipId || null, sortOrder,
+        contentItemId, creatorId, validation.mediaType, mediaReference, caption.trim(), teaser.trim(),
+        visibility, twinPermission, publicationState, specificRelationshipId || null, sortOrder,
+        metadata.value.theme, metadata.value.accessMode, metadata.value.ppvPriceCents,
+        metadata.value.routingStatus,
       ],
     );
     await client.query(
       `INSERT INTO creator_protected_media
         (id, creator_id, content_item_id, storage_object_key, media_type, mime_type, original_filename, size_bytes)
-       VALUES ($1, $2, $3, $4, 'PHOTO', $5, $6, $7)`,
-      [mediaId, creatorId, contentItemId, storageObjectKey, validation.mimeType, filename, bytes.byteLength],
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [mediaId, creatorId, contentItemId, storageObjectKey, validation.mediaType,
+        validation.mimeType, filename, bytes.byteLength],
     );
     await client.query("COMMIT");
     transactionStarted = false;
@@ -170,7 +199,7 @@ export async function POST(request: Request) {
     if (!cleanup?.ok && process.env.NODE_ENV === "development") {
       console.warn("[protected-media-upload-cleanup]", { mediaId, cleanupFailed: true });
     }
-    return NextResponse.json({ error: "The image could not be saved." }, { status: 503 });
+    return NextResponse.json({ error: "The media could not be saved." }, { status: 503 });
   } finally {
     client?.release();
   }

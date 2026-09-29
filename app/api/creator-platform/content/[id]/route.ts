@@ -6,6 +6,10 @@ import {
   type CreatorContentVisibility,
   type CreatorTwinPermission,
 } from "@/lib/creatorPlatform";
+import {
+  creatorMediaAccessModeRequiresFutureRouting,
+  parseCreatorMediaMetadata,
+} from "@/lib/creatorMediaLibrary";
 import { getDb } from "@/lib/db";
 import {
   isProtectedMediaContentTypeCompatible,
@@ -48,7 +52,7 @@ async function persistDeletionIntent(
     await client.query(
       `UPDATE creator_content_items
        SET deletion_requested_at = COALESCE(deletion_requested_at, now()),
-           publication_state = 'DRAFT', updated_at = now()
+           publication_state = 'DRAFT', routing_status = 'INACTIVE', updated_at = now()
        WHERE id = $1 AND creator_id = $2`,
       [contentItemId, creatorId],
     );
@@ -74,6 +78,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (Object.keys(body).some((key) => ![
     "mediaType", "mediaReference", "caption", "teaser", "visibility",
     "twinPermission", "publicationState", "specificRelationshipId", "sortOrder",
+    "theme", "accessMode", "ppvPriceCents", "routingStatus",
   ].includes(key)) ||
       !mediaTypes.includes(String(body.mediaType)) || typeof body.mediaReference !== "string" || !isValidMediaReference(body.mediaReference) ||
       typeof body.caption !== "string" || body.caption.length > 500 || typeof body.teaser !== "string" || body.teaser.length > 500 ||
@@ -85,13 +90,30 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         : body.specificRelationshipId !== null)) {
     return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
   }
+  const metadata = parseCreatorMediaMetadata({
+    theme: body.theme,
+    accessMode: body.accessMode,
+    ppvPriceCents: body.ppvPriceCents,
+    routingStatus: body.routingStatus,
+  });
+  if (!metadata.ok) {
+    return NextResponse.json({ error: "Check the media theme, access mode, price, and routing status." }, { status: 400 });
+  }
+  if (
+    creatorMediaAccessModeRequiresFutureRouting(metadata.value.accessMode) &&
+    (body.visibility !== "CREATOR_ONLY" || body.publicationState !== "DRAFT")
+  ) {
+    return NextResponse.json({ error: "That pilot access mode must remain private until Content Routing is implemented." }, { status: 400 });
+  }
   try {
     const existing = await getDb().query<{
       creator_id: string;
       protected_media_id: string | null;
+      protected_media_type: string | null;
       deletion_requested_at: Date | null;
     }>(
-      `SELECT i.creator_id, i.deletion_requested_at, pm.id AS protected_media_id
+      `SELECT i.creator_id, i.deletion_requested_at, pm.id AS protected_media_id,
+              pm.media_type AS protected_media_type
        FROM creator_content_items i
        LEFT JOIN creator_protected_media pm ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
        WHERE i.id = $1`,
@@ -108,10 +130,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       (existingProtectedId && requestedProtectedId !== existingProtectedId) ||
       (!existingProtectedId && requestedProtectedId !== null)
     ) {
-      return NextResponse.json({ error: "Uploaded image references cannot be changed here." }, { status: 400 });
+      return NextResponse.json({ error: "Uploaded media references cannot be changed here." }, { status: 400 });
     }
-    if (!isProtectedMediaContentTypeCompatible(String(body.mediaType), existingProtectedId)) {
-      return NextResponse.json({ error: "Uploaded images must remain photo content." }, { status: 400 });
+    if (!isProtectedMediaContentTypeCompatible(
+      String(body.mediaType),
+      existingProtectedId,
+      existing.rows[0].protected_media_type,
+    )) {
+      return NextResponse.json({ error: "Uploaded media type cannot be changed." }, { status: 400 });
+    }
+    if (metadata.value.routingStatus === "READY_FOR_ROUTING" && !existingProtectedId) {
+      return NextResponse.json({ error: "Upload a private media file before making it ready for routing." }, { status: 400 });
     }
     if (body.visibility === "SPECIFIC_RELATIONSHIP") {
       const target = await getDb().query(
@@ -122,10 +151,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     const saved = await getDb().query(
       `UPDATE creator_content_items SET media_type=$1, media_reference=$2, caption=$3, teaser=$4,
-        visibility=$5, twin_permission=$6, publication_state=$7, specific_relationship_id=$8, sort_order=$9, updated_at=now()
-       WHERE id=$10 AND creator_id=$11 AND deletion_requested_at IS NULL`,
+        visibility=$5, twin_permission=$6, publication_state=$7, specific_relationship_id=$8,
+        sort_order=$9, theme=$10, access_mode=$11, ppv_price_cents=$12, routing_status=$13,
+        updated_at=now()
+       WHERE id=$14 AND creator_id=$15 AND deletion_requested_at IS NULL`,
       [body.mediaType, body.mediaReference.trim(), body.caption.trim(), body.teaser.trim(), body.visibility,
-        body.twinPermission, body.publicationState, body.specificRelationshipId, body.sortOrder, id, creatorId],
+        body.twinPermission, body.publicationState, body.specificRelationshipId, body.sortOrder,
+        metadata.value.theme, metadata.value.accessMode, metadata.value.ppvPriceCents,
+        metadata.value.routingStatus, id, creatorId],
     );
     if (saved.rowCount !== 1) {
       return NextResponse.json({ error: "Content item is being removed." }, { status: 409 });
@@ -165,7 +198,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     }
     if (result.status === "storage_failed") {
       return NextResponse.json({
-        error: "Private image storage is temporarily unavailable.",
+        error: "Private media storage is temporarily unavailable.",
         retryable: true,
       }, { status: 503 });
     }

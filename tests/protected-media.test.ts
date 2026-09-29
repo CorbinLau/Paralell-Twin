@@ -5,17 +5,20 @@ import {
   decideProtectedMediaAccess,
   isProtectedMediaContentTypeCompatible,
   PROTECTED_IMAGE_MAX_BYTES,
+  PROTECTED_MEDIA_MAX_BYTES,
   projectProtectedMediaContent,
   protectedMediaObjectKey,
   protectedMediaNotFoundPayload,
   protectedMediaReference,
   sanitizeOriginalFilename,
   validateProtectedImage,
+  validateProtectedMedia,
   type ProtectedMediaAccessRecord,
   type ProtectedMediaActor,
 } from "../lib/protectedMedia";
 
 const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const mp4Header = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d]);
 const mediaId = "dfc3f9ad-7a6c-4a53-94dd-782b4ee61fa7";
 
 const subscriberMedia: ProtectedMediaAccessRecord = {
@@ -69,10 +72,31 @@ test("upload validation checks actual image signatures, supported MIME types, an
   assert.equal(sanitizeOriginalFilename("holiday.exe", "png"), "holiday.png");
 });
 
+test("protected media validation permits signature-matched pilot video without weakening image validation", () => {
+  assert.deepEqual(validateProtectedMedia("video/mp4", mp4Header.byteLength, mp4Header), {
+    ok: true,
+    mimeType: "video/mp4",
+    extension: "mp4",
+    mediaType: "VIDEO",
+  });
+  assert.deepEqual(validateProtectedMedia("video/webm", mp4Header.byteLength, mp4Header), {
+    ok: false,
+    reason: "invalid_signature",
+  });
+  assert.equal(PROTECTED_MEDIA_MAX_BYTES, PROTECTED_IMAGE_MAX_BYTES);
+  assert.equal(protectedMediaObjectKey(mediaId, "video/mp4"), `protected-creator-content/${mediaId}.mp4`);
+  assert.deepEqual(validateProtectedImage("video/mp4", mp4Header.byteLength, mp4Header), {
+    ok: false,
+    reason: "unsupported_mime_type",
+  });
+});
+
 test("content with an attached protected image cannot be relabelled as video", () => {
   assert.equal(isProtectedMediaContentTypeCompatible("PHOTO", mediaId), true);
   assert.equal(isProtectedMediaContentTypeCompatible("VIDEO", mediaId), false);
   assert.equal(isProtectedMediaContentTypeCompatible("VIDEO", null), true);
+  assert.equal(isProtectedMediaContentTypeCompatible("VIDEO", mediaId, "VIDEO"), true);
+  assert.equal(isProtectedMediaContentTypeCompatible("PHOTO", mediaId, "VIDEO"), false);
 });
 
 test("anonymous and unentitled viewers cannot read subscriber media", () => {

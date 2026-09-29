@@ -69,6 +69,7 @@ export default function CreatorPlatformHome({ summaryOnly = false }: { summaryOn
             : "No private top supporter activity yet."}
         </p>
         <div className={styles.actions}>
+          <Link className="button primary" href="/creator/content">Open Media Library</Link>
           <Link className="button secondary" href="/creator/platform">Private commercial details</Link>
         </div>
       </section>

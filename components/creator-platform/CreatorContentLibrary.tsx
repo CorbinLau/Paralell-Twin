@@ -2,6 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { CreatorContentVisibility, CreatorTwinPermission } from "@/lib/creatorPlatform";
+import {
+  creatorMediaAccessModeRequiresFutureRouting,
+  creatorMediaAccessModeUsesPrice,
+  type CreatorMediaAccessMode,
+  type CreatorMediaRoutingStatus,
+} from "@/lib/creatorMediaLibrary";
 import styles from "./platform.module.css";
 
 type ContentItem = {
@@ -15,6 +21,12 @@ type ContentItem = {
   publicationState: "DRAFT" | "PUBLISHED";
   specificRelationshipId: string | null;
   sortOrder: number;
+  theme: string;
+  accessMode: CreatorMediaAccessMode;
+  ppvPriceCents: number | null;
+  routingStatus: CreatorMediaRoutingStatus;
+  routable?: boolean;
+  deletionRequested?: boolean;
 };
 type RelationshipOption = { id: string; subscriberName: string; slug: string };
 const sampleArt = [
@@ -31,6 +43,10 @@ const blank: Omit<ContentItem, "id"> = {
   publicationState: "DRAFT",
   specificRelationshipId: null,
   sortOrder: 0,
+  theme: "lifestyle",
+  accessMode: "SUBSCRIBER",
+  ppvPriceCents: null,
+  routingStatus: "INACTIVE",
 };
 const visibilityLabels: Record<CreatorContentVisibility, string> = {
   PUBLIC: "Everyone",
@@ -39,6 +55,20 @@ const visibilityLabels: Record<CreatorContentVisibility, string> = {
   SPECIFIC_RELATIONSHIP: "One relationship",
   CREATOR_ONLY: "Only me",
 };
+const accessModeLabels: Record<CreatorMediaAccessMode, string> = {
+  PUBLIC: "Public",
+  FOLLOWER: "Followers · future routing",
+  SUBSCRIBER: "Subscribers",
+  PPV: "PPV · future routing",
+  SUBSCRIBER_PPV: "Subscriber PPV · future routing",
+};
+
+function ppvPriceLabel(cents: number | null) {
+  return cents === null ? null : new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(cents / 100);
+}
 
 export default function CreatorContentLibrary() {
   const [items, setItems] = useState<ContentItem[]>([]);
@@ -92,6 +122,10 @@ export default function CreatorContentLibrary() {
       publicationState: item.publicationState,
       specificRelationshipId: item.specificRelationshipId,
       sortOrder: item.sortOrder,
+      theme: item.theme,
+      accessMode: item.accessMode,
+      ppvPriceCents: item.ppvPriceCents,
+      routingStatus: item.routingStatus,
     });
     setUploadFile(null);
     setError("");
@@ -117,6 +151,7 @@ export default function CreatorContentLibrary() {
       if (uploadFile && !editingId) {
         const payload = new FormData();
         payload.append("file", uploadFile);
+        payload.append("mediaType", form.mediaType);
         payload.append("caption", form.caption);
         payload.append("teaser", form.teaser);
         payload.append("visibility", form.visibility);
@@ -124,6 +159,10 @@ export default function CreatorContentLibrary() {
         payload.append("publicationState", form.publicationState);
         payload.append("specificRelationshipId", form.specificRelationshipId ?? "");
         payload.append("sortOrder", String(form.sortOrder));
+        payload.append("theme", form.theme);
+        payload.append("accessMode", form.accessMode);
+        payload.append("ppvPriceCents", form.ppvPriceCents === null ? "" : String(form.ppvPriceCents));
+        payload.append("routingStatus", form.routingStatus);
         response = await fetch("/api/creator-platform/content/upload", {
           method: "POST",
           body: payload,
@@ -171,22 +210,22 @@ export default function CreatorContentLibrary() {
   return (
     <div className={styles.stack}>
       <section className={styles.panel}>
-        <div className="kicker">Your moments</div>
-        <h2>Choose what you want to share</h2>
+        <div className="kicker">Smart Media Library · pilot</div>
+        <h2>Your authorized media inventory</h2>
         <p className={styles.warning}>
-          Real photos can be uploaded to private storage and are delivered only after the audience check. Sample artwork remains public demo art. Twin permission is recorded separately; this prototype does not autonomously select or send Creator Platform media.
+          Real photos and short videos are stored privately. Ready for routing means a future approved routing system may consider the item; it does not send, unlock, sell, or recommend anything today. Existing audience and Twin-permission checks remain separate.
         </p>
         {!draftStarted && (
           <div className={styles.actions}>
             <button className="button primary" type="button" onClick={() => beginNew("PHOTO")}>Add a photo</button>
-            <button className="button secondary" type="button" onClick={() => beginNew("VIDEO")}>Add a video placeholder</button>
+            <button className="button secondary" type="button" onClick={() => beginNew("VIDEO")}>Add a video</button>
           </div>
         )}
       </section>
 
       {draftStarted && (
         <section className={styles.panel}>
-          <h2>{editingId ? "Edit this moment" : form.mediaType === "PHOTO" ? "Add a photo" : "Add a video placeholder"}</h2>
+          <h2>{editingId ? "Edit media" : form.mediaType === "PHOTO" ? "Add a photo" : "Add a video"}</h2>
           <form className={styles.form} onSubmit={save}>
             <label>
               Moment type
@@ -199,16 +238,17 @@ export default function CreatorContentLibrary() {
                     ...current,
                     mediaType,
                     mediaReference: sampleArt[mediaType === "PHOTO" ? 0 : 1].reference,
+                    routingStatus: "INACTIVE",
                   }));
                 }}
               >
                 <option value="PHOTO">Photo</option>
-                <option value="VIDEO">Video placeholder</option>
+                <option value="VIDEO">Video</option>
               </select>
             </label>
 
             <fieldset className={styles.photoPicker}>
-              <legend>{form.mediaType === "PHOTO" ? "Choose sample artwork or upload a photo" : "Choose a video placeholder image"}</legend>
+              <legend>{form.mediaType === "PHOTO" ? "Choose sample artwork or upload a photo" : "Choose a placeholder or upload a video"}</legend>
               <p className={styles.muted}>
                 Sample artwork is abstract illustration, not a photo or playable video. A selected upload replaces the sample artwork for this item.
               </p>
@@ -221,7 +261,11 @@ export default function CreatorContentLibrary() {
                     key={sample.reference}
                     onClick={() => {
                       setUploadFile(null);
-                      setForm((current) => ({ ...current, mediaReference: sample.reference }));
+                      setForm((current) => ({
+                        ...current,
+                        mediaReference: sample.reference,
+                        routingStatus: "INACTIVE",
+                      }));
                     }}
                   >
                     <img src={sample.reference} alt="" />
@@ -230,17 +274,19 @@ export default function CreatorContentLibrary() {
                 ))}
               </div>
             </fieldset>
-            {form.mediaType === "PHOTO" && !editingId && (
+            {!editingId && (
               <label>
-                Upload a private photo <span className={styles.muted}>(optional)</span>
+                Upload a private {form.mediaType === "PHOTO" ? "photo" : "video"} <span className={styles.muted}>(optional)</span>
                 <input
                   key={uploadFile?.name ?? "no-file-selected"}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={form.mediaType === "PHOTO"
+                    ? "image/jpeg,image/png,image/webp"
+                    : "video/mp4,video/webm"}
                   onChange={(event) => setUploadFile(event.currentTarget.files?.[0] ?? null)}
                 />
                 <span className={styles.fieldNote}>
-                  JPEG, PNG, or WebP; maximum 10 MB. The file is stored privately and is not placed under public assets.
+                  {form.mediaType === "PHOTO" ? "JPEG, PNG, or WebP" : "MP4 or WebM"}; maximum 10 MB. The file is stored privately and is not placed under public assets.
                 </span>
                 {uploadFile && (
                   <span className={styles.fieldNote} role="status">
@@ -249,15 +295,93 @@ export default function CreatorContentLibrary() {
                 )}
               </label>
             )}
-            {form.mediaType === "PHOTO" && editingId && form.mediaReference.startsWith("/api/media/") && (
+            {editingId && form.mediaReference.startsWith("/api/media/") && (
               <p className={styles.fieldNote}>
-                This private photo cannot be replaced in this editor yet. Remove the moment and upload it again to use a different image.
+                This private file cannot be replaced in this editor yet. Remove the item and upload it again to use a different file.
               </p>
             )}
 
             <label>
+              Theme
+              <input
+                required
+                maxLength={80}
+                value={form.theme}
+                onChange={(event) => setForm({ ...form, theme: event.target.value })}
+                placeholder="lifestyle, studio, pool…"
+              />
+              <span className={styles.fieldNote}>Free-form pilot metadata. Themes are not a fixed taxonomy.</span>
+            </label>
+            <label>
+              Access mode
+              <select
+                value={form.accessMode}
+                onChange={(event) => {
+                  const accessMode = event.target.value as CreatorMediaAccessMode;
+                  const futureOnly = creatorMediaAccessModeRequiresFutureRouting(accessMode);
+                  setForm({
+                    ...form,
+                    accessMode,
+                    ppvPriceCents: creatorMediaAccessModeUsesPrice(accessMode) ? form.ppvPriceCents : null,
+                    visibility: futureOnly
+                      ? "CREATOR_ONLY"
+                      : accessMode === "PUBLIC"
+                        ? "PUBLIC"
+                        : "SUBSCRIBER",
+                    publicationState: futureOnly ? "DRAFT" : form.publicationState,
+                    specificRelationshipId: futureOnly ? null : form.specificRelationshipId,
+                  });
+                }}
+              >
+                {Object.entries(accessModeLabels).map(([value, label]) => (
+                  <option value={value} key={value}>{label}</option>
+                ))}
+              </select>
+              {creatorMediaAccessModeRequiresFutureRouting(form.accessMode) && (
+                <span className={styles.fieldNote}>This mode is metadata only and remains Creator-only until a later entitlement and Content Routing slice.</span>
+              )}
+            </label>
+            {creatorMediaAccessModeUsesPrice(form.accessMode) && (
+              <label>
+                PPV price (USD)
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  max="1000"
+                  step="0.01"
+                  value={form.ppvPriceCents === null ? "" : (form.ppvPriceCents / 100).toFixed(2)}
+                  onChange={(event) => setForm({
+                    ...form,
+                    ppvPriceCents: event.target.value === "" ? null : Math.round(Number(event.target.value) * 100),
+                  })}
+                />
+                <span className={styles.fieldNote}>Recorded for future routing only. No charge, payment, entitlement, or payout is created.</span>
+              </label>
+            )}
+            <label className={styles.checkboxRow}>
+              <input
+                type="checkbox"
+                checked={form.routingStatus === "READY_FOR_ROUTING"}
+                disabled={!uploadFile && !form.mediaReference.startsWith("/api/media/")}
+                onChange={(event) => setForm({
+                  ...form,
+                  routingStatus: event.target.checked ? "READY_FOR_ROUTING" : "INACTIVE",
+                })}
+              />
+              <span>
+                <strong>Ready for future routing</strong>
+                <small>Requires a private uploaded file. This does not send the media to anyone.</small>
+              </span>
+            </label>
+
+            <label>
               Audience
-              {form.visibility === "APP_ELIGIBLE" ? (
+              {creatorMediaAccessModeRequiresFutureRouting(form.accessMode) ? (
+                <div className={styles.fieldNote}>
+                  Creator only. Follower and PPV delivery require a later approved entitlement and Content Routing slice.
+                </div>
+              ) : form.visibility === "APP_ELIGIBLE" ? (
                 <div className={styles.fieldNote}>
                   App eligibility is not available in this prototype. This existing setting will stay unchanged when you save.
                 </div>
@@ -319,6 +443,7 @@ export default function CreatorContentLibrary() {
               <input
                 type="checkbox"
                 checked={form.publicationState === "PUBLISHED"}
+                disabled={creatorMediaAccessModeRequiresFutureRouting(form.accessMode)}
                 onChange={(event) => setForm({
                   ...form,
                   publicationState: event.target.checked ? "PUBLISHED" : "DRAFT",
@@ -342,18 +467,23 @@ export default function CreatorContentLibrary() {
       )}
 
       <section className={styles.panel}>
-        <h2>Your library</h2>
+        <h2>Media Library</h2>
         {items.length === 0
-          ? <div className={styles.empty}>Your library is empty. Add a sample moment or upload a private photo to preview the sharing controls.</div>
+          ? <div className={styles.empty}>Your library is empty. Upload a private photo or video to create routing-ready inventory.</div>
           : <div className={styles.itemList}>{items.map((item) => (
             <article className={styles.item} key={item.id}>
               <div className={styles.thumb}>
-                {item.mediaType === "PHOTO" ? <img src={item.mediaReference} alt="" /> : "Video placeholder"}
+                {item.mediaType === "PHOTO" ? <img src={item.mediaReference} alt="" /> : "VIDEO"}
               </div>
               <div>
                 <h3>{item.caption || (item.mediaType === "PHOTO" ? "Photo moment" : "Video moment")}</h3>
                 <p className={styles.muted}>{item.teaser || "No preview added."}</p>
                 <div className={styles.pills}>
+                  <span>{item.mediaType}</span>
+                  <span>Theme: {item.theme || "Not set"}</span>
+                  <span>{accessModeLabels[item.accessMode]}</span>
+                  {ppvPriceLabel(item.ppvPriceCents) && <span>{ppvPriceLabel(item.ppvPriceCents)}</span>}
+                  <span>{item.routable ? "Ready for routing" : item.deletionRequested ? "Removal pending" : "Not routable"}</span>
                   <span>{visibilityLabels[item.visibility]}</span>
                   <span>{item.twinPermission === "HUMAN_ONLY" ? "Human only" : "Twin may use"}</span>
                   <span>{item.publicationState === "PUBLISHED" ? "Shared" : "Draft"}</span>

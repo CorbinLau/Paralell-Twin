@@ -6,6 +6,11 @@ import {
   type CreatorContentVisibility,
   type CreatorTwinPermission,
 } from "@/lib/creatorPlatform";
+import {
+  creatorMediaAccessModeRequiresFutureRouting,
+  isCreatorMediaRoutable,
+  parseCreatorMediaMetadata,
+} from "@/lib/creatorMediaLibrary";
 import { getDb } from "@/lib/db";
 import { protectedMediaIdFromReference, protectedMediaReference } from "@/lib/protectedMedia";
 
@@ -24,12 +29,17 @@ type ContentBody = {
   publicationState: "DRAFT" | "PUBLISHED";
   specificRelationshipId: string | null;
   sortOrder: number;
+  theme: string;
+  accessMode: string;
+  ppvPriceCents: number | null;
+  routingStatus: string;
 };
 
 function validate(body: Record<string, unknown>): body is ContentBody {
   return Object.keys(body).every((key) => [
     "mediaType", "mediaReference", "caption", "teaser", "visibility", "twinPermission",
-    "publicationState", "specificRelationshipId", "sortOrder",
+    "publicationState", "specificRelationshipId", "sortOrder", "theme", "accessMode",
+    "ppvPriceCents", "routingStatus",
   ].includes(key)) &&
     mediaTypes.includes(String(body.mediaType)) &&
     typeof body.mediaReference === "string" && isValidMediaReference(body.mediaReference) &&
@@ -51,8 +61,10 @@ export async function GET() {
     const [items, relationships] = await Promise.all([
       getDb().query(
         `SELECT i.id, i.media_type, i.media_reference, i.caption, i.teaser, i.visibility,
-                i.twin_permission, i.publication_state, i.specific_relationship_id,
-                i.sort_order, i.created_at, i.updated_at, pm.id AS protected_media_id
+                i.twin_permission, i.publication_state, i.deletion_requested_at,
+                i.theme, i.access_mode, i.ppv_price_cents, i.routing_status,
+                i.specific_relationship_id, i.sort_order, i.created_at, i.updated_at,
+                pm.id AS protected_media_id
          FROM creator_content_items i
          LEFT JOIN creator_protected_media pm
            ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
@@ -80,6 +92,14 @@ export async function GET() {
           caption: item.caption, teaser: item.teaser, visibility: item.visibility,
           twinPermission: item.twin_permission,
           publicationState: item.publication_state, specificRelationshipId: item.specific_relationship_id,
+          theme: item.theme, accessMode: item.access_mode, ppvPriceCents: item.ppv_price_cents,
+          routingStatus: item.routing_status,
+          routable: isCreatorMediaRoutable({
+            routingStatus: item.routing_status === "READY_FOR_ROUTING" ? "READY_FOR_ROUTING" : "INACTIVE",
+            deletionRequestedAt: item.deletion_requested_at as Date | string | null,
+            hasProtectedMedia: protectedMediaId !== null,
+          }),
+          deletionRequested: item.deletion_requested_at !== null,
           sortOrder: item.sort_order, createdAt: item.created_at,
         };
       }),
@@ -102,6 +122,17 @@ export async function POST(request: Request) {
   let body: Record<string, unknown>;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
   if (!validate(body)) return NextResponse.json({ error: "Check the content sharing and Twin permission settings." }, { status: 400 });
+  const metadata = parseCreatorMediaMetadata(body);
+  if (!metadata.ok) return NextResponse.json({ error: "Check the media theme, access mode, price, and routing status." }, { status: 400 });
+  if (metadata.value.routingStatus === "READY_FOR_ROUTING") {
+    return NextResponse.json({ error: "Upload a private media file before making it ready for routing." }, { status: 400 });
+  }
+  if (
+    creatorMediaAccessModeRequiresFutureRouting(metadata.value.accessMode) &&
+    (body.visibility !== "CREATOR_ONLY" || body.publicationState !== "DRAFT")
+  ) {
+    return NextResponse.json({ error: "That pilot access mode must remain private until Content Routing is implemented." }, { status: 400 });
+  }
   try {
     if (body.visibility === "SPECIFIC_RELATIONSHIP") {
       const target = await getDb().query(
@@ -114,10 +145,13 @@ export async function POST(request: Request) {
     await getDb().query(
       `INSERT INTO creator_content_items
         (id, creator_id, media_type, media_reference, caption, teaser, visibility, twin_permission,
-         publication_state, specific_relationship_id, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+         publication_state, specific_relationship_id, sort_order, theme, access_mode,
+         ppv_price_cents, routing_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
       [id, creatorId, body.mediaType, body.mediaReference.trim(), body.caption.trim(),
-        body.teaser.trim(), body.visibility, body.twinPermission, body.publicationState, body.specificRelationshipId, body.sortOrder],
+        body.teaser.trim(), body.visibility, body.twinPermission, body.publicationState,
+        body.specificRelationshipId, body.sortOrder, metadata.value.theme, metadata.value.accessMode,
+        metadata.value.ppvPriceCents, metadata.value.routingStatus],
     );
     return NextResponse.json({ id }, { status: 201 });
   } catch { return NextResponse.json({ error: "Content item could not be saved." }, { status: 503 }); }

@@ -132,7 +132,7 @@ export async function GET(_request: Request, context: { params: Promise<{ mediaI
           : "ANONYMOUS";
     auditAccess(row, actorType, decision);
     if (!decision.allowed) return notFound();
-    if (!["image/jpeg", "image/png", "image/webp"].includes(row.mime_type)) return notFound();
+    if (!["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"].includes(row.mime_type)) return notFound();
 
     const objectStream = getProtectedMediaStorage().downloadAsStream(row.storage_object_key);
     if (process.env.NODE_ENV === "development") {

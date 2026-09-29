@@ -186,8 +186,9 @@ test("route, schema, PATCH, projection, and tenant guards encode the approved li
   assert.match(route, /WHERE i\.id = \$1 AND i\.creator_id = \$2[\s\S]*FOR UPDATE OF i/);
   assert.match(route, /deletion_requested_at = COALESCE\(deletion_requested_at, now\(\)\)/);
   assert.match(route, /publication_state = 'DRAFT'/);
+  assert.match(route, /routing_status = 'INACTIVE'/);
   assert.match(route, /ignoreNotFound: true/);
-  assert.match(route, /WHERE id=\$10 AND creator_id=\$11 AND deletion_requested_at IS NULL/);
+  assert.match(route, /WHERE id=\$14 AND creator_id=\$15 AND deletion_requested_at IS NULL/);
   assert.match(route, /deletion_requested_at !== null/);
   assert.match(mediaRoute, /ci\.deletion_requested_at/);
   assert.match(publicRoute, /i\.deletion_requested_at IS NULL/);

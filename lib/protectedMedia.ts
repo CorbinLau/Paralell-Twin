@@ -1,17 +1,35 @@
 import type { CreatorContentVisibility, CreatorTwinPermission, SubscriptionProjection } from "./creatorPlatform";
 
 export const PROTECTED_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+export const PROTECTED_MEDIA_MAX_BYTES = PROTECTED_IMAGE_MAX_BYTES;
+
+const protectedMediaTypes = {
+  "image/jpeg": { extension: "jpg", mediaType: "PHOTO" },
+  "image/png": { extension: "png", mediaType: "PHOTO" },
+  "image/webp": { extension: "webp", mediaType: "PHOTO" },
+  "video/mp4": { extension: "mp4", mediaType: "VIDEO" },
+  "video/webm": { extension: "webm", mediaType: "VIDEO" },
+} as const;
 
 const imageExtensions: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
+  "image/jpeg": protectedMediaTypes["image/jpeg"].extension,
+  "image/png": protectedMediaTypes["image/png"].extension,
+  "image/webp": protectedMediaTypes["image/webp"].extension,
 };
 
 const mediaIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type ProtectedImageValidation =
   | { ok: true; mimeType: keyof typeof imageExtensions; extension: string }
+  | { ok: false; reason: "unsupported_mime_type" | "invalid_signature" | "invalid_size" };
+
+export type ProtectedMediaValidation =
+  | {
+    ok: true;
+    mimeType: keyof typeof protectedMediaTypes;
+    extension: string;
+    mediaType: "PHOTO" | "VIDEO";
+  }
   | { ok: false; reason: "unsupported_mime_type" | "invalid_signature" | "invalid_size" };
 
 export function detectProtectedImageMime(bytes: Uint8Array): string | null {
@@ -52,6 +70,41 @@ export function validateProtectedImage(
   };
 }
 
+export function detectProtectedMediaMime(bytes: Uint8Array): string | null {
+  const imageMime = detectProtectedImageMime(bytes);
+  if (imageMime) return imageMime;
+  if (
+    bytes.length >= 12 &&
+    String.fromCharCode(...bytes.slice(4, 8)) === "ftyp"
+  ) return "video/mp4";
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3
+  ) return "video/webm";
+  return null;
+}
+
+export function validateProtectedMedia(
+  declaredMimeType: string,
+  size: number,
+  bytes: Uint8Array,
+): ProtectedMediaValidation {
+  const definition = protectedMediaTypes[declaredMimeType as keyof typeof protectedMediaTypes];
+  if (!definition) return { ok: false, reason: "unsupported_mime_type" };
+  if (!Number.isInteger(size) || size < 1 || size > PROTECTED_MEDIA_MAX_BYTES || bytes.byteLength !== size) {
+    return { ok: false, reason: "invalid_size" };
+  }
+  if (detectProtectedMediaMime(bytes) !== declaredMimeType) {
+    return { ok: false, reason: "invalid_signature" };
+  }
+  return {
+    ok: true,
+    mimeType: declaredMimeType as keyof typeof protectedMediaTypes,
+    extension: definition.extension,
+    mediaType: definition.mediaType,
+  };
+}
+
 export function sanitizeOriginalFilename(filename: string, extension: string): string {
   const leaf = filename
     .replace(/\\/g, "/")
@@ -64,7 +117,7 @@ export function sanitizeOriginalFilename(filename: string, extension: string): s
 }
 
 export function protectedMediaObjectKey(mediaId: string, mimeType: string): string {
-  const extension = imageExtensions[mimeType];
+  const extension = protectedMediaTypes[mimeType as keyof typeof protectedMediaTypes]?.extension;
   if (!mediaIdPattern.test(mediaId) || !extension) throw new Error("Invalid protected media identifier.");
   return `protected-creator-content/${mediaId}.${extension}`;
 }
@@ -86,8 +139,9 @@ export function protectedMediaIdFromReference(reference: string): string | null 
 export function isProtectedMediaContentTypeCompatible(
   mediaType: string,
   protectedMediaId: string | null,
+  protectedMediaType: string | null = "PHOTO",
 ): boolean {
-  return protectedMediaId === null || mediaType === "PHOTO";
+  return protectedMediaId === null || mediaType === protectedMediaType;
 }
 
 export type ProtectedMediaAccessRecord = {

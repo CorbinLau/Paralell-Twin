@@ -12,6 +12,7 @@ import {
   type ConversationTimestampFormat,
 } from "@/lib/conversationPresentation";
 import { getCreatorMessageClusterPositions } from "@/lib/conversationClusters";
+import type { RoutedMediaPresentation } from "@/lib/contentRouting";
 
 export type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
 
@@ -32,6 +33,7 @@ export type ConversationMessage = {
     voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
     fixture?: boolean;
   };
+  routedMedia?: RoutedMediaPresentation;
 };
 
 type ConversationPresentationProps = {
@@ -52,6 +54,7 @@ type ConversationPresentationProps = {
   onRefresh?: () => void;
   onRetryLoading?: () => void;
   headerAddon?: ReactNode;
+  contentRoutingPrompt?: ReactNode;
   introMarker?: string;
   timestampReference?: Date;
   timestampFormat?: ConversationTimestampFormat;
@@ -76,6 +79,7 @@ export default function ConversationPresentation({
   onRefresh,
   onRetryLoading,
   headerAddon,
+  contentRoutingPrompt,
   introMarker,
   timestampReference: timestampReferenceProp,
   timestampFormat,
@@ -189,6 +193,37 @@ export default function ConversationPresentation({
                           <small>Development preview only — no audio or media file attached.</small>}
                       </div>
                     )}
+                    {message.routedMedia && (
+                      <div className={`routedMedia ${message.routedMedia.locked ? "locked" : "available"}`}>
+                        {message.routedMedia.locked ? (
+                          <div className="routedMediaLocked" aria-label="Private Creator media">
+                            <span aria-hidden="true">◇</span>
+                            <strong>{message.routedMedia.mediaType === "VIDEO" ? "Private video" : "Private photo"}</strong>
+                          </div>
+                        ) : message.routedMedia.mediaType === "VIDEO" ? (
+                          <video
+                            src={message.routedMedia.mediaReference}
+                            controls
+                            preload="metadata"
+                            aria-label={message.routedMedia.caption || "Creator-shared video"}
+                          />
+                        ) : (
+                          <img
+                            src={message.routedMedia.mediaReference}
+                            alt={message.routedMedia.caption || "Creator-shared photo"}
+                          />
+                        )}
+                        {message.routedMedia.locked && (
+                          <small>
+                            {message.routedMedia.teaser || "This moment is private."}
+                            {(message.routedMedia.accessMode === "PPV" || message.routedMedia.accessMode === "SUBSCRIBER_PPV") &&
+                              message.routedMedia.ppvPriceCents !== null
+                              ? ` · $${((message.routedMedia.ppvPriceCents ?? 0) / 100).toFixed(2)}`
+                              : ""}
+                          </small>
+                        )}
+                      </div>
+                    )}
                   </div>
                   {timestamp && (
                     <time className="chatMessageTime" dateTime={message.createdAt}>
@@ -199,6 +234,7 @@ export default function ConversationPresentation({
               </Fragment>
             );
           })}
+          {contentRoutingPrompt}
           {isTyping && (
             <div className="bubble them typing" role="status" aria-label={`${creatorName} is composing a reply`}>
               <span className="typingDots" aria-hidden="true"><i /><i /><i /></span>

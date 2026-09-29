@@ -471,6 +471,12 @@ CREATE TABLE IF NOT EXISTS creator_content_items (
   publication_state text NOT NULL DEFAULT 'DRAFT'
     CHECK (publication_state IN ('DRAFT', 'PUBLISHED')),
   deletion_requested_at timestamptz,
+  theme text NOT NULL DEFAULT '' CHECK (length(theme) <= 80),
+  access_mode text NOT NULL DEFAULT 'SUBSCRIBER'
+    CHECK (access_mode IN ('PUBLIC', 'FOLLOWER', 'SUBSCRIBER', 'PPV', 'SUBSCRIBER_PPV')),
+  ppv_price_cents integer,
+  routing_status text NOT NULL DEFAULT 'INACTIVE'
+    CHECK (routing_status IN ('INACTIVE', 'READY_FOR_ROUTING')),
   specific_relationship_id text REFERENCES relationships(id) ON DELETE SET NULL,
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -478,6 +484,14 @@ CREATE TABLE IF NOT EXISTS creator_content_items (
   CONSTRAINT creator_content_specific_relationship_check CHECK (
     (visibility = 'SPECIFIC_RELATIONSHIP' AND specific_relationship_id IS NOT NULL)
     OR (visibility <> 'SPECIFIC_RELATIONSHIP' AND specific_relationship_id IS NULL)
+  ),
+  CONSTRAINT creator_content_items_ppv_price_check CHECK (
+    (access_mode IN ('PPV', 'SUBSCRIBER_PPV') AND ppv_price_cents IS NOT NULL
+      AND ppv_price_cents BETWEEN 100 AND 100000)
+    OR (access_mode NOT IN ('PPV', 'SUBSCRIBER_PPV') AND ppv_price_cents IS NULL)
+  ),
+  CONSTRAINT creator_content_items_routing_deletion_check CHECK (
+    routing_status <> 'READY_FOR_ROUTING' OR deletion_requested_at IS NULL
   )
 );
 CREATE INDEX IF NOT EXISTS creator_content_items_by_creator
@@ -496,8 +510,8 @@ CREATE TABLE IF NOT EXISTS creator_protected_media (
   content_item_id uuid NOT NULL UNIQUE,
   storage_object_key text NOT NULL UNIQUE
     CHECK (length(trim(storage_object_key)) BETWEEN 1 AND 500),
-  media_type text NOT NULL CHECK (media_type = 'PHOTO'),
-  mime_type text NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp')),
+  media_type text NOT NULL CHECK (media_type IN ('PHOTO', 'VIDEO')),
+  mime_type text NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm')),
   original_filename text NOT NULL
     CHECK (length(trim(original_filename)) BETWEEN 1 AND 255),
   size_bytes integer NOT NULL CHECK (size_bytes BETWEEN 1 AND 10485760),

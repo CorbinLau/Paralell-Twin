@@ -23,6 +23,13 @@ at most one Gift effect for the same Subscriber and non-null Gift idempotency
 key. New Gift writes require a client-generated UUID; historical rows remain
 valid with a null key.
 
+Migration `009_creator_smart_media_library.sql` adds pilot-only theme, access-mode,
+optional PPV price, and routing-readiness metadata to existing Creator content.
+It also permits signature-validated MP4 and WebM originals in the existing
+private protected-media table. Routing readiness is inventory metadata only; it
+does not deliver media, create an entitlement, charge a Subscriber, or implement
+Content Routing.
+
 `creators`, `subscribers`, and `relationships` remain separate business records.
 `account_links` connects a verified Clerk user ID to **one** existing Creator or
 Subscriber record. There is no application-level self-claim by email or "first
