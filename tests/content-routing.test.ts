@@ -116,6 +116,26 @@ test("multiple exact matches use sort order, creation time, then stable id", () 
   })?.id, "a-stable");
 });
 
+test("authorization is applied before selecting the first candidate", () => {
+  const authorizedActor = actor([{
+    creatorId: "creator-mia",
+    subscriberId: "subscriber-alex",
+    status: "ACTIVE",
+  }]);
+  const candidates = [
+    candidate({ id: "locked-first", accessMode: "PPV", visibility: "PUBLIC", sortOrder: 0 }),
+    candidate({ id: "authorized-next", accessMode: "SUBSCRIBER", visibility: "SUBSCRIBER", sortOrder: 1 }),
+  ];
+
+  const selected = selectCreatorMediaCandidate(candidates, {
+    creatorId: "creator-mia",
+    requestedTheme: "nurse",
+    requestedMediaType: "PHOTO",
+  }, (item) => !projectRoutedMediaForSubscriber(item, authorizedActor).locked);
+
+  assert.equal(selected?.id, "authorized-next");
+});
+
 test("routing relevance never bypasses existing entitlement or unfinished PPV access", () => {
   const subscriberMedia = candidate();
   const locked = projectRoutedMediaForSubscriber(subscriberMedia, actor());
@@ -183,78 +203,88 @@ test("NO_MATCH records anonymous Creator demand without changing routing ownersh
     resolve(process.cwd(), "app/api/chat/content-route/route.ts"),
     "utf8",
   );
-
-  assert.match(
-    route,
-    /recordCreatorContentDemand/,
-    "content-route should record unmet Creator content demand",
-  );
-
-  assert.match(
-    route,
-    /result\.status === "NO_MATCH"/,
-    "demand should only be recorded after an actual routing miss",
-  );
-
-  assert.match(
-    route,
-    /creatorId:\s*relationship\.creatorId/,
-    "Creator scope must come from the authenticated relationship",
-  );
-
-  assert.match(
-    route,
-    /relationshipId:\s*relationship\.id/,
-    "relationship scope must come from authenticated access",
-  );
-
-  assert.match(
-    route,
-    /theme:\s*requestedTheme/,
-    "only the bounded routing theme should be recorded",
-  );
-
-  assert.match(
-    route,
-    /mediaType:\s*requestedMediaType/,
-    "only the requested routing media type should be recorded",
-  );
-
-  assert.doesNotMatch(
-    route,
-    /recordCreatorContentDemand[\s\S]{0,500}subscriberId/,
-    "demand recording must not receive subscriber identity",
-  );
-});
-
-test("demand recording failure does not turn NO_MATCH into a routing failure", () => {
-  const route = readFileSync(
-    resolve(process.cwd(), "app/api/chat/content-route/route.ts"),
+  const sharedRoute = readFileSync(
+    resolve(process.cwd(), "lib/contentRoutingRequest.ts"),
     "utf8",
   );
 
   assert.match(
     route,
+    /routeCreatorMediaWithDemand/,
+    "the explicit prompt should use the shared routing and demand path",
+  );
+
+  assert.match(
+    sharedRoute,
+    /recordCreatorContentDemand/,
+    "the shared routing path should record unmet Creator content demand",
+  );
+
+  assert.match(
+    sharedRoute,
+    /result\.status === "NO_MATCH"/,
+    "demand should only be recorded after an actual routing miss",
+  );
+
+  assert.match(
+    sharedRoute,
+    /creatorId:\s*request\.creatorId/,
+    "Creator scope must come from the authenticated relationship",
+  );
+
+  assert.match(
+    sharedRoute,
+    /relationshipId:\s*request\.relationshipId/,
+    "relationship scope must come from authenticated access",
+  );
+
+  assert.match(
+    sharedRoute,
+    /theme:\s*request\.requestedTheme/,
+    "only the bounded routing theme should be recorded",
+  );
+
+  assert.match(
+    sharedRoute,
+    /mediaType:\s*request\.requestedMediaType/,
+    "only the requested routing media type should be recorded",
+  );
+
+  assert.doesNotMatch(
+    sharedRoute,
+    /recordCreatorContentDemand\(\{[\s\S]{0,300}subscriberId/,
+    "demand recording must not receive subscriber identity",
+  );
+});
+
+test("demand recording failure does not turn NO_MATCH into a routing failure", () => {
+  const sharedRoute = readFileSync(
+    resolve(process.cwd(), "lib/contentRoutingRequest.ts"),
+    "utf8",
+  );
+
+  assert.match(
+    sharedRoute,
     /recordCreatorContentDemand[\s\S]{0,700}\.catch\(/,
     "demand recording must be best-effort",
   );
 
   assert.match(
-    route,
+    sharedRoute,
     /console\.error\("Could not record Creator content demand\."/,
     "best-effort recording failures should remain observable",
   );
 });
 
 test("Creator preview misses never create audience demand", () => {
-  const route = readFileSync(
-    resolve(process.cwd(), "app/api/chat/content-route/route.ts"),
+  const sharedRoute = readFileSync(
+    resolve(process.cwd(), "lib/contentRoutingRequest.ts"),
     "utf8",
   );
 
   assert.match(
-    route,
-    /body\.creatorPreview !== true\s*&&\s*result\.status === "NO_MATCH"/,
+    sharedRoute,
+    /!creatorPreview\s*&&\s*result\.status === "NO_MATCH"/,
     "Creator preview must be excluded before recording audience demand",
   );
 });

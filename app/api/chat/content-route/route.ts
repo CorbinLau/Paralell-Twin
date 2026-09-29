@@ -5,9 +5,8 @@ import {
   requireCreatorPreviewRelationshipForUser,
   requireSubscriberRelationshipForUser,
 } from "@/lib/actor";
-import { routeCreatorMedia, type ContentRoutingMediaType } from "@/lib/contentRouting";
-import { recordCreatorContentDemand } from "@/lib/creatorContentDemand";
-import { getDb } from "@/lib/db";
+import { type ContentRoutingMediaType } from "@/lib/contentRouting";
+import { routeCreatorMediaWithDemand } from "@/lib/contentRoutingRequest";
 
 export const dynamic = "force-dynamic";
 
@@ -50,24 +49,14 @@ export async function POST(request: Request) {
     const relationship = body.creatorPreview === true
       ? await requireCreatorPreviewRelationshipForUser(userId, relationshipSlug)
       : await requireSubscriberRelationshipForUser(userId, relationshipSlug);
-    const result = await routeCreatorMedia({
+    const result = await routeCreatorMediaWithDemand({
       creatorId: relationship.creatorId,
       relationshipId: relationship.id,
       subscriberId: relationship.subscriberId,
       requestedTheme,
       requestedMediaType,
+      creatorPreview: body.creatorPreview === true,
     });
-
-    if (body.creatorPreview !== true && result.status === "NO_MATCH") {
-      await recordCreatorContentDemand(getDb(), {
-        creatorId: relationship.creatorId,
-        relationshipId: relationship.id,
-        theme: requestedTheme,
-        mediaType: requestedMediaType,
-      }).catch((error) => {
-        console.error("Could not record Creator content demand.", error);
-      });
-    }
 
     return NextResponse.json(result, {
       headers: { "Cache-Control": "private, no-store" },

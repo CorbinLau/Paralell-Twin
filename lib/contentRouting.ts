@@ -107,6 +107,7 @@ function createdAtValue(value: Date | string): number {
 export function selectCreatorMediaCandidate(
   candidates: readonly ContentRoutingCandidate[],
   request: Pick<ContentRoutingRequest, "creatorId" | "requestedTheme" | "requestedMediaType">,
+  canDeliver: (candidate: ContentRoutingCandidate) => boolean = () => true,
 ): ContentRoutingCandidate | null {
   const theme = normalizeContentTheme(request.requestedTheme);
   if (!theme) return null;
@@ -118,7 +119,8 @@ export function selectCreatorMediaCandidate(
     candidate.routingStatus === "READY_FOR_ROUTING" &&
     candidate.deletionRequestedAt === null &&
     candidate.protectedMediaId !== null &&
-    candidate.twinPermission === "TWIN_ALLOWED",
+    candidate.twinPermission === "TWIN_ALLOWED" &&
+    canDeliver(candidate),
   );
   eligible.sort((left, right) =>
     left.sortOrder - right.sortOrder ||
@@ -187,6 +189,12 @@ export async function routeCreatorMedia(
   db: ContentRoutingQueryable = getDb(),
 ): Promise<ContentRoutingResult> {
   const requestedTheme = normalizeContentTheme(request.requestedTheme);
+  const noMatch = (): ContentRoutingResult => ({
+    status: "NO_MATCH",
+    requestedTheme,
+    requestedMediaType: request.requestedMediaType,
+    reason: "NO_ELIGIBLE_MEDIA",
+  });
   const inventory = await db.query<ContentRoutingRow>(
     `SELECT i.id, i.creator_id, i.media_type, i.theme, i.access_mode, i.ppv_price_cents,
             i.routing_status, i.deletion_requested_at, i.caption, i.teaser, i.visibility,
@@ -205,22 +213,11 @@ export async function routeCreatorMedia(
        AND lower(trim(i.theme)) = $3
        AND i.media_type = $4
      ORDER BY i.sort_order ASC, i.created_at ASC, i.id ASC
-     LIMIT 20`,
+     `,
     [request.creatorId, request.relationshipId, requestedTheme, request.requestedMediaType],
   );
-  const candidate = selectCreatorMediaCandidate(inventory.rows.map(toCandidate), {
-    creatorId: request.creatorId,
-    requestedTheme,
-    requestedMediaType: request.requestedMediaType,
-  });
-  if (!candidate) {
-    return {
-      status: "NO_MATCH",
-      requestedTheme,
-      requestedMediaType: request.requestedMediaType,
-      reason: "NO_ELIGIBLE_MEDIA",
-    };
-  }
+  const candidates = inventory.rows.map(toCandidate);
+  if (candidates.length === 0) return noMatch();
 
   const subscriptionResult = await db.query<{
     creator_id: string;
@@ -237,15 +234,25 @@ export async function routeCreatorMedia(
     subscriberId: subscription.subscriber_id,
     status: subscription.status,
   }));
+  const actor: ProtectedMediaActor = {
+    creatorId: null,
+    subscriberId: request.subscriberId,
+    relationshipId: request.relationshipId,
+    subscriptions,
+  };
+  const candidate = selectCreatorMediaCandidate(candidates, {
+    creatorId: request.creatorId,
+    requestedTheme,
+    requestedMediaType: request.requestedMediaType,
+  }, (item) => !projectRoutedMediaForSubscriber(item, actor).locked);
+  if (!candidate) return noMatch();
+
+  const match = projectRoutedMediaForSubscriber(candidate, actor);
+  if (match.locked) return noMatch();
   return {
     status: "MATCH",
     requestedTheme,
     requestedMediaType: request.requestedMediaType,
-    match: projectRoutedMediaForSubscriber(candidate, {
-      creatorId: null,
-      subscriberId: request.subscriberId,
-      relationshipId: request.relationshipId,
-      subscriptions,
-    }),
+    match,
   };
 }

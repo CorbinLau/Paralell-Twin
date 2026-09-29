@@ -30,6 +30,7 @@ export type ConversationMessage = {
   source?: "human" | "twin";
   delivery?: {
     modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
+    mediaId?: string;
     voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
     fixture?: boolean;
   };
@@ -161,6 +162,10 @@ export default function ConversationPresentation({
             if (timestamp) previousMessageDay = timestamp.dayKey;
             const clusterPosition = creatorClusterPositions[index];
             const clusterClassName = clusterPosition ? `creatorCluster-${clusterPosition}` : "";
+            const deliveredMediaReference = message.delivery?.mediaId &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(message.delivery.mediaId)
+              ? `/api/media/${message.delivery.mediaId}`
+              : null;
 
             return (
               <Fragment key={message.id}>
@@ -191,6 +196,21 @@ export default function ConversationPresentation({
                           <small>Creator-recorded voice; not recorded for this moment.</small>}
                         {message.delivery.fixture &&
                           <small>Development preview only — no audio or media file attached.</small>}
+                        {deliveredMediaReference && message.delivery.modality === "PHOTO" && (
+                          <div className="routedMedia available">
+                            <img src={deliveredMediaReference} alt={message.text || "Creator-shared photo"} />
+                          </div>
+                        )}
+                        {deliveredMediaReference && message.delivery.modality === "SHORT_VIDEO" && (
+                          <div className="routedMedia available">
+                            <video
+                              src={deliveredMediaReference}
+                              controls
+                              preload="metadata"
+                              aria-label={message.text || "Creator-shared video"}
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
                     {message.routedMedia && (

@@ -28,6 +28,7 @@ import { getCreatorLinguisticProfile } from "@/lib/creatorFingerprintStore";
 import { getDb } from "@/lib/db";
 import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior } from "@/lib/relationshipContinuityStore";
 import { persistChatExchangeWithRecovery } from "@/lib/chatDurability";
+import { tryRouteConversationalContent } from "@/lib/conversationalContentRouting";
 
 export async function POST(request: Request) {
   let body: {
@@ -144,6 +145,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Conversation limit reached. Please try later." }, {
         status: 429, headers: { "Retry-After": "60" },
       });
+    }
+    const contentTurn = await tryRouteConversationalContent(message, {
+      creatorId: relationship.creatorId,
+      relationshipId: relationship.id,
+      subscriberId: relationship.subscriberId,
+      creatorPreview: body.creatorPreview === true,
+    });
+    if (contentTurn) {
+      const persistence = await persistChatExchangeWithRecovery(
+        requestId,
+        (retryRequestId) => persistChatExchange(
+          relationship.id,
+          message,
+          contentTurn.reply,
+          false,
+          retryRequestId,
+          contentTurn.delivery,
+        ),
+      );
+      if (!persistence.ok) {
+        return NextResponse.json(persistence.body, {
+          status: persistence.status,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+      return NextResponse.json(persistence.exchange);
     }
     const [history, humanConfirmedMemories, linguisticProfile] = await Promise.all([
       getRecentHistory(relationship.id, creatorCanon),

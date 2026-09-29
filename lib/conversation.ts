@@ -140,9 +140,17 @@ export async function getRelationshipCreatorSentiment(
 
 // A reply is visible only when the subscriber message and the response both commit.
 export async function getChatExchangeByRequestId(relationshipId: string, requestId: string, question: string) {
-  const result = await getDb().query<MessageRow & { question: string; reply_id: string; reply_content: string; reply_source: "human" | "twin"; reply_created_at: Date }>(
+  const result = await getDb().query<MessageRow & {
+    question: string;
+    reply_id: string;
+    reply_content: string;
+    reply_source: "human" | "twin";
+    reply_created_at: Date;
+    reply_delivery_payload?: unknown;
+  }>(
     `SELECT s.id, s.role, s.source, s.content, s.created_at, s.content AS question,
-             t.id AS reply_id, t.content AS reply_content, t.source AS reply_source, t.created_at AS reply_created_at
+             t.id AS reply_id, t.content AS reply_content, t.source AS reply_source,
+             t.created_at AS reply_created_at, t.delivery_payload AS reply_delivery_payload
      FROM conversation_messages s
      JOIN conversation_messages t ON t.reply_to_message_id = s.id
      WHERE s.request_id = $1::uuid AND s.relationship_id = $2`,
@@ -158,6 +166,7 @@ export async function getChatExchangeByRequestId(relationshipId: string, request
     source: row.reply_source,
     content: reply,
     created_at: row.reply_created_at,
+    delivery_payload: row.reply_delivery_payload,
   };
   return {
     reply,
@@ -185,10 +194,17 @@ export async function persistChatExchange(relationshipId: string, question: stri
     }
     if (red) await createPendingHumanReply(relationshipId, question, client);
     const twin = await client.query<MessageRow>(
-       `INSERT INTO conversation_messages (id, relationship_id, role, source, content, reply_to_message_id)
-        VALUES ($1, $2, 'creator', 'twin', $3, $4::uuid)
-        RETURNING id, role, source, content, created_at`,
-       [randomUUID(), relationshipId, reply, subscriber.rows[0].id],
+       `INSERT INTO conversation_messages
+         (id, relationship_id, role, source, content, reply_to_message_id, delivery_payload)
+        VALUES ($1, $2, 'creator', 'twin', $3, $4::uuid, $5::jsonb)
+        RETURNING id, role, source, content, created_at, delivery_payload`,
+       [
+         randomUUID(),
+         relationshipId,
+         reply,
+         subscriber.rows[0].id,
+         delivery ? JSON.stringify(delivery) : null,
+       ],
     );
      const prior = await client.query<{ content: string }>(
        `SELECT content FROM conversation_messages
