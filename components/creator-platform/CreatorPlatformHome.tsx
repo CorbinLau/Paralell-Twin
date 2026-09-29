@@ -8,6 +8,13 @@ type Dashboard = {
   creator?: { display_name: string; slug: string } | null;
   summary?: Record<string, number | string>;
   topSupporters?: Array<{ subscriber_id: string; display_name: string; subscription_cents: number | string; gift_cents: number | string; total_cents: number | string }>;
+  contentDemand?: Array<{
+    theme: string;
+    mediaType: "PHOTO" | "VIDEO";
+    requestCount: number;
+    uniqueRelationshipCount: number;
+    lastRequestedAt: string;
+  }>;
   recentActivity?: Array<{
     activity_type: string;
     subscriber_name: string;
@@ -91,6 +98,41 @@ export default function CreatorPlatformHome({ summaryOnly = false }: { summaryOn
         <Link className="button secondary" href="/creator/treat">Set your monthly Treat</Link>
       </div>
     </section>
+    <section className={styles.panel}>
+      <div className="kicker">Content inspiration</div>
+      <h2>Audience demand</h2>
+      <p className={styles.muted}>
+        Anonymous themes people looked for when JUME could not find matching media.
+      </p>
+      {!data.contentDemand?.length ? (
+        <div className={styles.empty}>No unmet content demand yet.</div>
+      ) : (
+        <div className={styles.cards}>
+          {data.contentDemand.map((item) => (
+            <div
+              className={styles.stat}
+              key={`${item.theme}-${item.mediaType}`}
+            >
+              <span>
+                {item.theme} · {item.mediaType === "VIDEO" ? "Video" : "Photo"}
+              </span>
+              <strong>{item.uniqueRelationshipCount}</strong>
+              <small>
+                {item.uniqueRelationshipCount === 1
+                  ? "person looked for this recently"
+                  : "people looked for this recently"}
+              </small>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={styles.actions}>
+        <Link className="button primary" href="/creator/content">
+          Open Media Library
+        </Link>
+      </div>
+    </section>
+
     <section className={styles.panel}><h2>Private top supporters</h2>
       {!data.topSupporters?.length ? <div className={styles.empty}>No mock commercial activity yet.</div> :
         <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Subscriber</th><th>Subscription</th><th>Gifts</th><th>Total</th></tr></thead><tbody>

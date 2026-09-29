@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accessErrorResponse, requireCreator } from "@/lib/actor";
 import { getDb } from "@/lib/db";
+import { getCreatorContentDemandSummary } from "@/lib/creatorContentDemand";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function GET() {
     return accessErrorResponse(error) ?? NextResponse.json({ error: "Creator access unavailable." }, { status: 503 });
   }
   try {
-    const [profileResult, summaryResult, supportersResult, activityResult] = await Promise.all([
+    const [profileResult, summaryResult, supportersResult, activityResult, contentDemand] = await Promise.all([
       getDb().query("SELECT display_name, slug FROM creators WHERE id = $1", [creatorId]),
       getDb().query(
         `WITH active_subscriptions AS (
@@ -67,6 +68,7 @@ export async function GET() {
         ORDER BY occurred_at DESC LIMIT 30`,
         [creatorId],
       ),
+      getCreatorContentDemandSummary(getDb(), creatorId),
     ]);
     const summary = summaryResult.rows[0] as Record<string, unknown>;
     return NextResponse.json({
@@ -74,6 +76,7 @@ export async function GET() {
       summary,
       topSupporters: supportersResult.rows,
       recentActivity: activityResult.rows,
+      contentDemand,
       private: true,
       payoutLogic: false,
     }, { headers: { "Cache-Control": "no-store" } });
