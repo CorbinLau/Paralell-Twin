@@ -245,6 +245,64 @@ test("revoked access prevents reaction writes and returns no media identifier", 
   assert.equal(queryCount, 2);
 });
 
+async function assertDeniedReactionMutationsDoNotWriteOrDiscloseMedia(
+  accessRow: Record<string, unknown>,
+) {
+  const queries: string[] = [];
+  const db = queryDb([accessRow], (sql) => queries.push(sql));
+  let relationshipAuthorizations = 0;
+  const handlers = createSubscriberMediaReactionHandlers({
+    currentUserId: async () => "user-subscriber-a",
+    authorizeRelationship: async () => {
+      relationshipAuthorizations += 1;
+      return relationship;
+    },
+    listLikes: async () => [],
+    setLike: (input) => setSubscriberMediaLike(input, db),
+    removeLike: (input) => removeSubscriberMediaLike(input, db),
+  });
+  const body = {
+    relationship: relationship.slug,
+    messageId: deliveryMessageId,
+  };
+
+  const setResponse = await handlers.PUT(
+    request("PUT", "http://local/api/chat/reactions", body),
+  );
+  const removeResponse = await handlers.DELETE(
+    request("DELETE", "http://local/api/chat/reactions", body),
+  );
+
+  assert.equal(relationshipAuthorizations, 2);
+  assert.equal(setResponse.status, 404);
+  assert.equal(removeResponse.status, 404);
+  assert.deepEqual(await setResponse.json(), { error: "Delivered media not found." });
+  assert.deepEqual(await removeResponse.json(), { error: "Delivered media not found." });
+  assert.equal(queries.length, 2, "each operation stops after its access preflight");
+  assert.equal(
+    queries.some((sql) => /\b(?:INSERT INTO|DELETE FROM)\s+subscriber_media_reactions\b/i.test(sql)),
+    false,
+    "neither operation executes a reaction mutation",
+  );
+}
+
+test("PUT and DELETE deny previously delivered Subscriber media without an ACTIVE subscription", async () => {
+  await assertDeniedReactionMutationsDoNotWriteOrDiscloseMedia({
+    ...currentlyAccessibleMedia,
+    visibility: "SUBSCRIBER",
+    subscription_status: null,
+  });
+});
+
+test("PUT and DELETE deny specific-relationship media targeted to another relationship", async () => {
+  await assertDeniedReactionMutationsDoNotWriteOrDiscloseMedia({
+    ...currentlyAccessibleMedia,
+    visibility: "SPECIFIC_RELATIONSHIP",
+    specific_relationship_id: "relationship-b",
+    subscription_status: "ACTIVE",
+  });
+});
+
 test("reaction route derives relationship identity and rejects preview or client media IDs", async () => {
   const writes: unknown[] = [];
   const handlers = createSubscriberMediaReactionHandlers({
