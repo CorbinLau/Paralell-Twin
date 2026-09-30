@@ -522,6 +522,21 @@ CREATE TABLE IF NOT EXISTS creator_protected_media (
 CREATE INDEX IF NOT EXISTS creator_protected_media_by_creator
   ON creator_protected_media (creator_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS subscriber_media_reactions (
+  relationship_id text NOT NULL REFERENCES relationships(id) ON DELETE CASCADE,
+  media_id uuid NOT NULL REFERENCES creator_protected_media(id) ON DELETE CASCADE,
+  delivery_message_id uuid NOT NULL REFERENCES conversation_messages(id) ON DELETE CASCADE,
+  reaction text NOT NULL DEFAULT 'LIKE' CHECK (reaction = 'LIKE'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (relationship_id, media_id)
+);
+
+CREATE INDEX IF NOT EXISTS subscriber_media_reactions_by_delivery
+  ON subscriber_media_reactions (delivery_message_id);
+CREATE INDEX IF NOT EXISTS subscriber_media_reactions_by_media
+  ON subscriber_media_reactions (media_id);
+
 CREATE TABLE IF NOT EXISTS relationship_subscriptions (
   id uuid PRIMARY KEY,
   creator_id text NOT NULL REFERENCES creators(id) ON DELETE CASCADE,

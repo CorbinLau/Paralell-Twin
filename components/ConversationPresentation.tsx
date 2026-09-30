@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import type {
   FormEventHandler,
   KeyboardEventHandler,
@@ -13,6 +13,7 @@ import {
 } from "@/lib/conversationPresentation";
 import { getCreatorMessageClusterPositions } from "@/lib/conversationClusters";
 import type { RoutedMediaPresentation } from "@/lib/contentRouting";
+import { isReactableDeliveredMedia } from "@/lib/mediaReactionEligibility";
 
 export type PersonaKey = "real_me" | "midnight_me" | "parallel_me";
 
@@ -33,6 +34,7 @@ export type ConversationMessage = {
     mediaId?: string;
     voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
     fixture?: boolean;
+    creatorPreview?: boolean;
   };
   routedMedia?: RoutedMediaPresentation;
 };
@@ -54,6 +56,10 @@ type ConversationPresentationProps = {
   chatError: string | null;
   onRefresh?: () => void;
   onRetryLoading?: () => void;
+  likedMediaIds?: ReadonlySet<string>;
+  mediaReactionsReady?: boolean;
+  mediaReactionStatus?: string | null;
+  onMediaReactionChange?: (messageId: string, mediaId: string, liked: boolean) => Promise<void>;
   headerAddon?: ReactNode;
   contentRoutingPrompt?: ReactNode;
   introMarker?: string;
@@ -79,6 +85,10 @@ export default function ConversationPresentation({
   chatError,
   onRefresh,
   onRetryLoading,
+  likedMediaIds = new Set<string>(),
+  mediaReactionsReady = false,
+  mediaReactionStatus = null,
+  onMediaReactionChange,
   headerAddon,
   contentRoutingPrompt,
   introMarker,
@@ -154,6 +164,9 @@ export default function ConversationPresentation({
             </button>
           )}
           {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
+          {mediaReactionStatus && !creatorPreview && (
+            <p className="mediaReactionUnavailable" role="status">{mediaReactionStatus}</p>
+          )}
           {messages.map((message, index) => {
             const timestamp = message.createdAt
               ? getConversationTimestampDisplay(message.createdAt, timestampReference, timestampFormat)
@@ -166,6 +179,12 @@ export default function ConversationPresentation({
               /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(message.delivery.mediaId)
               ? `/api/media/${message.delivery.mediaId}`
               : null;
+            const canReact = !creatorPreview &&
+              mediaReactionsReady &&
+              Boolean(onMediaReactionChange) &&
+              isReactableDeliveredMedia(message);
+            const reactionMediaId = canReact ? message.delivery?.mediaId : undefined;
+            const reactionMediaType = message.delivery?.modality === "SHORT_VIDEO" ? "video" : "photo";
 
             return (
               <Fragment key={message.id}>
@@ -244,6 +263,15 @@ export default function ConversationPresentation({
                         )}
                       </div>
                     )}
+                    {canReact && reactionMediaId && onMediaReactionChange && (
+                      <MediaReactionControl
+                        messageId={message.id}
+                        mediaId={reactionMediaId}
+                        mediaType={reactionMediaType}
+                        liked={likedMediaIds.has(reactionMediaId)}
+                        onChange={onMediaReactionChange}
+                      />
+                    )}
                   </div>
                   {timestamp && (
                     <time className="chatMessageTime" dateTime={message.createdAt}>
@@ -290,6 +318,52 @@ export default function ConversationPresentation({
           <p className="chatDisclosure">{creatorName} and her authorised Twin may both be here.</p>
         </div>
       </section>
+    </div>
+  );
+}
+
+function MediaReactionControl({
+  messageId,
+  mediaId,
+  mediaType,
+  liked,
+  onChange,
+}: {
+  messageId: string;
+  mediaId: string;
+  mediaType: "photo" | "video";
+  liked: boolean;
+  onChange: (messageId: string, mediaId: string, liked: boolean) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleClick() {
+    setSaving(true);
+    setError(null);
+    try {
+      await onChange(messageId, mediaId, !liked);
+    } catch {
+      setError("Could not save your like. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mediaReactionControl">
+      <button
+        type="button"
+        className="mediaReactionButton"
+        aria-label={liked ? `Remove like from this ${mediaType}` : `Like this ${mediaType}`}
+        aria-pressed={liked}
+        disabled={saving}
+        onClick={() => void handleClick()}
+      >
+        <span aria-hidden="true">{liked ? "♥" : "♡"}</span>
+      </button>
+      {saving && <span className="mediaReactionMessage" role="status">Saving…</span>}
+      {error && <span className="mediaReactionMessage error" role="alert">{error}</span>}
     </div>
   );
 }

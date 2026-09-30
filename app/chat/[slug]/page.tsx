@@ -25,6 +25,9 @@ export default function ChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [likedMediaIds, setLikedMediaIds] = useState<Set<string>>(() => new Set());
+  const [mediaReactionsReady, setMediaReactionsReady] = useState(false);
+  const [mediaReactionStatus, setMediaReactionStatus] = useState<string | null>(null);
   const [creatorName, setCreatorName] = useState("Creator");
   const [creatorPreview, setCreatorPreview] = useState(false);
   const [previewReady, setPreviewReady] = useState(false);
@@ -34,6 +37,9 @@ export default function ChatPage() {
 
   async function refreshMessages() {
     setChatError(null);
+    setLikedMediaIds(new Set());
+    setMediaReactionsReady(false);
+    setMediaReactionStatus(null);
     try {
       const previewParameter = creatorPreview ? "&creatorPreview=1" : "";
       const response = await fetch(
@@ -55,6 +61,24 @@ export default function ChatPage() {
       setMessages(data.messages);
       setCreatorName(data.creatorDisplayName);
       setAvailablePersonas(data.personas);
+      if (!creatorPreview) {
+        try {
+          const reactionResponse = await fetch(
+            `/api/chat/reactions?relationship=${encodeURIComponent(relationshipSlug)}`,
+            { cache: "no-store" },
+          );
+          if (!reactionResponse.ok) throw new Error("Media reactions are unavailable.");
+          const reactionData = await reactionResponse.json() as { mediaIds?: unknown };
+          if (
+            !Array.isArray(reactionData.mediaIds) ||
+            !reactionData.mediaIds.every((mediaId) => typeof mediaId === "string")
+          ) throw new Error("Media reactions are unavailable.");
+          setLikedMediaIds(new Set(reactionData.mediaIds));
+          setMediaReactionsReady(true);
+        } catch {
+          setMediaReactionStatus("Likes are temporarily unavailable. Refresh to try again.");
+        }
+      }
       const stored = window.sessionStorage.getItem(selectionStorageKey);
       const next = data.personas.find((item) => item.key === stored)?.key ?? data.personas[0].key;
       setSelectedPersona(next);
@@ -154,6 +178,36 @@ export default function ChatPage() {
     }
   }
 
+  async function changeMediaReaction(
+    messageId: string,
+    mediaId: string,
+    liked: boolean,
+  ): Promise<void> {
+    if (creatorPreview || !mediaReactionsReady) {
+      throw new Error("Media reactions are unavailable.");
+    }
+    const response = await fetch("/api/chat/reactions", {
+      method: liked ? "PUT" : "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ relationship: relationshipSlug, messageId }),
+    });
+    let result: { mediaId?: unknown; liked?: unknown } | null = null;
+    try {
+      result = await response.json() as { mediaId?: unknown; liked?: unknown };
+    } catch {
+      // A malformed response is reported as a failed reaction below.
+    }
+    if (!response.ok || result?.mediaId !== mediaId || result.liked !== liked) {
+      throw new Error("Could not save your like. Try again.");
+    }
+    setLikedMediaIds((current) => {
+      const next = new Set(current);
+      if (liked) next.add(mediaId);
+      else next.delete(mediaId);
+      return next;
+    });
+  }
+
   return (
     <>
       <Nav />
@@ -168,6 +222,10 @@ export default function ChatPage() {
             window.sessionStorage.setItem(selectionStorageKey, key);
           }}
           messages={messages}
+          likedMediaIds={likedMediaIds}
+          mediaReactionsReady={mediaReactionsReady && !creatorPreview}
+          mediaReactionStatus={mediaReactionStatus}
+          onMediaReactionChange={changeMediaReaction}
           messagesRef={messagesRef}
           draft={draft}
           onDraftChange={setDraft}

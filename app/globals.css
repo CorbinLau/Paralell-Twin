@@ -96,6 +96,15 @@ textarea { min-height:120px; resize:vertical; }
 .routedMediaLocked { display:flex; min-height:126px; flex-direction:column; align-items:center; justify-content:center; gap:7px; color:#6f6471; background:linear-gradient(145deg,#eee9ed,#e5dedf); }
 .routedMediaLocked span { font-size:25px; }
 .routedMedia small { padding:0 12px 11px; color:#6e656e; font-size:11px; line-height:1.45; }
+.mediaReactionUnavailable { align-self:center; margin:0; color:#756a76; font-size:11px; text-align:center; }
+.mediaReactionControl { display:flex; align-items:center; gap:7px; margin-top:5px; }
+.mediaReactionButton { display:grid; place-items:center; width:34px; height:34px; border:1px solid #e2d8e2; border-radius:50%; color:#756276; background:#fffdf9; font:inherit; font-size:20px; line-height:1; cursor:pointer; }
+.mediaReactionButton:hover { border-color:#bd9abd; color:#9a5272; }
+.mediaReactionButton:focus-visible { outline:2px solid #8d6b97; outline-offset:3px; }
+.mediaReactionButton[aria-pressed="true"] { border-color:#dbadc1; color:#b44873; background:#fff2f7; }
+.mediaReactionButton:disabled { cursor:wait; opacity:.65; }
+.mediaReactionMessage { color:#756a76; font-size:11px; }
+.mediaReactionMessage.error { color:#8f4252; }
 .contentRouteStart { align-self:center; min-height:34px; padding:7px 13px; border:1px solid #ded4df; border-radius:999px; color:#66566b; background:#fffdf9; font:inherit; font-size:12px; cursor:pointer; }
 .contentRoutePrompt { position:relative; display:grid; align-self:center; width:min(420px, 100%); gap:9px; padding:14px; border:1px solid #e2d9e2; border-radius:14px; color:#443a47; background:#fffdf9; }
 .contentRoutePrompt > strong { font-family:Georgia,"Times New Roman",serif; font-size:15px; font-weight:500; }
