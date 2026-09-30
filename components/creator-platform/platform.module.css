@@ -176,7 +176,7 @@
 .discoveryCopy { padding: 17px 18px 19px; }
 .discoveryCopy h2 { margin: 0; color: #514454; font-size: 23px; }
 .discoveryCopy p { margin: 8px 0; color: #746579; font-family: Georgia,serif; font-size: 16px; line-height: 1.45; }
-.discoveryPresence { color: var(--muted); font-size: 12px; }
+.discoveryPresence { display: block; color: var(--muted); font-size: 12px; }
 .discoveryOpen { display: inline-block; margin-top: 12px; color: #765c83; font-size: 12px; font-weight: 700; }
 @media (max-width: 760px) {
   .heading { display: block; }

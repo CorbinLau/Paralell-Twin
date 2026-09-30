@@ -148,14 +148,15 @@ test("the Creator profile keeps the conversation primary while optional commerce
   assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*actions\.continueConversation\s*:\s*actions\.startRelationship/);
   assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*"Continue conversation"\s*:\s*"Start a conversation"/);
   assert.doesNotMatch(actionBlock, /\.entitled/);
-  assert.match(profileStyles, /\.treatOffer\s*\{[^}]*box-shadow:\s*none;/s);
-  assert.match(profileStyles, /\.treatOffer \.primaryButton\s*\{[^}]*background:\s*rgba\(255,255,255,\.78\)/s);
-  assert.match(profileStyles, /\.publicCard > img\s*\{[^}]*height:\s*clamp\(175px,21vw,240px\)/s);
-  assert.match(profileStyles, /\.privateCard > img\s*\{[^}]*height:\s*clamp\(155px,20vw,215px\)/s);
+  assert.match(profileStyles, /\.treatOffer\s*\{[^}]*box-shadow:\s*none;/);
+  assert.match(profileStyles, /\.treatOffer \.primaryButton\s*\{[^}]*background:\s*rgba\(255,255,255,\.78\)/);
+  assert.match(profileStyles, /\.publicCard > img\s*\{[^}]*height:\s*clamp\(175px,21vw,240px\)/);
+  assert.match(profileStyles, /\.privateCard > img\s*\{[^}]*height:\s*clamp\(155px,20vw,215px\)/);
 });
 
 test("Creator discovery leads with public relationship context and does not render a media catalog", () => {
   const discovery = source("components/creator-platform/CreatorDiscovery.tsx");
+  const discoveryStyles = source("components/creator-platform/platform.module.css");
   const copyIndex = discovery.indexOf('<div className={styles.discoveryCopy}>');
   const imageIndex = discovery.indexOf('<div className={styles.discoveryImage}>');
 
@@ -164,6 +165,7 @@ test("Creator discovery leads with public relationship context and does not rend
   for (const field of ["creator.displayName", "creator.shortLine", "creator.presenceLine", "creator.heroMediaReference"]) {
     assert.ok(discovery.includes(field), `Discovery should use the existing public field ${field}`);
   }
+  assert.match(discoveryStyles, /\.discoveryPresence\s*\{\s*display:\s*block;/);
   assert.doesNotMatch(discovery, /subscriberMedia|privateMedia|mediaCount|inventory|catalog/);
 });
 
@@ -238,7 +240,7 @@ test("Creator media is framed as relationship moments with its private-routing d
   assert.match(library, /No moments added yet\./);
   assert.match(library, /Real photos and short videos are stored privately/);
   assert.match(library, /it does not send, unlock, sell, or recommend anything today/);
-  assert.match(library, /Audience and Twin-permission checks remain separate/);
+  assert.match(library, /Existing audience and Twin-permission checks remain separate/);
   assert.doesNotMatch(library, /authorized media inventory|routing-ready inventory/);
   assert.match(dashboard, /Anonymous themes people looked for when JUME could not find a matching moment/);
   assert.match(dashboard, /href="\/creator\/personas"/);
