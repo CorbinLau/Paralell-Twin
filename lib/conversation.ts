@@ -36,6 +36,12 @@ export type LiveMessage = {
   delivery?: DeliveryPayload;
 };
 
+export type ChatExchange = {
+  reply: string;
+  replyParts: string[];
+  messages: LiveMessage[];
+};
+
 type MessageRow = {
   id: string; role: "subscriber" | "creator"; source: "human" | "twin";
   content: string; created_at: Date; delivery_payload?: unknown; message_order?: string;
@@ -148,7 +154,11 @@ export async function getRelationshipCreatorSentiment(
 }
 
 // A reply is visible only when the subscriber message and the response both commit.
-export async function getChatExchangeByRequestId(relationshipId: string, requestId: string, question: string) {
+export async function getChatExchangeByRequestId(
+  relationshipId: string,
+  requestId: string,
+  question: string,
+): Promise<ChatExchange | null> {
   const result = await getDb().query<MessageRow & {
     question: string;
     reply_id: string;
@@ -184,7 +194,14 @@ export async function getChatExchangeByRequestId(relationshipId: string, request
   };
 }
 
-export async function persistChatExchange(relationshipId: string, question: string, reply: string, red: boolean, requestId: string, delivery?: DeliveryPayload) {
+export async function persistChatExchange(
+  relationshipId: string,
+  question: string,
+  reply: string,
+  red: boolean,
+  requestId: string,
+  delivery?: DeliveryPayload,
+): Promise<ChatExchange> {
   const client = await getDb().connect();
   try {
     await client.query("BEGIN");

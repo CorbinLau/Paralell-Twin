@@ -437,7 +437,7 @@ test("ordinary chat invokes conversational routing only after existing safety an
   const normalTurn = route.indexOf("const turn = await runConversationTurn({", normalHistory);
   const modelRoute = route.indexOf("const modelContentTurn = turn.usedLiveLlm", normalTurn);
   const ordinaryPersistence = route.indexOf(
-    "return NextResponse.json(await persistChatExchange(",
+    "return respondWithPersistedExchange(await persistChatExchange(",
     normalTurn,
   );
 

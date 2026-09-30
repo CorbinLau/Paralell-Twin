@@ -3,6 +3,7 @@ import { getLiveMessages } from "@/lib/conversation";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { getCreatorPersonas } from "@/lib/creatorPersonas";
 import { accessErrorResponse, requireCreatorPreviewRelationship, requireSubscriberRelationship } from "@/lib/actor";
+import { reauthorizeHistoricalMediaMessages } from "@/lib/conversationMediaAuthorization";
 
 export const dynamic = "force-dynamic";
 
@@ -10,13 +11,21 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const slug = url.searchParams.get("relationship") ?? "";
-    const relationship = url.searchParams.get("creatorPreview") === "1"
+    const creatorPreview = url.searchParams.get("creatorPreview") === "1";
+    const relationship = creatorPreview
       ? await requireCreatorPreviewRelationship(slug)
       : await requireSubscriberRelationship(slug);
-    const [messages, canon, personas] = await Promise.all([
+    const [persistedMessages, canon, personas] = await Promise.all([
       getLiveMessages(relationship.id), getActiveCreatorCanon(relationship.creatorId),
       getCreatorPersonas(relationship.creatorId),
     ]);
+    const messages = creatorPreview
+      ? persistedMessages
+      : await reauthorizeHistoricalMediaMessages(persistedMessages, {
+        creatorId: relationship.creatorId,
+        subscriberId: relationship.subscriberId,
+        relationshipId: relationship.id,
+      });
     return NextResponse.json({
       messages, creatorDisplayName: canon.name,
       personas: personas.filter((persona) => persona.active)

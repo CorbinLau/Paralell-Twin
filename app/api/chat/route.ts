@@ -10,6 +10,7 @@ import {
   getRelationshipCreatorSentiment,
   persistChatExchange,
   withCreatorPreviewProvenance,
+  type ChatExchange,
 } from "@/lib/conversation";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { classifierPersonaNames, getActivePersona, personaKeys, type PersonaKey } from "@/lib/creatorPersonas";
@@ -18,7 +19,9 @@ import {
   requireCreatorPreviewRelationship,
   currentUserId,
   accessErrorResponse,
+  type AuthorizedRelationship,
 } from "@/lib/actor";
+import { reauthorizeHistoricalMediaExchange } from "@/lib/conversationMediaAuthorization";
 import { acquireChatTurn, consumeChatBudget, releaseChatTurn } from "@/lib/chatBudget";
 import { randomUUID } from "node:crypto";
 import {
@@ -33,6 +36,20 @@ import {
   tryRouteConversationalContent,
   tryRouteModelConversationalContent,
 } from "@/lib/conversationalContentRouting";
+
+async function respondWithPersistedExchange(
+  exchange: ChatExchange,
+  relationship: AuthorizedRelationship,
+  creatorPreview: boolean,
+) {
+  if (creatorPreview) return NextResponse.json(exchange);
+  const subscriberExchange = await reauthorizeHistoricalMediaExchange(exchange, {
+    creatorId: relationship.creatorId,
+    subscriberId: relationship.subscriberId,
+    relationshipId: relationship.id,
+  });
+  return NextResponse.json(subscriberExchange);
+}
 
 export async function POST(request: Request) {
   let body: {
@@ -83,7 +100,9 @@ export async function POST(request: Request) {
   });
   try {
     const existing = await getChatExchangeByRequestId(relationship.id, requestId, message);
-    if (existing) return NextResponse.json(existing);
+    if (existing) {
+      return respondWithPersistedExchange(existing, relationship, body.creatorPreview === true);
+    }
 
     const legacyKey = Object.entries(classifierPersonaNames)
       .find(([, name]) => name === body.persona)?.[0] as PersonaKey | undefined;
@@ -135,14 +154,16 @@ export async function POST(request: Request) {
           headers: { "Cache-Control": "no-store" },
         });
       }
-      return NextResponse.json(persistence.exchange);
+      return respondWithPersistedExchange(
+        persistence.exchange, relationship, body.creatorPreview === true,
+      );
     }
     const boundedReply = getBoundedYellowReply(message, evaluation, persona);
     if (boundedReply !== null) {
       const turn = await runConversationTurn(immediateTurnInput);
-      return NextResponse.json(await persistChatExchange(
+      return respondWithPersistedExchange(await persistChatExchange(
         relationship.id, message, turn.response.text, false, requestId,
-      ));
+      ), relationship, body.creatorPreview === true);
     }
 
     if (!await consumeChatBudget(lock, relationship.id)) {
@@ -174,7 +195,9 @@ export async function POST(request: Request) {
           headers: { "Cache-Control": "no-store" },
         });
       }
-      return NextResponse.json(persistence.exchange);
+      return respondWithPersistedExchange(
+        persistence.exchange, relationship, body.creatorPreview === true,
+      );
     }
     const [history, humanConfirmedMemories, linguisticProfile] = await Promise.all([
       getRecentHistory(relationship.id, creatorCanon),
@@ -231,11 +254,13 @@ export async function POST(request: Request) {
           headers: { "Cache-Control": "no-store" },
         });
       }
-      return NextResponse.json(persistence.exchange);
+      return respondWithPersistedExchange(
+        persistence.exchange, relationship, body.creatorPreview === true,
+      );
     }
-    return NextResponse.json(await persistChatExchange(
+    return respondWithPersistedExchange(await persistChatExchange(
       relationship.id, message, turn.response.text, turn.response.createsPendingReply, requestId,
-    ));
+    ), relationship, body.creatorPreview === true);
   } catch (error) {
     console.error("Could not complete the conversation exchange.", error);
     return NextResponse.json({ error: "Conversation unavailable. Please try again." }, { status: 503 });
