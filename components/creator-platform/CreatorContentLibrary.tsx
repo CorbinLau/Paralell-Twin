@@ -215,8 +215,8 @@ export default function CreatorContentLibrary() {
   return (
     <div className={styles.stack}>
       <section className={styles.panel}>
-        <div className="kicker">Smart Media Library · pilot</div>
-        <h2>Your authorized media inventory</h2>
+        <div className="kicker">Creator moments · pilot</div>
+        <h2>Moments for your relationships</h2>
         <p className={styles.warning}>
           Real photos and short videos are stored privately. Ready for routing means a future approved routing system may consider the item; it does not send, unlock, sell, or recommend anything today. Existing audience and Twin-permission checks remain separate.
         </p>
@@ -490,7 +490,7 @@ export default function CreatorContentLibrary() {
       <section className={styles.panel}>
         <h2>Media Library</h2>
         {items.length === 0
-          ? <div className={styles.empty}>Your library is empty. Upload a private photo or video to create routing-ready inventory.</div>
+          ? <div className={styles.empty}>No moments added yet. Add a photo or video, then choose when it is published, who may see it, and whether your Twin may use it.</div>
           : <div className={styles.itemList}>{items.map((item) => (
             <article className={styles.item} key={item.id}>
               <div className={styles.thumb}>

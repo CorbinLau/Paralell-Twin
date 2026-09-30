@@ -46,7 +46,7 @@ function AudienceDemandSection({ contentDemand }: { contentDemand: Dashboard["co
       <div className="kicker">Audience insight</div>
       <h2 id="audience-demand-title">Audience demand</h2>
       <p className={styles.muted}>
-        Anonymous themes people looked for when JUME could not find matching media.
+        Anonymous themes people looked for when JUME could not find a matching moment. Use them as a cue for what to create next—not a request, promise, or automatic delivery.
       </p>
       {!contentDemand?.length ? (
         <div className={styles.empty}>No unmet content demand yet.</div>
@@ -73,6 +73,9 @@ function AudienceDemandSection({ contentDemand }: { contentDemand: Dashboard["co
       <div className={styles.actions}>
         <Link className="button primary" href="/creator/content">
           Open Media Library
+        </Link>
+        <Link className="button secondary" href="/creator/personas">
+          Explore Twin personas
         </Link>
       </div>
     </section>

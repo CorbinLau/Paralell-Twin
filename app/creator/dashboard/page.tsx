@@ -328,13 +328,6 @@ export default function CreatorDashboardPage() {
           <p className="creatorSafetyNote">Sign in with a linked Creator account to manage subscriber details.</p>
         )}
 
-        <WhileAwaySection
-          creatorAccess={creatorAccess}
-          pendingError={pendingError}
-          continuitySummaries={continuitySummaries}
-          creatorBPreviewAvailable={creatorBPreviewAvailable}
-        />
-
         <section className="creatorNeeds" aria-labelledby="needs-title">
           <div className="creatorSectionHeading">
             <div>
@@ -421,6 +414,13 @@ export default function CreatorDashboardPage() {
             </div>
           )}
         </section>
+
+        <WhileAwaySection
+          creatorAccess={creatorAccess}
+          pendingError={pendingError}
+          continuitySummaries={continuitySummaries}
+          creatorBPreviewAvailable={creatorBPreviewAvailable}
+        />
 
         {creatorAccess === "linked" && <CreatorPlatformHome summaryOnly />}
 

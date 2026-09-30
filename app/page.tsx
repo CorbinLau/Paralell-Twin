@@ -13,8 +13,8 @@ export default function HomePage() {
           <h1>She logs off. The relationship doesn’t.</h1>
           <p className="lead">Creators stay real. Their authorised Twin keeps the conversation, memory and presence alive when they step away.</p>
           <div className="ctaRow">
-            <Link className="button primary" href="/creator/apply">Become a founding creator</Link>
-            <Link className="button secondary" href="/discover">Discover Creators</Link>
+            <Link className="button primary" href="/discover">Discover Creators</Link>
+            <Link className="button secondary" href="/creator/apply">Become a founding creator</Link>
           </div>
           <div className="grid">
             <div className="card"><h3>Sometimes human. Sometimes Twin.</h3><p>Subscribers know both exist. The handoff can stay mysterious without hiding consent.</p></div>
@@ -45,7 +45,7 @@ export default function HomePage() {
             <div className="card"><h3>Creator control</h3><p>Voice consent, persona rules, sensitive-topic handoff and the ability to pause or withdraw Twin permissions.</p></div>
             <div className="card"><h3>Relationship intelligence</h3><p>The Twin learns both the creator’s authorised style and the subscriber’s preferred relationship pace.</p></div>
           </div>
-          <div className="ctaRow"><Link className="button primary" href="/creator/apply">Join the founding creator waitlist</Link><Link className="button secondary" href="/discover">Discover Creators</Link></div>
+          <div className="ctaRow"><Link className="button primary" href="/discover">Discover Creators</Link><Link className="button secondary" href="/creator/apply">Join the founding creator waitlist</Link></div>
         </section>
       </main>
       <Footer />

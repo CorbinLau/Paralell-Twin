@@ -131,7 +131,7 @@ export default function ConversationPresentation({
           <div
             className="personaPreviewOptions"
             role="group"
-            aria-label={`Choose a side of ${creatorName} for the next reply`}
+            aria-label={`Choose how ${creatorName}'s Twin continues the conversation in the next reply`}
           >
             {personas.map((option) => (
               <button
@@ -149,8 +149,8 @@ export default function ConversationPresentation({
         </div>
         <p className="personaPreviewDescription" aria-live="polite" aria-atomic="true">
           {personas.find((item) => item.key === selectedPersona)?.tagline ??
-            "The same person, with a different mood."}
-          {" · For the next reply"}
+            "The Twin continues in this Creator's authorized style."}
+          {` · The Twin carries this tone into the next reply. ${creatorName} remains the person in this relationship.`}
         </p>
         <div className="messages" ref={messagesRef} aria-live="polite" aria-relevant="additions text">
           {onRefresh && (

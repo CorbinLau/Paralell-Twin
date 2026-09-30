@@ -43,11 +43,11 @@ test("Creator navigation groups existing routes around relationship work and aud
   assert.match(navigation, /creatorPlatformNavigationGroupsFor/);
 });
 
-test("Creator dashboard prioritizes relationship activity and Creator replies before summaries", () => {
+test("Creator dashboard puts replies needing the Creator first, then relationship continuity and summaries", () => {
   const dashboard = source("app/creator/dashboard/page.tsx");
   const orderedSections = [
-    dashboard.indexOf("\n        <WhileAwaySection"),
     dashboard.indexOf('aria-labelledby="needs-title"'),
+    dashboard.indexOf("\n        <WhileAwaySection"),
     dashboard.indexOf("CreatorPlatformHome summaryOnly"),
     dashboard.indexOf('aria-label="At a glance"'),
     dashboard.indexOf("creatorLower"),
