@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   canTwinUseProtectedMedia,
   decideProtectedMediaAccess,
@@ -164,23 +166,60 @@ test("Creator self-access works while another Creator cannot access creator-only
   })).allowed, false);
 });
 
-test("relationship-only media requires the exact linked Subscriber relationship", () => {
+test("specific-relationship media requires the exact relationship and an active subscription", () => {
   const oneRelationship = {
     ...subscriberMedia,
     visibility: "SPECIFIC_RELATIONSHIP" as const,
     specificRelationshipId: "relationship-a",
   };
-  assert.equal(decideProtectedMediaAccess(oneRelationship, actor({
+  const activeSubscription = [{
+    creatorId: "creator-a",
+    subscriberId: "subscriber-a",
+    status: "ACTIVE" as const,
+  }];
+
+  assert.deepEqual(decideProtectedMediaAccess(oneRelationship, actor({
     subscriberId: "subscriber-a",
     relationshipId: "relationship-a",
-  })).allowed, true);
+    subscriptions: activeSubscription,
+  })), { allowed: true, reasonCode: "matching_relationship" });
+  assert.deepEqual(decideProtectedMediaAccess(oneRelationship, actor({
+    subscriberId: "subscriber-a",
+    relationshipId: "relationship-a",
+  })), { allowed: false, reasonCode: "subscription_required" });
+  assert.deepEqual(decideProtectedMediaAccess(oneRelationship, actor({
+    subscriberId: "subscriber-a",
+    relationshipId: "relationship-a",
+    subscriptions: [{
+      creatorId: "creator-a",
+      subscriberId: "subscriber-a",
+      status: "ENDED",
+    }],
+  })), { allowed: false, reasonCode: "subscription_required" });
+  assert.deepEqual(decideProtectedMediaAccess(oneRelationship, actor({
+    subscriberId: "subscriber-a",
+    relationshipId: "relationship-b",
+    subscriptions: activeSubscription,
+  })), { allowed: false, reasonCode: "relationship_mismatch" });
   assert.equal(decideProtectedMediaAccess(oneRelationship, actor({
     subscriberId: "subscriber-b",
     relationshipId: "relationship-b",
+    subscriptions: activeSubscription,
   })).allowed, false);
   assert.equal(decideProtectedMediaAccess(oneRelationship, actor({
     relationshipId: "relationship-a",
   })).allowed, false);
+});
+
+test("protected media endpoint denies before opening the storage stream", () => {
+  const route = readFileSync(resolve(process.cwd(), "app/api/media/[mediaId]/route.ts"), "utf8");
+  const decision = route.indexOf("decideProtectedMediaAccess({");
+  const denial = route.indexOf("if (!decision.allowed) return notFound();");
+  const stream = route.indexOf("downloadAsStream(");
+
+  assert.ok(decision >= 0 && decision < denial);
+  assert.ok(denial < stream);
+  assert.match(route, /FROM relationship_subscriptions/);
 });
 
 test("public media is public-safe only while both content and Creator are published", () => {

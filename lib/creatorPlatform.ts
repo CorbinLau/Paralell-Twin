@@ -95,7 +95,7 @@ export function canViewCreatorMediaReference(access: CreatorContentAccess): bool
   if (access.visibility === "PUBLIC") return true;
   if (access.visibility === "SUBSCRIBER") return access.entitled;
   if (access.visibility === "SPECIFIC_RELATIONSHIP") {
-    return access.isSpecificRelationship && access.matchesSpecificRelationship;
+    return access.entitled && access.isSpecificRelationship && access.matchesSpecificRelationship;
   }
   // APP_ELIGIBLE is deliberately closed until JUME has an app eligibility model.
   return false;

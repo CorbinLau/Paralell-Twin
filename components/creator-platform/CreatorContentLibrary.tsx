@@ -380,7 +380,7 @@ export default function CreatorContentLibrary() {
               />
               <span>
                 <strong>Allow my JUME to share this</strong>
-                <small>Marks this ready for routing and permits your authorized Twin to surface it in eligible private relationships. Audience and entitlement checks still apply.</small>
+                <small>Marks this ready for routing and permits your authorized Twin to surface it in eligible private relationships. Audience and entitlement checks still apply. For “One relationship,” the selected Subscriber must also have an active subscription to view or receive this media.</small>
               </span>
             </label>
             {!isCreatorMediaRoutingPermissionValid(form) && (

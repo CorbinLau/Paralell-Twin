@@ -185,13 +185,13 @@ export function decideProtectedMediaAccess(
     return { allowed: false, reasonCode: "unpublished" };
   }
   if (record.visibility === "PUBLIC") return { allowed: true, reasonCode: "public" };
+  const hasActiveSubscription = actor.subscriberId !== null && actor.subscriptions.some((subscription) =>
+    subscription.subscriberId === actor.subscriberId &&
+    subscription.creatorId === record.creatorId &&
+    subscription.status === "ACTIVE",
+  );
   if (record.visibility === "SUBSCRIBER") {
-    const entitled = actor.subscriberId !== null && actor.subscriptions.some((subscription) =>
-      subscription.subscriberId === actor.subscriberId &&
-      subscription.creatorId === record.creatorId &&
-      subscription.status === "ACTIVE",
-    );
-    return entitled
+    return hasActiveSubscription
       ? { allowed: true, reasonCode: "active_subscription" }
       : { allowed: false, reasonCode: "subscription_required" };
   }
@@ -199,9 +199,10 @@ export function decideProtectedMediaAccess(
     const matches = actor.subscriberId !== null &&
       actor.relationshipId !== null &&
       actor.relationshipId === record.specificRelationshipId;
-    return matches
+    if (!matches) return { allowed: false, reasonCode: "relationship_mismatch" };
+    return hasActiveSubscription
       ? { allowed: true, reasonCode: "matching_relationship" }
-      : { allowed: false, reasonCode: "relationship_mismatch" };
+      : { allowed: false, reasonCode: "subscription_required" };
   }
   if (record.visibility === "CREATOR_ONLY") return { allowed: false, reasonCode: "creator_only" };
   return { allowed: false, reasonCode: "unsupported_audience" };

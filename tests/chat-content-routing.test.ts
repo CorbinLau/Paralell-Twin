@@ -13,8 +13,13 @@ import {
   routeCreatorMediaWithDemand,
   type CreatorMediaRoutingRequest,
 } from "../lib/contentRoutingRequest";
+import {
+  projectRoutedMediaForSubscriber,
+  type ContentRoutingCandidate,
+} from "../lib/contentRouting";
 import { withCreatorPreviewProvenance } from "../lib/conversation";
 import type { ContentRoutingResult } from "../lib/contentRouting";
+import type { ProtectedMediaActor } from "../lib/protectedMedia";
 
 const mediaId = "11111111-1111-4111-8111-111111111111";
 
@@ -251,6 +256,81 @@ test("a routing MATCH becomes one protected media attachment", async () => {
   assert.equal(turn.reply, "A cooking class moment");
   assert.deepEqual(turn.delivery, { modality: "SHORT_VIDEO", mediaId });
   assert.deepEqual(Object.keys(turn).sort(), ["delivery", "reply"]);
+});
+
+test("specific-relationship conversational delivery requires active entitlement", async () => {
+  const candidate: ContentRoutingCandidate = {
+    id: "specific-content",
+    creatorId: context.creatorId,
+    mediaType: "PHOTO",
+    theme: "nurse",
+    accessMode: "SUBSCRIBER",
+    ppvPriceCents: null,
+    routingStatus: "READY_FOR_ROUTING",
+    deletionRequestedAt: null,
+    protectedMediaId: mediaId,
+    previouslyDelivered: false,
+    caption: "A targeted photo",
+    teaser: "",
+    visibility: "SPECIFIC_RELATIONSHIP",
+    twinPermission: "TWIN_ALLOWED",
+    publicationState: "PUBLISHED",
+    specificRelationshipId: context.relationshipId,
+    creatorPublicationStatus: "PUBLISHED",
+    sortOrder: 0,
+    createdAt: "2026-09-29T00:00:00.000Z",
+  };
+
+  const resolveForSubscriptions = (subscriptions: ProtectedMediaActor["subscriptions"]) =>
+    async (_request: CreatorMediaRoutingRequest): Promise<ContentRoutingResult> => {
+      const projected = projectRoutedMediaForSubscriber(candidate, {
+        creatorId: null,
+        subscriberId: context.subscriberId,
+        relationshipId: context.relationshipId,
+        subscriptions,
+      });
+      if (projected.locked || !("mediaReference" in projected)) return noMatch;
+      return {
+        status: "MATCH",
+        requestedTheme: "nurse",
+        requestedMediaType: "PHOTO",
+        match: {
+          mediaType: "PHOTO",
+          theme: projected.theme,
+          caption: projected.caption,
+          teaser: projected.teaser,
+          accessMode: projected.accessMode,
+          ppvPriceCents: projected.ppvPriceCents,
+          locked: false,
+          mediaReference: projected.mediaReference,
+        },
+      };
+    };
+
+  const activeTurn = await tryRouteConversationalContent(
+    "Could you send me a photo of you as a nurse?",
+    context,
+    resolveForSubscriptions([{
+      creatorId: context.creatorId,
+      subscriberId: context.subscriberId,
+      status: "ACTIVE",
+    }]),
+  );
+  assert.ok(activeTurn);
+  assert.deepEqual(activeTurn.delivery, { modality: "PHOTO", mediaId });
+
+  for (const subscriptions of [
+    [],
+    [{ creatorId: context.creatorId, subscriberId: context.subscriberId, status: "ENDED" as const }],
+  ]) {
+    const inactiveTurn = await tryRouteConversationalContent(
+      "Could you send me a photo of you as a nurse?",
+      context,
+      resolveForSubscriptions(subscriptions),
+    );
+    assert.ok(inactiveTurn);
+    assert.equal(inactiveTurn.delivery, undefined);
+  }
 });
 
 test("NO_MATCH for a real subscriber records demand through the shared routing path", async () => {

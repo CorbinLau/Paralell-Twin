@@ -88,6 +88,7 @@ function routingDb(
   inventory: ContentRoutingCandidate[],
   deliveries: StoredDelivery[],
   calls: QueryCall[] = [],
+  subscriptionStatus: "ACTIVE" | "ENDED" | null = "ACTIVE",
 ) {
   return {
     async query(sql: string, values?: unknown[]) {
@@ -107,7 +108,9 @@ function routingDb(
       if (sql.includes("FROM relationship_subscriptions")) {
         const [creatorId, subscriberId] = values ?? [];
         return {
-          rows: [{ creator_id: creatorId, subscriber_id: subscriberId, status: "ACTIVE" }],
+          rows: subscriptionStatus === null
+            ? []
+            : [{ creator_id: creatorId, subscriber_id: subscriberId, status: subscriptionStatus }],
         };
       }
       if (sql.includes("FROM conversation_messages")) {
@@ -429,6 +432,31 @@ test("routing relevance never bypasses existing entitlement or unfinished PPV ac
   }]));
   assert.equal(draft.locked, true);
   assert.equal("mediaReference" in draft, false);
+});
+
+test("specific-relationship routing requires the exact relationship and an active subscription", async () => {
+  const specific = candidate({
+    visibility: "SPECIFIC_RELATIONSHIP",
+    specificRelationshipId: "relationship-mia-alex",
+  });
+  const active = await routeCreatorMedia(routeRequest(), routingDb([specific], []));
+  assert.equal(active.status, "MATCH");
+  if (active.status === "MATCH") {
+    assert.equal(active.match.mediaReference, `/api/media/${mediaIds.a}`);
+  }
+
+  for (const subscriptionStatus of [null, "ENDED"] as const) {
+    const denied = await routeCreatorMedia(routeRequest(), routingDb([specific], [], [], subscriptionStatus));
+    assert.equal(denied.status, "NO_MATCH");
+    assert.equal("match" in denied, false);
+  }
+
+  const wrongRelationship = await routeCreatorMedia(
+    routeRequest({ relationshipId: "relationship-mia-someone-else" }),
+    routingDb([specific], []),
+  );
+  assert.equal(wrongRelationship.status, "NO_MATCH");
+  assert.equal("match" in wrongRelationship, false);
 });
 
 test("the endpoint derives Creator and relationship scope from authenticated access", () => {

@@ -79,13 +79,19 @@ test("entitlements stay scoped to a Subscriber × Creator pair", () => {
   assert.equal(hasActiveEntitlementFor(rows, "subscriber-b", "creator-a"), false);
 });
 
-test("specific relationship and creator-only audiences keep their existing visibility rules", () => {
+test("specific relationship audience requires an exact target and active entitlement", () => {
   const specific = {
     visibility: "SPECIFIC_RELATIONSHIP" as const, published: true, entitled: true,
     isSpecificRelationship: true,
   };
   assert.equal(canViewCreatorMediaReference({ ...specific, matchesSpecificRelationship: false }), false);
   assert.equal(canViewCreatorMediaReference({ ...specific, matchesSpecificRelationship: true }), true);
+  assert.equal(canViewCreatorMediaReference({
+    ...specific, entitled: false, matchesSpecificRelationship: true,
+  }), false);
+  assert.equal(canViewCreatorMediaReference({
+    ...specific, entitled: true, isSpecificRelationship: false, matchesSpecificRelationship: true,
+  }), false);
   assert.equal(canViewCreatorMediaReference({
     visibility: "CREATOR_ONLY", published: true, entitled: true,
     isSpecificRelationship: true, matchesSpecificRelationship: true,
