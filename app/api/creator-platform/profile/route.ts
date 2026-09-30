@@ -5,6 +5,12 @@ import {
   isValidMediaReference, normalizeCreatorSlug,
 } from "@/lib/creatorPlatform";
 import { getDb } from "@/lib/db";
+import {
+  isPublicProtectedMediaHero,
+  protectedMediaHeroAccessQuery,
+  protectedMediaIdFromReference,
+  type ProtectedMediaHeroAccessRecord,
+} from "@/lib/protectedMedia";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +103,22 @@ export async function PUT(request: Request) {
         error: "Set up at least one active Persona before publishing a profile for conversations.",
         code: "ACTIVE_PERSONA_REQUIRED",
       }, { status: 409 });
+    }
+    if (typeof body.heroMediaReference === "string") {
+      const protectedMediaId = protectedMediaIdFromReference(body.heroMediaReference);
+      if (protectedMediaId) {
+        const heroMedia = await client.query<ProtectedMediaHeroAccessRecord>(
+          protectedMediaHeroAccessQuery,
+          [[protectedMediaId.toLowerCase()]],
+        );
+        const record = heroMedia.rows[0];
+        if (record && !isPublicProtectedMediaHero(body.heroMediaReference, creatorId, record)) {
+          await client.query("ROLLBACK");
+          return NextResponse.json({
+            error: "Choose published public media for the profile hero.",
+          }, { status: 400 });
+        }
+      }
     }
     await client.query(
       `UPDATE creators SET display_name = $1, slug = $2 WHERE id = $3`,

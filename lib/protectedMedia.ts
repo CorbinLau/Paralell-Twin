@@ -136,6 +136,54 @@ export function protectedMediaIdFromReference(reference: string): string | null 
   return match?.[1] ?? null;
 }
 
+export type ProtectedMediaHeroAccessRecord = ProtectedMediaAccessRecord & {
+  id: string;
+};
+
+export const protectedMediaHeroAccessQuery = `
+  SELECT pm.id::text AS id, pm.creator_id AS "creatorId", ci.visibility,
+         ci.publication_state AS "publicationState",
+         ci.deletion_requested_at AS "deletionRequestedAt",
+         cp.publication_status AS "creatorPublicationStatus",
+         ci.specific_relationship_id AS "specificRelationshipId"
+  FROM creator_protected_media pm
+  JOIN creator_content_items ci
+    ON ci.id = pm.content_item_id AND ci.creator_id = pm.creator_id
+  LEFT JOIN creator_profiles cp ON cp.creator_id = pm.creator_id
+  WHERE lower(pm.id::text) = ANY($1::text[])
+`;
+
+export function isPublicProtectedMediaHero(
+  reference: string,
+  creatorId: string,
+  record: ProtectedMediaHeroAccessRecord,
+): boolean {
+  const mediaId = protectedMediaIdFromReference(reference);
+  if (
+    !mediaId ||
+    mediaId.toLowerCase() !== record.id.toLowerCase() ||
+    record.creatorId !== creatorId
+  ) return false;
+  return decideProtectedMediaAccess(record, {
+    creatorId: null,
+    subscriberId: null,
+    relationshipId: null,
+    subscriptions: [],
+  }).allowed;
+}
+
+export function projectPublicHeroMediaReference(
+  reference: unknown,
+  creatorId: string,
+  record: ProtectedMediaHeroAccessRecord | null,
+): string | null {
+  if (typeof reference !== "string") return null;
+  if (!protectedMediaIdFromReference(reference)) return reference;
+  return record && isPublicProtectedMediaHero(reference, creatorId, record)
+    ? reference
+    : null;
+}
+
 export function isProtectedMediaContentTypeCompatible(
   mediaType: string,
   protectedMediaId: string | null,

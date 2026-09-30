@@ -6,7 +6,14 @@ import {
   hasActiveEntitlementFor,
   isPublishedCreator,
 } from "@/lib/creatorPlatform";
-import { projectProtectedMediaContent, protectedMediaReference } from "@/lib/protectedMedia";
+import {
+  projectProtectedMediaContent,
+  projectPublicHeroMediaReference,
+  protectedMediaHeroAccessQuery,
+  protectedMediaIdFromReference,
+  protectedMediaReference,
+  type ProtectedMediaHeroAccessRecord,
+} from "@/lib/protectedMedia";
 import { activeCreatorGiftOptions } from "@/lib/creatorGiftMenuModel";
 import { getCreatorGiftMenu } from "@/lib/creatorGiftMenuStore";
 import {
@@ -48,6 +55,18 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     if (!profile || !isPublishedCreator(profile.publication_status)) {
       return NextResponse.json({ error: "Creator not found." }, { status: 404 });
     }
+    stage = "public Creator hero media projection";
+    const heroReference = profile.hero_media_reference;
+    const heroMediaId = typeof heroReference === "string"
+      ? protectedMediaIdFromReference(heroReference)
+      : null;
+    const heroAccessResult = heroMediaId
+      ? await getDb().query<ProtectedMediaHeroAccessRecord>(
+          protectedMediaHeroAccessQuery,
+          [[heroMediaId.toLowerCase()]],
+        )
+      : null;
+    const heroAccess = heroAccessResult?.rows[0] ?? null;
     stage = "Creator Gift menu lookup";
     const giftMenu = await getCreatorGiftMenu(String(profile.id));
 
@@ -305,7 +324,11 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
       profile: {
         creatorId: profile.id, displayName: profile.display_name, slug: profile.slug, bio: profile.bio,
         shortLine: profile.short_line, presenceLine: profile.presence_line,
-        heroMediaReference: profile.hero_media_reference,
+        heroMediaReference: projectPublicHeroMediaReference(
+          profile.hero_media_reference,
+          String(profile.id),
+          heroAccess,
+        ),
       },
       treat,
       promotion: !entitled && promotion ? promotion : null,
