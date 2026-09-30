@@ -16,7 +16,15 @@ export type DeliveryPayload = {
   mediaId?: string;
   voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
   fixture?: boolean;
+  creatorPreview?: boolean;
 };
+
+export function withCreatorPreviewProvenance(
+  delivery: DeliveryPayload | undefined,
+  creatorPreview: boolean,
+): DeliveryPayload | undefined {
+  return delivery && creatorPreview ? { ...delivery, creatorPreview: true } : delivery;
+}
 
 export type LiveMessage = {
   id: string;
@@ -43,6 +51,7 @@ function parseDelivery(value: unknown): DeliveryPayload | undefined {
     ...(typeof item.mediaId === "string" ? { mediaId: item.mediaId } : {}),
     ...(item.voiceProvenance === "CREATOR_RECORDED" || item.voiceProvenance === "SYNTHETIC_TWIN" ? { voiceProvenance: item.voiceProvenance } : {}),
     ...(typeof item.fixture === "boolean" ? { fixture: item.fixture } : {}),
+    ...(typeof item.creatorPreview === "boolean" ? { creatorPreview: item.creatorPreview } : {}),
   };
 }
 

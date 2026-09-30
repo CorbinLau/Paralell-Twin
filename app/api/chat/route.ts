@@ -9,6 +9,7 @@ import {
   getRelevantHumanMemories,
   getRelationshipCreatorSentiment,
   persistChatExchange,
+  withCreatorPreviewProvenance,
 } from "@/lib/conversation";
 import { getActiveCreatorCanon } from "@/lib/creatorCanon";
 import { classifierPersonaNames, getActivePersona, personaKeys, type PersonaKey } from "@/lib/creatorPersonas";
@@ -164,7 +165,7 @@ export async function POST(request: Request) {
           contentTurn.reply,
           false,
           retryRequestId,
-          contentTurn.delivery,
+          withCreatorPreviewProvenance(contentTurn.delivery, body.creatorPreview === true),
         ),
       );
       if (!persistence.ok) {
@@ -221,7 +222,7 @@ export async function POST(request: Request) {
           modelContentTurn.reply,
           false,
           retryRequestId,
-          modelContentTurn.delivery,
+          withCreatorPreviewProvenance(modelContentTurn.delivery, body.creatorPreview === true),
         ),
       );
       if (!persistence.ok) {

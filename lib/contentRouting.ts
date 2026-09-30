@@ -33,6 +33,7 @@ export type ContentRoutingCandidate = {
   routingStatus: CreatorMediaRoutingStatus;
   deletionRequestedAt: Date | string | null;
   protectedMediaId: string | null;
+  previouslyDelivered: boolean;
   caption: string;
   teaser: string;
   visibility: CreatorContentVisibility;
@@ -123,6 +124,7 @@ export function selectCreatorMediaCandidate(
     canDeliver(candidate),
   );
   eligible.sort((left, right) =>
+    Number(left.previouslyDelivered) - Number(right.previouslyDelivered) ||
     left.sortOrder - right.sortOrder ||
     createdAtValue(left.createdAt) - createdAtValue(right.createdAt) ||
     left.id.localeCompare(right.id),
@@ -172,6 +174,7 @@ function toCandidate(row: ContentRoutingRow): ContentRoutingCandidate {
     routingStatus: row.routing_status,
     deletionRequestedAt: row.deletion_requested_at,
     protectedMediaId: row.protected_media_id,
+    previouslyDelivered: false,
     caption: row.caption,
     teaser: row.teaser,
     visibility: row.visibility,
@@ -219,16 +222,41 @@ export async function routeCreatorMedia(
   const candidates = inventory.rows.map(toCandidate);
   if (candidates.length === 0) return noMatch();
 
-  const subscriptionResult = await db.query<{
-    creator_id: string;
-    subscriber_id: string;
-    status: string;
-  }>(
-    `SELECT creator_id, subscriber_id, status
-     FROM relationship_subscriptions
-     WHERE creator_id = $1 AND subscriber_id = $2`,
-    [request.creatorId, request.subscriberId],
-  );
+  const candidateMediaIds = candidates
+    .map((candidate) => candidate.protectedMediaId)
+    .filter((mediaId): mediaId is string => mediaId !== null);
+  const [subscriptionResult, deliveredMediaResult] = await Promise.all([
+    db.query<{
+      creator_id: string;
+      subscriber_id: string;
+      status: string;
+    }>(
+      `SELECT creator_id, subscriber_id, status
+       FROM relationship_subscriptions
+       WHERE creator_id = $1 AND subscriber_id = $2`,
+      [request.creatorId, request.subscriberId],
+    ),
+    db.query<{ media_id: string }>(
+      `SELECT DISTINCT delivery_payload->>'mediaId' AS media_id
+       FROM conversation_messages
+       WHERE relationship_id = $1
+         AND role = 'creator'
+         AND source = 'twin'
+         AND delivery_payload->>'mediaId' = ANY($2::text[])
+         AND delivery_payload->>'modality' = $3
+         AND delivery_payload->>'creatorPreview' IS DISTINCT FROM 'true'`,
+      [
+        request.relationshipId,
+        candidateMediaIds,
+        request.requestedMediaType === "VIDEO" ? "SHORT_VIDEO" : "PHOTO",
+      ],
+    ),
+  ]);
+  const deliveredMediaIds = new Set(deliveredMediaResult.rows.map((row) => row.media_id));
+  for (const candidate of candidates) {
+    candidate.previouslyDelivered = candidate.protectedMediaId !== null &&
+      deliveredMediaIds.has(candidate.protectedMediaId);
+  }
   const subscriptions: SubscriptionProjection[] = subscriptionResult.rows.map((subscription) => ({
     creatorId: subscription.creator_id,
     subscriberId: subscription.subscriber_id,

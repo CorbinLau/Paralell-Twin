@@ -13,6 +13,7 @@ import {
   routeCreatorMediaWithDemand,
   type CreatorMediaRoutingRequest,
 } from "../lib/contentRoutingRequest";
+import { withCreatorPreviewProvenance } from "../lib/conversation";
 import type { ContentRoutingResult } from "../lib/contentRouting";
 
 const mediaId = "11111111-1111-4111-8111-111111111111";
@@ -298,6 +299,37 @@ test("Creator preview NO_MATCH does not record Audience Demand", async () => {
   assert.equal(demandCalls, 0);
 });
 
+test("an all-seen MATCH does not record Audience Demand", async () => {
+  let demandCalls = 0;
+  const result = await routeCreatorMediaWithDemand({
+    ...context,
+    requestedTheme: "nurse",
+    requestedMediaType: "PHOTO",
+  }, {
+    routeCreatorMedia: async () => ({
+      status: "MATCH",
+      requestedTheme: "nurse",
+      requestedMediaType: "PHOTO",
+      match: {
+        mediaType: "PHOTO",
+        theme: "nurse",
+        caption: "A shared moment",
+        teaser: "",
+        accessMode: "SUBSCRIBER",
+        ppvPriceCents: null,
+        locked: false,
+        mediaReference: `/api/media/${mediaId}`,
+      },
+    }),
+    recordCreatorContentDemand: async () => {
+      demandCalls += 1;
+    },
+  });
+
+  assert.equal(result.status, "MATCH");
+  assert.equal(demandCalls, 0);
+});
+
 test("ambiguous, negated, and media-mention-only messages do not route", () => {
   for (const message of [
     "I saw a photo of a nurse today.",
@@ -342,9 +374,23 @@ test("ordinary chat invokes conversational routing only after existing safety an
 
 test("routed media is persisted and restored with its chat exchange", () => {
   const conversation = readFileSync(resolve(process.cwd(), "lib/conversation.ts"), "utf8");
+  const route = readFileSync(resolve(process.cwd(), "app/api/chat/route.ts"), "utf8");
 
   assert.match(conversation, /delivery_payload\s+AS reply_delivery_payload/);
   assert.match(conversation, /reply_to_message_id,\s*delivery_payload/);
   assert.match(conversation, /delivery \? JSON\.stringify\(delivery\) : null/);
   assert.match(conversation, /delivery_payload:\s*row\.reply_delivery_payload/);
+  assert.match(route, /withCreatorPreviewProvenance\(contentTurn\.delivery, body\.creatorPreview === true\)/);
+  assert.match(route, /withCreatorPreviewProvenance\(modelContentTurn\.delivery, body\.creatorPreview === true\)/);
+});
+
+test("Creator Preview provenance is present on persisted delivery payloads only for preview", () => {
+  const delivery = { modality: "PHOTO" as const, mediaId };
+
+  assert.deepEqual(withCreatorPreviewProvenance(delivery, true), {
+    ...delivery,
+    creatorPreview: true,
+  });
+  assert.deepEqual(withCreatorPreviewProvenance(delivery, false), delivery);
+  assert.equal(withCreatorPreviewProvenance(undefined, true), undefined);
 });

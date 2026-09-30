@@ -42,6 +42,47 @@ test("transient RED persistence failure retries once with the same request ID", 
   assert.deepEqual(requestIds, ["request-2", "request-2"]);
 });
 
+test("a retry after a routed-delivery commit recovers one existing history entry", async () => {
+  const requestId = "routed-delivery-request";
+  const persisted = new Map<string, {
+    reply: string;
+    messages: Array<{ id: string; delivery?: { modality: string; mediaId: string } }>;
+  }>();
+  let attempts = 0;
+  const result = await persistChatExchangeWithRecovery(requestId, async (retryRequestId) => {
+    attempts += 1;
+    const existing = persisted.get(retryRequestId);
+    if (existing) return existing;
+
+    const committed = {
+      reply: "A shared moment",
+      messages: [
+        { id: "subscriber-message" },
+        { id: "twin-message", delivery: { modality: "PHOTO", mediaId: "protected-media-a" } },
+      ],
+    };
+    persisted.set(retryRequestId, committed);
+    throw new Error("Commit succeeded but acknowledgement was lost.");
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(attempts, 2);
+  assert.equal(persisted.size, 1);
+  assert.deepEqual(
+    [...persisted.values()].flatMap((exchange) =>
+      exchange.messages.filter((message) => message.delivery?.mediaId === "protected-media-a"),
+    ).length,
+    1,
+  );
+  if (result.ok) assert.equal(result.exchange.reply, "A shared moment");
+
+  const conversation = readFileSync(resolve(process.cwd(), "lib/conversation.ts"), "utf8");
+  const schema = readFileSync(resolve(process.cwd(), "db/schema.sql"), "utf8");
+  assert.match(conversation, /ON CONFLICT \(relationship_id, request_id\) DO NOTHING/);
+  assert.match(schema, /CREATE UNIQUE INDEX IF NOT EXISTS conversation_messages_relationship_request[\s\S]*?ON conversation_messages \(relationship_id, request_id\)/);
+  assert.match(schema, /reply_to_message_id uuid UNIQUE REFERENCES conversation_messages/);
+});
+
 test("persistent RED persistence failure is a retryable 503 without fabricated exchange data", async () => {
   const requestIds: string[] = [];
 

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   projectRoutedMediaForSubscriber,
+  routeCreatorMedia,
   selectCreatorMediaCandidate,
   type ContentRoutingCandidate,
 } from "../lib/contentRouting";
@@ -14,6 +15,7 @@ const mediaIds = {
   b: "22222222-2222-4222-8222-222222222222",
   c: "33333333-3333-4333-8333-333333333333",
   d: "44444444-4444-4444-8444-444444444444",
+  e: "55555555-5555-4555-8555-555555555555",
 };
 
 function candidate(overrides: Partial<ContentRoutingCandidate> = {}): ContentRoutingCandidate {
@@ -27,6 +29,7 @@ function candidate(overrides: Partial<ContentRoutingCandidate> = {}): ContentRou
     routingStatus: "READY_FOR_ROUTING",
     deletionRequestedAt: null,
     protectedMediaId: mediaIds.a,
+    previouslyDelivered: false,
     caption: "A shared moment",
     teaser: "A private moment",
     visibility: "SUBSCRIBER",
@@ -46,6 +49,99 @@ function actor(subscriptions: ProtectedMediaActor["subscriptions"] = []): Protec
     subscriberId: "subscriber-alex",
     relationshipId: "relationship-mia-alex",
     subscriptions,
+  };
+}
+
+type StoredDelivery = {
+  relationshipId: string;
+  mediaId: string;
+  modality: "PHOTO" | "SHORT_VIDEO";
+  creatorPreview?: boolean;
+};
+
+type QueryCall = { sql: string; values?: unknown[] };
+
+function routeRow(item: ContentRoutingCandidate) {
+  return {
+    id: item.id,
+    creator_id: item.creatorId,
+    media_type: item.mediaType,
+    theme: item.theme,
+    access_mode: item.accessMode,
+    ppv_price_cents: item.ppvPriceCents,
+    routing_status: item.routingStatus,
+    deletion_requested_at: item.deletionRequestedAt,
+    protected_media_id: item.protectedMediaId,
+    caption: item.caption,
+    teaser: item.teaser,
+    visibility: item.visibility,
+    twin_permission: item.twinPermission,
+    publication_state: item.publicationState,
+    specific_relationship_id: item.specificRelationshipId,
+    creator_publication_status: item.creatorPublicationStatus,
+    sort_order: item.sortOrder,
+    created_at: new Date(item.createdAt),
+  };
+}
+
+function routingDb(
+  inventory: ContentRoutingCandidate[],
+  deliveries: StoredDelivery[],
+  calls: QueryCall[] = [],
+) {
+  return {
+    async query(sql: string, values?: unknown[]) {
+      calls.push({ sql, values });
+      if (sql.includes("FROM creator_content_items i")) {
+        const [creatorId, , theme, mediaType] = values ?? [];
+        return {
+          rows: inventory
+            .filter((item) =>
+              item.creatorId === creatorId &&
+              item.theme.trim().toLocaleLowerCase("en-US") === theme &&
+              item.mediaType === mediaType &&
+              item.protectedMediaId !== null)
+            .map(routeRow),
+        };
+      }
+      if (sql.includes("FROM relationship_subscriptions")) {
+        const [creatorId, subscriberId] = values ?? [];
+        return {
+          rows: [{ creator_id: creatorId, subscriber_id: subscriberId, status: "ACTIVE" }],
+        };
+      }
+      if (sql.includes("FROM conversation_messages")) {
+        const [relationshipId, candidateIds, modality] = values ?? [];
+        const ids = candidateIds as string[];
+        return {
+          rows: deliveries
+            .filter((delivery) =>
+              delivery.relationshipId === relationshipId &&
+              delivery.creatorPreview !== true &&
+              delivery.modality === modality &&
+              ids.includes(delivery.mediaId))
+            .map((delivery) => ({ media_id: delivery.mediaId })),
+        };
+      }
+      throw new Error(`Unexpected routing query: ${sql}`);
+    },
+  } as never;
+}
+
+function routeRequest(overrides: Partial<{
+  creatorId: string;
+  relationshipId: string;
+  subscriberId: string;
+  requestedTheme: string;
+  requestedMediaType: "PHOTO" | "VIDEO";
+}> = {}) {
+  return {
+    creatorId: "creator-mia",
+    relationshipId: "relationship-mia-alex",
+    subscriberId: "subscriber-alex",
+    requestedTheme: "nurse",
+    requestedMediaType: "PHOTO" as const,
+    ...overrides,
   };
 }
 
@@ -116,6 +212,128 @@ test("multiple exact matches use sort order, creation time, then stable id", () 
   })?.id, "a-stable");
 });
 
+test("routing rotates to unseen media, preserves stable order, then falls back when all are seen", async () => {
+  const inventory = [
+    candidate({ id: "first-seen", protectedMediaId: mediaIds.a, sortOrder: 0 }),
+    candidate({ id: "second-unseen", protectedMediaId: mediaIds.b, sortOrder: 2 }),
+    candidate({ id: "first-unseen", protectedMediaId: mediaIds.c, sortOrder: 1 }),
+  ];
+  const relationshipId = "relationship-mia-alex";
+  const calls: QueryCall[] = [];
+
+  const first = await routeCreatorMedia(routeRequest(), routingDb(
+    inventory,
+    [{ relationshipId, mediaId: mediaIds.a, modality: "PHOTO" }],
+    calls,
+  ));
+  assert.equal(first.status, "MATCH");
+  if (first.status === "MATCH") assert.equal(first.match.mediaReference, `/api/media/${mediaIds.c}`);
+
+  const historyCalls = calls.filter((call) => call.sql.includes("FROM conversation_messages"));
+  assert.equal(historyCalls.length, 1);
+  assert.equal(historyCalls[0].values?.[0], relationshipId);
+  assert.deepEqual(historyCalls[0].values?.[1], [mediaIds.a, mediaIds.b, mediaIds.c]);
+  assert.match(historyCalls[0].sql, /delivery_payload->>'creatorPreview' IS DISTINCT FROM 'true'/);
+
+  const second = await routeCreatorMedia(routeRequest(), routingDb(
+    inventory,
+    [
+      { relationshipId, mediaId: mediaIds.a, modality: "PHOTO" },
+      { relationshipId, mediaId: mediaIds.c, modality: "PHOTO" },
+    ],
+  ));
+  assert.equal(second.status, "MATCH");
+  if (second.status === "MATCH") assert.equal(second.match.mediaReference, `/api/media/${mediaIds.b}`);
+
+  const allSeen = await routeCreatorMedia(routeRequest(), routingDb(
+    inventory,
+    inventory.map((item) => ({
+      relationshipId,
+      mediaId: item.protectedMediaId!,
+      modality: "PHOTO" as const,
+    })),
+  ));
+  assert.equal(allSeen.status, "MATCH");
+  if (allSeen.status === "MATCH") assert.equal(allSeen.match.mediaReference, `/api/media/${mediaIds.a}`);
+});
+
+test("a one-item inventory remains a MATCH when its media was already delivered", async () => {
+  const relationshipId = "relationship-mia-alex";
+  const result = await routeCreatorMedia(routeRequest(), routingDb(
+    [candidate({ protectedMediaId: mediaIds.a })],
+    [{ relationshipId, mediaId: mediaIds.a, modality: "PHOTO" }],
+  ));
+
+  assert.equal(result.status, "MATCH");
+  if (result.status === "MATCH") assert.equal(result.match.mediaReference, `/api/media/${mediaIds.a}`);
+});
+
+test("delivery history is relationship-, Creator-, theme-, and media-type-scoped", async () => {
+  const inventory = [
+    candidate({ id: "mia-nurse-photo-a", protectedMediaId: mediaIds.a, sortOrder: 0 }),
+    candidate({ id: "mia-nurse-photo-b", protectedMediaId: mediaIds.b, sortOrder: 1 }),
+    candidate({ id: "mia-nurse-video", mediaType: "VIDEO", protectedMediaId: mediaIds.c }),
+    candidate({ id: "mia-pool-photo", theme: "pool", protectedMediaId: mediaIds.d }),
+    candidate({ id: "other-creator-photo", creatorId: "creator-other", protectedMediaId: mediaIds.e, sortOrder: -1 }),
+  ];
+  const relationshipA = "relationship-mia-alex";
+  const relationshipB = "relationship-mia-sam";
+  const deliveries = [
+    { relationshipId: relationshipA, mediaId: mediaIds.a, modality: "PHOTO" as const },
+  ];
+  const firstRelationshipCalls: QueryCall[] = [];
+
+  const seenForA = await routeCreatorMedia(
+    routeRequest({ relationshipId: relationshipA }),
+    routingDb(inventory, deliveries, firstRelationshipCalls),
+  );
+  const unseenForB = await routeCreatorMedia(
+    routeRequest({ relationshipId: relationshipB }),
+    routingDb(inventory, deliveries),
+  );
+  const differentType = await routeCreatorMedia(routeRequest({
+    relationshipId: relationshipA,
+    requestedMediaType: "VIDEO",
+  }), routingDb(inventory, deliveries));
+  const differentTheme = await routeCreatorMedia(routeRequest({
+    relationshipId: relationshipA,
+    requestedTheme: "pool",
+  }), routingDb(inventory, deliveries));
+
+  assert.equal(seenForA.status, "MATCH");
+  if (seenForA.status === "MATCH") assert.equal(seenForA.match.mediaReference, `/api/media/${mediaIds.b}`);
+  assert.equal(unseenForB.status, "MATCH");
+  if (unseenForB.status === "MATCH") assert.equal(unseenForB.match.mediaReference, `/api/media/${mediaIds.a}`);
+  assert.equal(differentType.status, "MATCH");
+  if (differentType.status === "MATCH") assert.equal(differentType.match.mediaReference, `/api/media/${mediaIds.c}`);
+  assert.equal(differentTheme.status, "MATCH");
+  if (differentTheme.status === "MATCH") assert.equal(differentTheme.match.mediaReference, `/api/media/${mediaIds.d}`);
+
+  const inventoryCall = firstRelationshipCalls.find((call) => call.sql.includes("FROM creator_content_items i"));
+  assert.deepEqual(inventoryCall?.values?.slice(0, 2), ["creator-mia", relationshipA]);
+  assert.match(inventoryCall?.sql ?? "", /JOIN relationships r ON r\.id = \$2 AND r\.creator_id = i\.creator_id/);
+});
+
+test("preview-marked deliveries are excluded from seen history", async () => {
+  const relationshipId = "relationship-mia-alex";
+  const inventory = [
+    candidate({ id: "preview-delivered-first", protectedMediaId: mediaIds.a, sortOrder: 0 }),
+    candidate({ id: "subscriber-unseen-next", protectedMediaId: mediaIds.b, sortOrder: 1 }),
+  ];
+  const result = await routeCreatorMedia(routeRequest(), routingDb(
+    inventory,
+    [{
+      relationshipId,
+      mediaId: mediaIds.a,
+      modality: "PHOTO",
+      creatorPreview: true,
+    }],
+  ));
+
+  assert.equal(result.status, "MATCH");
+  if (result.status === "MATCH") assert.equal(result.match.mediaReference, `/api/media/${mediaIds.a}`);
+});
+
 test("authorization is applied before selecting the first candidate", () => {
   const authorizedActor = actor([{
     creatorId: "creator-mia",
@@ -134,6 +352,50 @@ test("authorization is applied before selecting the first candidate", () => {
   }, (item) => !projectRoutedMediaForSubscriber(item, authorizedActor).locked);
 
   assert.equal(selected?.id, "authorized-next");
+});
+
+test("an unseen locked candidate cannot displace a deliverable seen candidate", async () => {
+  const relationshipId = "relationship-mia-alex";
+  const inventory = [
+    candidate({
+      id: "unseen-locked",
+      accessMode: "PPV",
+      visibility: "PUBLIC",
+      ppvPriceCents: 799,
+      protectedMediaId: mediaIds.a,
+      sortOrder: 0,
+    }),
+    candidate({
+      id: "seen-deliverable",
+      protectedMediaId: mediaIds.b,
+      sortOrder: 1,
+    }),
+  ];
+  const result = await routeCreatorMedia(routeRequest(), routingDb(
+    inventory,
+    [{ relationshipId, mediaId: mediaIds.b, modality: "PHOTO" }],
+  ));
+
+  assert.equal(result.status, "MATCH");
+  if (result.status === "MATCH") assert.equal(result.match.mediaReference, `/api/media/${mediaIds.b}`);
+});
+
+test("no deliverable matching item remains NO_MATCH even when candidates exist", async () => {
+  const result = await routeCreatorMedia(routeRequest(), routingDb(
+    [candidate({
+      accessMode: "PPV",
+      ppvPriceCents: 799,
+      visibility: "PUBLIC",
+    })],
+    [],
+  ));
+
+  assert.deepEqual(result, {
+    status: "NO_MATCH",
+    requestedTheme: "nurse",
+    requestedMediaType: "PHOTO",
+    reason: "NO_ELIGIBLE_MEDIA",
+  });
 });
 
 test("routing relevance never bypasses existing entitlement or unfinished PPV access", () => {
