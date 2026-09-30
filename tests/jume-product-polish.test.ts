@@ -123,10 +123,35 @@ test("public Subscriber entry points lead to Creator discovery rather than proto
 
   assert.match(home, /href="\/discover">Discover Creators<\/Link>/);
   assert.doesNotMatch(home, /href="\/chat\/emma"|View prototype chat/);
+  const heroStart = home.indexOf('<section className="container hero">');
+  const heroEnd = home.indexOf('<div className="grid">', heroStart);
+  const heroCtas = home.slice(heroStart, heroEnd);
+  assert.match(heroCtas, /<Link className="button primary" href="\/discover">Discover Creators<\/Link>/);
+  assert.ok(
+    heroCtas.indexOf('href="/discover">Discover Creators</Link>') <
+      heroCtas.indexOf('href="/creator/apply">Become a founding creator</Link>'),
+    "Subscriber discovery should precede the Creator application in the landing hero",
+  );
   assert.match(nav, /href="\/discover" className="pill">Discover<\/Link>/);
   assert.match(nav, /href="\/creator\/apply" className="pill">Founding creators<\/Link>/);
   assert.match(nav, /SignInButton/);
   assert.match(nav, /UserButton/);
+});
+
+test("the Creator profile keeps the conversation primary while optional commerce and media stay visually secondary", () => {
+  const profile = source("components/relationship-profile/CanonicalRelationshipProfile.tsx");
+  const profileStyles = source("components/relationship-economy/MiaProfile.module.css");
+  const actionStart = profile.indexOf("const primaryAction =");
+  const actionEnd = profile.indexOf("return (", actionStart);
+  const actionBlock = profile.slice(actionStart, actionEnd);
+
+  assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*actions\.continueConversation\s*:\s*actions\.startRelationship/);
+  assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*"Continue conversation"\s*:\s*"Start a conversation"/);
+  assert.doesNotMatch(actionBlock, /\.entitled/);
+  assert.match(profileStyles, /\.treatOffer\s*\{[^}]*box-shadow:\s*none;/s);
+  assert.match(profileStyles, /\.treatOffer \.primaryButton\s*\{[^}]*background:\s*rgba\(255,255,255,\.78\)/s);
+  assert.match(profileStyles, /\.publicCard > img\s*\{[^}]*height:\s*clamp\(175px,21vw,240px\)/s);
+  assert.match(profileStyles, /\.privateCard > img\s*\{[^}]*height:\s*clamp\(155px,20vw,215px\)/s);
 });
 
 test("Creator discovery leads with public relationship context and does not render a media catalog", () => {
@@ -180,4 +205,42 @@ test("only Subscriber chat shows a return-to-Creator link and empty history gets
   assert.match(presentation, /Your private conversation with \{creatorName\} starts here\./);
   assert.match(presentation, /<form className="chatInput"/);
   assert.match(presentation, /const composerDisabled = isTyping \|\| loadingHistory \|\| !selectedPersona \|\| Boolean\(chatError\);/);
+});
+
+test("persona choice describes Twin continuity and contextual media reactions stay with their message", () => {
+  const presentation = source("components/ConversationPresentation.tsx");
+
+  assert.match(
+    presentation,
+    /Choose how \$\{creatorName\}'s Twin continues the conversation in the next reply/,
+  );
+  assert.match(presentation, /The Twin carries this tone into the next reply\./);
+  assert.match(presentation, /\$\{creatorName\} remains the person in this relationship\./);
+  assert.doesNotMatch(presentation, /Choose a side of/);
+
+  const bubbleStart = presentation.indexOf('<div className={`bubble ${message.sender}`}>');
+  const messageEnd = presentation.indexOf("\n                  {timestamp && (", bubbleStart);
+  const bubble = presentation.slice(bubbleStart, messageEnd);
+  const attachedMedia = bubble.indexOf('className="deliveryCard"');
+  const routedMoment = bubble.indexOf("{message.routedMedia && (");
+  const reaction = bubble.indexOf("<MediaReactionControl");
+
+  assert.ok(bubbleStart >= 0 && messageEnd > bubbleStart, "message content should be inside its conversation bubble");
+  assert.ok(attachedMedia >= 0 && routedMoment > attachedMedia, "delivered and routed media should remain contextual to the message");
+  assert.ok(reaction > routedMoment, "the media reaction should remain attached to that message");
+});
+
+test("Creator media is framed as relationship moments with its private-routing disclosure intact", () => {
+  const library = source("components/creator-platform/CreatorContentLibrary.tsx");
+  const dashboard = source("components/creator-platform/CreatorPlatformHome.tsx");
+
+  assert.match(library, /Moments for your relationships/);
+  assert.match(library, /No moments added yet\./);
+  assert.match(library, /Real photos and short videos are stored privately/);
+  assert.match(library, /it does not send, unlock, sell, or recommend anything today/);
+  assert.match(library, /Audience and Twin-permission checks remain separate/);
+  assert.doesNotMatch(library, /authorized media inventory|routing-ready inventory/);
+  assert.match(dashboard, /Anonymous themes people looked for when JUME could not find a matching moment/);
+  assert.match(dashboard, /href="\/creator\/personas"/);
+  assert.match(dashboard, /Explore Twin personas/);
 });

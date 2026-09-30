@@ -73,4 +73,6 @@ test("Audience Demand precedes commercial summaries on both Creator home surface
   assert.ok(fullViewDemand < fullViewEconomy);
   assert.match(home, /href="\/creator\/content"/);
   assert.match(home, /No unmet content demand yet\./);
+  assert.match(home, /href="\/creator\/personas"/);
+  assert.match(home, /Explore Twin personas/);
 });
