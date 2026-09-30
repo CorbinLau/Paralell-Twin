@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { runConversationTurn } from "../lib/conversationTurn";
 import type { ActiveCreatorCanon } from "../lib/creatorCanon";
 import type { CreatorPersona, PersonaKey } from "../lib/creatorPersonas";
-import type { LlmProvider } from "../lib/llm/provider";
+import {
+  parseLlmGenerationWithMediaIntent,
+  type LlmProvider,
+} from "../lib/llm/provider";
 import { deriveCreatorSentiment } from "../lib/relationshipSentiment";
 import { getTwinLabScenario, twinLabScenarios } from "../lib/twinLabScenarios";
 
@@ -386,4 +389,82 @@ test("ordinary good news, comfort, teasing, and playful pushback keep emotional 
     assert.equal(result.response.text, item.reply, item.message);
     assert.equal(result.usedLiveLlm, true, item.message);
   }
+});
+
+test("structured conversation generation returns one untrusted intent alongside its reply", async () => {
+  const scenario = fixture("new-casual");
+  const history = [
+    { role: "user" as const, content: "Could I see a video from the pool?" },
+    { role: "assistant" as const, content: "I can check what is available." },
+  ];
+  const intent = { theme: "pool", mediaType: "VIDEO" };
+  const requests: Parameters<NonNullable<LlmProvider["generateResponseWithMediaIntent"]>>[0][] = [];
+  let structuredCalls = 0;
+  let plainCalls = 0;
+  const provider: LlmProvider = {
+    async generateResponse() {
+      plainCalls += 1;
+      return "The text-only method should not be used for a structured provider.";
+    },
+    async generateResponseWithMediaIntent(input) {
+      structuredCalls += 1;
+      requests.push(input);
+      return { reply: "I can check what is available.", mediaIntent: intent };
+    },
+  };
+
+  const result = await runConversationTurn({
+    message: "I bet you have something from the pool.",
+    stage: scenario.stage,
+    persona: personaFor(scenario.personaKey),
+    creatorCanon: canon,
+    creatorSentiment: scenario.sentiment,
+    subscriberName: "Alex",
+    relationshipId: "structured-media-intent",
+    history,
+    provider,
+  });
+
+  assert.equal(structuredCalls, 1);
+  assert.equal(plainCalls, 0);
+  assert.deepEqual(requests[0]?.history, history);
+  assert.match(requests[0]?.instructions ?? "", /Return at most one mediaIntent/);
+  assert.match(requests[0]?.instructions ?? "", /use null when the request is absent, uncertain, ambiguous/);
+  assert.equal(result.usedLiveLlm, true);
+  assert.deepEqual(result.mediaIntent, intent);
+});
+
+test("a malformed structured response falls back without retrying the provider", async () => {
+  const scenario = fixture("new-casual");
+  let structuredCalls = 0;
+  let plainCalls = 0;
+  const provider: LlmProvider = {
+    async generateResponse() {
+      plainCalls += 1;
+      return "A retry must not happen.";
+    },
+    async generateResponseWithMediaIntent() {
+      structuredCalls += 1;
+      return parseLlmGenerationWithMediaIntent("not a complete JSON response");
+    },
+  };
+
+  const result = await runConversationTurn({
+    message: "The light was lovely this afternoon.",
+    stage: scenario.stage,
+    persona: personaFor(scenario.personaKey),
+    creatorCanon: canon,
+    creatorSentiment: scenario.sentiment,
+    subscriberName: "Alex",
+    relationshipId: "malformed-structured-response",
+    history: [],
+    provider,
+  });
+
+  assert.equal(structuredCalls, 1);
+  assert.equal(plainCalls, 0);
+  assert.equal(result.usedLiveLlm, false);
+  assert.equal(result.mediaIntent, null);
+  assert.notEqual(result.generationSource, "live_llm");
+  assert.ok(result.response.text.trim().length > 0);
 });

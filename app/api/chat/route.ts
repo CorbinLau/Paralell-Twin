@@ -28,7 +28,10 @@ import { getCreatorLinguisticProfile } from "@/lib/creatorFingerprintStore";
 import { getDb } from "@/lib/db";
 import { getActiveRelationshipContinuity, getPermittedSubscriberInteractionPrior } from "@/lib/relationshipContinuityStore";
 import { persistChatExchangeWithRecovery } from "@/lib/chatDurability";
-import { tryRouteConversationalContent } from "@/lib/conversationalContentRouting";
+import {
+  tryRouteConversationalContent,
+  tryRouteModelConversationalContent,
+} from "@/lib/conversationalContentRouting";
 
 export async function POST(request: Request) {
   let body: {
@@ -194,6 +197,41 @@ export async function POST(request: Request) {
       subscriberInteractionPrior,
       mode: "Mystery", // Browser-selected mode never asserts human authorship.
     });
+    const modelContentTurn = turn.usedLiveLlm &&
+      !turn.response.wasRewritten &&
+      !turn.response.createsPendingReply
+      ? await tryRouteModelConversationalContent(
+          turn.mediaIntent,
+          message,
+          {
+            creatorId: relationship.creatorId,
+            relationshipId: relationship.id,
+            subscriberId: relationship.subscriberId,
+            creatorPreview: body.creatorPreview === true,
+          },
+          history,
+        )
+      : null;
+    if (modelContentTurn) {
+      const persistence = await persistChatExchangeWithRecovery(
+        requestId,
+        (retryRequestId) => persistChatExchange(
+          relationship.id,
+          message,
+          modelContentTurn.reply,
+          false,
+          retryRequestId,
+          modelContentTurn.delivery,
+        ),
+      );
+      if (!persistence.ok) {
+        return NextResponse.json(persistence.body, {
+          status: persistence.status,
+          headers: { "Cache-Control": "no-store" },
+        });
+      }
+      return NextResponse.json(persistence.exchange);
+    }
     return NextResponse.json(await persistChatExchange(
       relationship.id, message, turn.response.text, turn.response.createsPendingReply, requestId,
     ));
