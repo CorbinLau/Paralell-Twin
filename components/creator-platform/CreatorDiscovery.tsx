@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { distributeCreatorCards } from "@/lib/creatorDiscoveryMasonry";
 import styles from "./platform.module.css";
 
 type CreatorCard = {
@@ -16,6 +17,20 @@ export default function CreatorDiscovery() {
   const [creators, setCreators] = useState<CreatorCard[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [columnCount, setColumnCount] = useState(3);
+
+  useEffect(() => {
+    const compact = window.matchMedia("(max-width: 420px)");
+    const tablet = window.matchMedia("(max-width: 900px)");
+    const updateColumnCount = () => setColumnCount(compact.matches ? 1 : tablet.matches ? 2 : 3);
+    updateColumnCount();
+    compact.addEventListener("change", updateColumnCount);
+    tablet.addEventListener("change", updateColumnCount);
+    return () => {
+      compact.removeEventListener("change", updateColumnCount);
+      tablet.removeEventListener("change", updateColumnCount);
+    };
+  }, []);
 
   useEffect(() => {
     void fetch("/api/creator-platform/discover", { cache: "no-store" })
@@ -27,6 +42,11 @@ export default function CreatorDiscovery() {
       .catch((reason) => setError(reason instanceof Error ? reason.message : "Discovery is unavailable."))
       .finally(() => setLoading(false));
   }, []);
+
+  const columns = useMemo(
+    () => distributeCreatorCards(creators, columnCount),
+    [creators, columnCount],
+  );
 
   if (loading) return <div className={styles.panel} role="status" aria-live="polite">Finding Creators…</div>;
   if (error) return <div className={styles.panel}><p className={styles.error} role="alert">{error}</p></div>;
@@ -41,25 +61,29 @@ export default function CreatorDiscovery() {
   }
 
   return (
-    <ul className={styles.discoveryGrid} aria-label="Creator profiles">
-      {creators.map((creator) => (
-        <li className={styles.discoveryItem} key={creator.slug}>
-          <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
-            <div className={styles.discoveryCopy}>
-              <h2>{creator.displayName}</h2>
-              <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
-              {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
-              <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
+    <div className={styles.discoveryGrid} role="list" aria-label="Creator profiles">
+      {columns.map((column, columnIndex) => (
+        <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
+          {column.map(({ creator, variant }) => (
+            <div className={styles.discoveryItem} key={creator.slug} role="listitem" data-variant={variant}>
+              <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
+                <div className={styles.discoveryCopy}>
+                  <h2>{creator.displayName}</h2>
+                  <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
+                  {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
+                  <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
+                </div>
+                <div className={styles.discoveryImage}>
+                  {creator.heroMediaReference
+                    ? <img src={creator.heroMediaReference} alt="" />
+                    : <div className={styles.discoveryFallback} aria-hidden="true" />}
+                  <span className={styles.discoveryImageLabel}>Creator</span>
+                </div>
+              </Link>
             </div>
-            <div className={styles.discoveryImage}>
-              {creator.heroMediaReference
-                ? <img src={creator.heroMediaReference} alt="" />
-                : <div className={styles.discoveryFallback} aria-hidden="true" />}
-              <span className={styles.discoveryImageLabel}>Creator</span>
-            </div>
-          </Link>
-        </li>
+          ))}
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
