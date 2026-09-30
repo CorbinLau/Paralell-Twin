@@ -23,6 +23,26 @@ import type { ProtectedMediaActor } from "../lib/protectedMedia";
 
 const mediaId = "11111111-1111-4111-8111-111111111111";
 
+test("pilot chat hides Find a moment while preserving normal conversational media delivery", () => {
+  const chatPage = readFileSync(
+    resolve(process.cwd(), "app/chat/[slug]/page.tsx"),
+    "utf8",
+  );
+  const prompt = readFileSync(
+    resolve(process.cwd(), "components/ContentRoutingPrompt.tsx"),
+    "utf8",
+  );
+  const chatRoute = readFileSync(
+    resolve(process.cwd(), "app/api/chat/route.ts"),
+    "utf8",
+  );
+
+  assert.doesNotMatch(chatPage, /ContentRoutingPrompt|contentRoutingPrompt/);
+  assert.match(chatPage, /fetch\("\/api\/chat"/);
+  assert.match(prompt, /fetch\("\/api\/chat\/content-route"/);
+  assert.match(chatRoute, /tryRouteConversationalContent/);
+});
+
 const context = {
   creatorId: "creator-mia",
   relationshipId: "relationship-mia-alex",

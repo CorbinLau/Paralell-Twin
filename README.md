@@ -4,7 +4,7 @@ Working codename for the Human + AI Creator Relationship Platform.
 
 ## What is included
 - Mobile-first landing page
-- Founding creator application mock
+- Founding Creator application intake (submissions are saved as `SUBMITTED`)
 - Creator dashboard mock
 - Mystery Handoff chat prototype
 - Architecture and next-step docs
@@ -23,5 +23,6 @@ Working codename for the Human + AI Creator Relationship Platform.
 - `/chat/emma` Mystery Handoff chat mock
 
 ## Important
-This build does not yet collect data, charge money, clone voices, or call an AI model.
-That is deliberate: v0.1 validates the information architecture and product experience first.
+Creator application submissions are saved for manual review. This build does not
+charge money, clone voices, or call an AI model. That is deliberate: v0.1 validates
+the information architecture and product experience first.

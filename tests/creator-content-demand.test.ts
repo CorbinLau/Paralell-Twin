@@ -15,6 +15,38 @@ const migration = readFileSync(
   ),
   "utf8",
 );
+const schema = readFileSync(
+  resolve(process.cwd(), "db/schema.sql"),
+  "utf8",
+);
+
+function normalizedSqlBlock(source: string, pattern: RegExp, description: string) {
+  const block = source.match(pattern)?.[0];
+  assert.ok(block, `${description} is present`);
+  return block.replace(/\s+/g, " ").trim();
+}
+
+test("fresh Development schema matches the additive Audience Demand migration", () => {
+  const tablePattern = /CREATE TABLE IF NOT EXISTS creator_content_demands \([\s\S]*?\n\);/;
+  assert.equal(
+    normalizedSqlBlock(schema, tablePattern, "schema table"),
+    normalizedSqlBlock(migration, tablePattern, "migration table"),
+  );
+
+  for (const indexName of [
+    "creator_content_demands_by_creator_time",
+    "creator_content_demands_by_creator_theme_type",
+    "creator_content_demands_dedupe_lookup",
+  ]) {
+    const indexPattern = new RegExp(
+      `CREATE INDEX IF NOT EXISTS ${indexName}[\\s\\S]*?;`,
+    );
+    assert.equal(
+      normalizedSqlBlock(schema, indexPattern, `schema index ${indexName}`),
+      normalizedSqlBlock(migration, indexPattern, `migration index ${indexName}`),
+    );
+  }
+});
 
 test("content demand stores bounded routing metadata only", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS creator_content_demands/);

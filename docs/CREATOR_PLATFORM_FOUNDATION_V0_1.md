@@ -62,10 +62,12 @@ are needed during the walkthrough itself.
 - `APP_ELIGIBLE` stays unavailable. Human-only and relationship-specific content
   remain excluded from general subscriber delivery unless the existing domain
   authorization permits that exact relationship.
-- Protected media delivery remains a pre-production blocker. The current
-  prototype stores references and does not upload, secure, or stream Creator
-  media. Do not use real private media until protected storage and server-side
-  entitlement checks are implemented.
+- Protected-media upload and access-checked streaming code paths are implemented:
+  uploads use the private-storage client, and `/api/media` rechecks current access
+  before streaming. This does not prove the configured Development bucket exists,
+  is private, or is reachable. Verify actual Development upload, download, and
+  deletion behavior and bucket privacy before using real private media. Status
+  flags and repository configuration are not proof of storage readiness.
 
 Manual UX review:
 
@@ -87,11 +89,13 @@ Manual UX review:
 
 ## Prototype limits
 
-- Applications are stored but still require human identity verification and the
-  existing operator-controlled account link.
-- There is no file upload, protected media storage, video playback/transcoding,
-  or production-grade media authorization. The API omits locked media references,
-  but a public static/third-party URL is not protected delivery.
+- Applications are saved as `SUBMITTED`, but review/provisioning is not automated;
+  they still require human identity verification and the existing operator-controlled
+  account link.
+- Protected-media upload and authorized streaming have repository code paths, but
+  actual Development App Storage connectivity and privacy still require environment
+  verification. No video playback/transcoding is provided, and a public
+  static/third-party URL is not protected delivery.
 - Mock subscriptions and Gifts only write development commercial events; they
   do not charge money, create payouts, or modify relationship sentiment.
 - `APP_ELIGIBLE` remains closed until the platform has an app eligibility model.

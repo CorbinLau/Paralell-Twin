@@ -2,7 +2,6 @@
 
 import Nav from "@/components/Nav";
 import CreatorBPresencePreview from "@/components/CreatorBPresencePreview";
-import ContentRoutingPrompt from "@/components/ContentRoutingPrompt";
 import ConversationPresentation, {
   type ConversationMessage,
   type ConversationPersona,
@@ -236,17 +235,6 @@ export default function ChatPage() {
           chatError={chatError}
           onRefresh={() => void refreshMessages()}
           onRetryLoading={() => void refreshMessages()}
-          contentRoutingPrompt={
-            <ContentRoutingPrompt
-              creatorName={creatorName}
-              relationshipSlug={relationshipSlug}
-              creatorPreview={creatorPreview}
-              disabled={isTyping || loadingHistory || Boolean(chatError)}
-              onRouted={(routedMessages) => {
-                setMessages((current) => [...current, ...routedMessages]);
-              }}
-            />
-          }
           headerAddon={creatorPreview && (
             <>
               <p className="devPreviewBanner">
