@@ -102,7 +102,7 @@ export default function CanonicalRelationshipProfile({
     : actions.startRelationship;
   const primaryActionLabel = model.relationship.relationshipStarted
     ? "Continue conversation"
-    : "Talk to me";
+    : "Start a conversation";
 
   return (
     <div className={styles.page}>

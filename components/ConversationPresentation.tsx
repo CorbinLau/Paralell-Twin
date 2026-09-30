@@ -164,6 +164,11 @@ export default function ConversationPresentation({
             </button>
           )}
           {loadingHistory && <span className="chatDayline" role="status">Loading conversation…</span>}
+          {!loadingHistory && !chatError && messages.length === 0 && (
+            <p className="notice" role="status">
+              Your private conversation with {creatorName} starts here. Ask a question or share something you’d like them to know.
+            </p>
+          )}
           {mediaReactionStatus && !creatorPreview && (
             <p className="mediaReactionUnavailable" role="status">{mediaReactionStatus}</p>
           )}

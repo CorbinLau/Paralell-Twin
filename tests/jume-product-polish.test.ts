@@ -116,3 +116,58 @@ test("free profile content precedes the Treat and the empty state separates a co
   assert.equal(shouldOfferCreatorTreat(true, false), true);
   assert.equal(shouldOfferCreatorTreat(true, true), false);
 });
+
+test("public Subscriber entry points lead to Creator discovery rather than prototype chat", () => {
+  const home = source("app/page.tsx");
+  const nav = source("components/Nav.tsx");
+
+  assert.match(home, /href="\/discover">Discover Creators<\/Link>/);
+  assert.doesNotMatch(home, /href="\/chat\/emma"|View prototype chat/);
+  assert.match(nav, /href="\/discover" className="pill">Discover<\/Link>/);
+  assert.match(nav, /href="\/creator\/apply" className="pill">Founding creators<\/Link>/);
+  assert.match(nav, /SignInButton/);
+  assert.match(nav, /UserButton/);
+});
+
+test("Creator discovery leads with public relationship context and does not render a media catalog", () => {
+  const discovery = source("components/creator-platform/CreatorDiscovery.tsx");
+  const copyIndex = discovery.indexOf('<div className={styles.discoveryCopy}>');
+  const imageIndex = discovery.indexOf('<div className={styles.discoveryImage}>');
+
+  assert.ok(copyIndex >= 0 && imageIndex > copyIndex, "Creator context should precede the supporting hero image");
+  assert.match(discovery, /href=\{`\/c\/\$\{creator\.slug\}`\}/);
+  for (const field of ["creator.displayName", "creator.shortLine", "creator.presenceLine", "creator.heroMediaReference"]) {
+    assert.ok(discovery.includes(field), `Discovery should use the existing public field ${field}`);
+  }
+  assert.doesNotMatch(discovery, /subscriberMedia|privateMedia|mediaCount|inventory|catalog/);
+});
+
+test("the primary profile action uses relationshipStarted alone and describes its next step", () => {
+  const profile = source("components/relationship-profile/CanonicalRelationshipProfile.tsx");
+  const actionStart = profile.indexOf("const primaryAction =");
+  const actionEnd = profile.indexOf("return (", actionStart);
+  const actionBlock = profile.slice(actionStart, actionEnd);
+
+  assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*actions\.continueConversation\s*:\s*actions\.startRelationship/);
+  assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*"Continue conversation"\s*:\s*"Start a conversation"/);
+  assert.doesNotMatch(actionBlock, /\.entitled/);
+});
+
+test("only Subscriber chat shows a return-to-Creator link and empty history gets a first-conversation prompt", () => {
+  const chat = source("app/chat/[slug]/page.tsx");
+  const presentation = source("components/ConversationPresentation.tsx");
+  const headerAddonStart = chat.indexOf("headerAddon={");
+  const headerAddonEnd = chat.indexOf("\n          }", headerAddonStart);
+  const headerAddon = chat.slice(headerAddonStart, headerAddonEnd);
+
+  assert.match(headerAddon, /!creatorPreview\s*&&/);
+  assert.match(headerAddon, /href=\{`\/c\/\$\{relationshipSlug\}`\}/);
+  assert.match(headerAddon, /Back to \{creatorName\}/);
+  assert.match(headerAddon, /creatorPreview\s*&&/);
+  assert.match(headerAddon, /devPreviewBanner/);
+
+  assert.match(presentation, /!loadingHistory\s*&&\s*!chatError\s*&&\s*messages\.length === 0/);
+  assert.match(presentation, /Your private conversation with \{creatorName\} starts here\./);
+  assert.match(presentation, /<form className="chatInput"/);
+  assert.match(presentation, /const composerDisabled = isTyping \|\| loadingHistory \|\| !selectedPersona \|\| Boolean\(chatError\);/);
+});

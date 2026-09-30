@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Nav from "@/components/Nav";
 import CreatorBPresencePreview from "@/components/CreatorBPresencePreview";
 import ConversationPresentation, {
@@ -235,17 +236,28 @@ export default function ChatPage() {
           chatError={chatError}
           onRefresh={() => void refreshMessages()}
           onRetryLoading={() => void refreshMessages()}
-          headerAddon={creatorPreview && (
+          headerAddon={
             <>
-              <p className="devPreviewBanner">
-                Creator-owned development preview. Messages you send here simulate the isolated Subscriber fixture; they do not sign in as or link a Subscriber account.
-              </p>
-              <CreatorBPresencePreview
-                refreshKey={previewRefreshKey}
-                onDelivered={() => void refreshMessages()}
-              />
+              {!creatorPreview && (
+                <div className="chatDisclosure">
+                  <Link className="button secondary" href={`/c/${relationshipSlug}`}>
+                    Back to {creatorName}
+                  </Link>
+                </div>
+              )}
+              {creatorPreview && (
+                <>
+                  <p className="devPreviewBanner">
+                    Creator-owned development preview. Messages you send here simulate the isolated Subscriber fixture; they do not sign in as or link a Subscriber account.
+                  </p>
+                  <CreatorBPresencePreview
+                    refreshKey={previewRefreshKey}
+                    onDelivered={() => void refreshMessages()}
+                  />
+                </>
+              )}
             </>
-          )}
+          }
         />
       </main>
     </>

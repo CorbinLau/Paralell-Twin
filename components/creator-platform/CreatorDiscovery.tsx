@@ -44,17 +44,17 @@ export default function CreatorDiscovery() {
     <div className={styles.discoveryGrid}>
       {creators.map((creator) => (
         <Link className={styles.discoveryCard} href={`/c/${creator.slug}`} key={creator.slug}>
+          <div className={styles.discoveryCopy}>
+            <h2>{creator.displayName}</h2>
+            <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
+            <span className={styles.discoveryPresence}>{creator.presenceLine}</span>
+            <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
+          </div>
           <div className={styles.discoveryImage}>
             {creator.heroMediaReference
               ? <img src={creator.heroMediaReference} alt="" />
               : <div className={styles.discoveryFallback} aria-hidden="true" />}
             <span className={styles.discoveryImageLabel}>Creator</span>
-          </div>
-          <div className={styles.discoveryCopy}>
-            <h2>{creator.displayName}</h2>
-            <p>{creator.shortLine || "A place for the moments they choose to share."}</p>
-            <span className={styles.discoveryPresence}>{creator.presenceLine}</span>
-            <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
           </div>
         </Link>
       ))}

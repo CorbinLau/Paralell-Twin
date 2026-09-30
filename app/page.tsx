@@ -14,7 +14,7 @@ export default function HomePage() {
           <p className="lead">Creators stay real. Their authorised Twin keeps the conversation, memory and presence alive when they step away.</p>
           <div className="ctaRow">
             <Link className="button primary" href="/creator/apply">Become a founding creator</Link>
-            <Link className="button secondary" href="/chat/emma">View prototype chat</Link>
+            <Link className="button secondary" href="/discover">Discover Creators</Link>
           </div>
           <div className="grid">
             <div className="card"><h3>Sometimes human. Sometimes Twin.</h3><p>Subscribers know both exist. The handoff can stay mysterious without hiding consent.</p></div>

@@ -7,6 +7,7 @@ export default function Nav() {
     <div className="container nav">
       <Link href="/" className="brand">{PRODUCT_BRAND}</Link>
       <div className="navActions">
+        <Link href="/discover" className="pill">Discover</Link>
         <Link href="/creator/apply" className="pill">Founding creators</Link>
         <Show when="signed-out">
           <SignInButton mode="redirect" forceRedirectUrl="/">
