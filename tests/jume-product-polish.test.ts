@@ -160,11 +160,21 @@ test("only Subscriber chat shows a return-to-Creator link and empty history gets
   const headerAddonEnd = chat.indexOf("\n          }", headerAddonStart);
   const headerAddon = chat.slice(headerAddonStart, headerAddonEnd);
 
-  assert.match(headerAddon, /!creatorPreview\s*&&/);
+  assert.match(headerAddon, /previewReady\s*&&\s*!creatorPreview\s*&&/);
   assert.match(headerAddon, /href=\{`\/c\/\$\{relationshipSlug\}`\}/);
   assert.match(headerAddon, /Back to \{creatorName\}/);
   assert.match(headerAddon, /creatorPreview\s*&&/);
   assert.match(headerAddon, /devPreviewBanner/);
+  assert.match(
+    chat,
+    /setCreatorPreview\(url\.searchParams\.get\("creatorPreview"\) === "1"\);\s*setPreviewReady\(true\);/,
+    "the return link is gated until the URL has resolved whether this is Creator Preview",
+  );
+  const showsSubscriberReturnLink = (previewReady: boolean, creatorPreview: boolean) =>
+    previewReady && !creatorPreview;
+  assert.equal(showsSubscriberReturnLink(false, false), false, "unresolved mode must not show the Subscriber link");
+  assert.equal(showsSubscriberReturnLink(true, true), false, "Creator Preview must not show the Subscriber link");
+  assert.equal(showsSubscriberReturnLink(true, false), true, "resolved Subscriber chat keeps the profile link");
 
   assert.match(presentation, /!loadingHistory\s*&&\s*!chatError\s*&&\s*messages\.length === 0/);
   assert.match(presentation, /Your private conversation with \{creatorName\} starts here\./);

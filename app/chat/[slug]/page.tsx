@@ -238,7 +238,7 @@ export default function ChatPage() {
           onRetryLoading={() => void refreshMessages()}
           headerAddon={
             <>
-              {!creatorPreview && (
+              {previewReady && !creatorPreview && (
                 <div className="chatDisclosure">
                   <Link className="button secondary" href={`/c/${relationshipSlug}`}>
                     Back to {creatorName}
