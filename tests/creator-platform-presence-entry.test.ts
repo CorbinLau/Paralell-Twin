@@ -23,14 +23,15 @@ test("Creator Studio navigation exposes the major Creator tools", () => {
   });
   assert.deepEqual(creatorNavigation.map((item) => [item.label, item.href]), [
     ["Overview", "/creator/dashboard"],
+    ["Audience", "/creator/platform"],
+    ["Create & upload", "/creator/content"],
     ["Profile", "/creator/profile"],
-    ["Content", "/creator/content"],
+    ["Twin", "/creator/twin"],
+    ["Presence", "/creator/presence"],
     ["Creator Treat", "/creator/treat"],
     ["Gifts", "/creator/gifts"],
-    ["Presence", "/creator/presence"],
-    ["Twin", "/creator/twin"],
-    ["Relationships", "/creator/brain"],
     ["Preview", "/creator/preview"],
+    ["Relationship Brain · Lab", "/creator/brain"],
   ]);
   assert.equal(creatorPlatformPresenceDescription, presenceSupportingCopy);
   assert.equal(

@@ -31,14 +31,15 @@ test("JUME is the visible brand on public and Creator shells", () => {
 test("the shared Creator navigation and Twin hub expose existing Creator tools", () => {
   assert.deepEqual(creatorPlatformNavigationFor("creator").map((item) => item.href), [
     "/creator/dashboard",
-    "/creator/profile",
+    "/creator/platform",
     "/creator/content",
+    "/creator/profile",
+    "/creator/twin",
+    "/creator/presence",
     "/creator/treat",
     "/creator/gifts",
-    "/creator/presence",
-    "/creator/twin",
-    "/creator/brain",
     "/creator/preview",
+    "/creator/brain",
   ]);
   const twinHub = source("app/creator/twin/page.tsx");
   for (const route of ["/creator/canon", "/creator/personas", "/creator/twin/calibrate"]) {
@@ -68,7 +69,7 @@ test("content audience is independent from Twin permission", () => {
 
   const editor = source("components/creator-platform/CreatorContentLibrary.tsx");
   assert.match(editor, /Audience/);
-  assert.match(editor, /Can your Twin use this\?/);
+  assert.match(editor, /Allow my JUME to share this/);
   assert.match(editor, /Human only lets you share this personally with your selected audience, but prevents the Twin and proactive Presence from autonomously selecting or sending/);
   assert.match(editor, /visibility: "SUBSCRIBER"/);
   assert.match(editor, /twinPermission: "HUMAN_ONLY"/);
@@ -89,7 +90,8 @@ test("the main dashboard uses generic Creator-owned commercial data after relati
   assert.doesNotMatch(dashboard, /MiaCommercialPanel|Mia relationship economy/);
   assert.match(dashboard, /CreatorPlatformHome summaryOnly/);
   assert.ok(dashboard.indexOf("<WhileAwaySection") < dashboard.indexOf('aria-label="At a glance"'));
-  assert.ok(dashboard.indexOf("creatorLower") < dashboard.indexOf("CreatorPlatformHome summaryOnly"));
+  assert.ok(dashboard.indexOf('<section className="creatorNeeds"') < dashboard.indexOf("CreatorPlatformHome summaryOnly"));
+  assert.ok(dashboard.indexOf("CreatorPlatformHome summaryOnly") < dashboard.indexOf('aria-label="At a glance"'));
   assert.match(economyComponent, /Your relationship economy/);
   assert.doesNotMatch(economyComponent, /Mia/);
   assert.match(source("app/api/creator-platform/dashboard/route.ts"), /requireCreator/);

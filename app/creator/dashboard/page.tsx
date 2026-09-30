@@ -335,28 +335,6 @@ export default function CreatorDashboardPage() {
           creatorBPreviewAvailable={creatorBPreviewAvailable}
         />
 
-        <section className="creatorSummary" aria-label="At a glance">
-          <div className="creatorSummaryCard">
-            <span>Conversations continued</span>
-            <strong>{conversationsContinued === null ? (pendingError ? "—" : "Checking…") : conversationsContinued}</strong>
-            <p>{pendingError
-              ? "Saved relationship activity could not be loaded."
-              : conversationsContinued === null
-                ? "Checking saved relationship activity."
-                : "Relationships with a Twin reply after a delivered check-in."}</p>
-          </div>
-          <div className="creatorSummaryCard creatorSummaryPriority">
-            <span>Pending for you</span>
-            <strong>{pendingError ? "Unavailable" : pending === null ? "Checking…" : pending.length}</strong>
-            <p>{pendingError ? "Live queue could not be shown." : "Questions waiting in your creator inbox."}</p>
-          </div>
-          <div className="creatorSummaryCard">
-            <span>Recent relationship activity</span>
-             <strong>{awayActivity.length}</strong>
-             <p>Recent conversation activity.</p>
-          </div>
-        </section>
-
         <section className="creatorNeeds" aria-labelledby="needs-title">
           <div className="creatorSectionHeading">
             <div>
@@ -444,6 +422,30 @@ export default function CreatorDashboardPage() {
           )}
         </section>
 
+        {creatorAccess === "linked" && <CreatorPlatformHome summaryOnly />}
+
+        <section className="creatorSummary" aria-label="At a glance">
+          <div className="creatorSummaryCard">
+            <span>Conversations continued</span>
+            <strong>{conversationsContinued === null ? (pendingError ? "—" : "Checking…") : conversationsContinued}</strong>
+            <p>{pendingError
+              ? "Saved relationship activity could not be loaded."
+              : conversationsContinued === null
+                ? "Checking saved relationship activity."
+                : "Relationships with a Twin reply after a delivered check-in."}</p>
+          </div>
+          <div className="creatorSummaryCard creatorSummaryPriority">
+            <span>Pending for you</span>
+            <strong>{pendingError ? "Unavailable" : pending === null ? "Checking…" : pending.length}</strong>
+            <p>{pendingError ? "Live queue could not be shown." : "Questions waiting in your creator inbox."}</p>
+          </div>
+          <div className="creatorSummaryCard">
+            <span>Recent relationship activity</span>
+             <strong>{awayActivity.length}</strong>
+             <p>Recent conversation activity.</p>
+          </div>
+        </section>
+
         <div className="creatorLower">
           <section className="creatorDetailCard" aria-labelledby="relationship-title">
             <div className="creatorDetailTop"><span className="kicker">Relationship details</span><span>Live data only</span></div>
@@ -463,7 +465,6 @@ export default function CreatorDashboardPage() {
             )}
           </section>
         </div>
-        {creatorAccess === "linked" && <CreatorPlatformHome summaryOnly />}
       </main>
       <Footer />
     </>
