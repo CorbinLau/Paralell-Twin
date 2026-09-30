@@ -97,12 +97,13 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     }
     stage = "content lookup and media entitlement filtering";
     const contentResult = await getDb().query(
-      `SELECT i.id, i.media_type, i.media_reference, i.caption, i.teaser, i.visibility,
-              i.specific_relationship_id, pm.id AS protected_media_id
+       `SELECT i.id, i.media_type, i.media_reference, i.caption, i.teaser, i.visibility,
+               pm.id AS protected_media_id
        FROM creator_content_items i
        LEFT JOIN creator_protected_media pm
          ON pm.content_item_id = i.id AND pm.creator_id = i.creator_id
        WHERE i.creator_id = $1 AND i.publication_state = 'PUBLISHED'
+          AND i.visibility = 'PUBLIC'
          AND i.deletion_requested_at IS NULL
        ORDER BY i.sort_order, i.created_at DESC LIMIT 100`,
       [profile.id],
@@ -110,16 +111,10 @@ export async function GET(request: Request, context: { params: Promise<{ slug: s
     const content = contentResult.rows.flatMap((raw) => {
       const item = raw as Record<string, unknown>;
       const visibility = String(item.visibility) as "PUBLIC" | "SUBSCRIBER" | "APP_ELIGIBLE" | "SPECIFIC_RELATIONSHIP" | "CREATOR_ONLY";
-      const specific = visibility === "SPECIFIC_RELATIONSHIP";
-      if (visibility === "CREATOR_ONLY" || visibility === "APP_ELIGIBLE") return [];
-      let matchesSpecificRelationship = false;
-      if (specific && subscriber && relationshipId) {
-        // Relationship targeting is separately checked against the current subscriber.
-        matchesSpecificRelationship = item.specific_relationship_id === relationshipId;
-      }
+       if (visibility !== "PUBLIC") return [];
       const canView = canViewCreatorMediaReference({
         visibility, published: true, entitled,
-        isSpecificRelationship: specific, matchesSpecificRelationship,
+         isSpecificRelationship: false, matchesSpecificRelationship: false,
       });
       return [projectProtectedMediaContent({
         id: String(item.id),

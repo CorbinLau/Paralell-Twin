@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   getRelationshipProfileState,
   mapCreatorPreview,
@@ -48,8 +50,16 @@ function publicPayload(overrides: Partial<CreatorPublicProfilePayload> = {}): Cr
         teaser: "A little more of the studio",
         visibility: "SUBSCRIBER",
         locked: true,
-        // Even if a response accidentally includes a locked reference, the public model strips it.
         mediaReference: "/private/real-creator-media.jpg",
+      },
+      {
+        id: "relationship-one",
+        mediaType: "VIDEO",
+        caption: "For one relationship",
+        teaser: "A specific private moment",
+        visibility: "SPECIFIC_RELATIONSHIP",
+        locked: true,
+        mediaReference: "/private/relationship-only-video.mp4",
       },
     ],
     relationshipStarted: false,
@@ -135,32 +145,63 @@ function previewPayload(): CreatorPreviewPayload {
   };
 }
 
-test("the public profile model trusts server entitlement and strips locked media references", () => {
-  const free = mapCreatorPublicProfile(publicPayload());
-  assert.equal(free.relationship.relationshipStarted, false);
-  assert.equal(free.relationship.entitled, false);
-  assert.equal(free.publicMedia[0].src, "/demo-media/review-public-sample.svg");
-  assert.equal(free.subscriberMedia[0].locked, true);
-  assert.equal(free.subscriberMedia[0].src, undefined);
-
-  const entitled = mapCreatorPublicProfile(publicPayload({
-    relationshipStarted: true,
-    entitled: true,
-    entitlementStatus: "ACTIVE",
-    subscribedAt: "2026-09-01T00:00:00.000Z",
-    content: [{
-      id: "private-one",
-      mediaType: "PHOTO",
-      caption: "A work in progress",
-      teaser: "",
-      visibility: "SUBSCRIBER",
+test("public profiles omit private inventory for anonymous, linked, and entitled Subscribers", () => {
+  const base = publicPayload();
+  const hiddenItems = base.content.filter((item) => item.visibility !== "PUBLIC");
+  const entitledContent = base.content.map((item) => item.visibility === "PUBLIC"
+    ? item
+    : {
+      ...item,
       locked: false,
-      mediaReference: "/private/authorized-photo.jpg",
-    }],
-  }));
-  assert.equal(entitled.relationship.entitled, true);
-  assert.equal(entitled.subscriberMedia[0].src, "/private/authorized-photo.jpg");
-  assert.equal(getRelationshipProfileState(entitled.relationship), "ENTITLED");
+      mediaReference: `/private/entitled-${item.id}.jpg`,
+    });
+  const profiles = [
+    ["anonymous/public", mapCreatorPublicProfile(base)],
+    ["linked but unentitled", mapCreatorPublicProfile(publicPayload({
+      relationshipStarted: true,
+      entitled: false,
+      entitlementStatus: "NONE",
+    }))],
+    ["entitled Subscriber", mapCreatorPublicProfile(publicPayload({
+      relationshipStarted: true,
+      entitled: true,
+      entitlementStatus: "ACTIVE",
+      subscribedAt: "2026-09-01T00:00:00.000Z",
+      content: entitledContent,
+    }))],
+  ] as const;
+
+  for (const [state, profile] of profiles) {
+    assert.deepEqual(profile.publicMedia.map((item) => item.id), ["public-one"], state);
+    assert.deepEqual(profile.subscriberMedia, [], state);
+    const serialized = JSON.stringify(profile);
+    for (const item of hiddenItems) {
+      for (const privateValue of [
+        item.id,
+        item.caption,
+        item.teaser,
+        item.mediaReference ?? "",
+      ]) {
+        assert.equal(serialized.includes(privateValue), false, `${state} exposes ${privateValue}`);
+      }
+    }
+  }
+
+  assert.equal(profiles[0][1].relationship.relationshipStarted, false);
+  assert.equal(profiles[1][1].relationship.relationshipStarted, true);
+  assert.equal(profiles[1][1].relationship.entitled, false);
+  assert.equal(profiles[2][1].relationship.entitled, true);
+  assert.equal(getRelationshipProfileState(profiles[2][1].relationship), "ENTITLED");
+});
+
+test("the public profile API limits its query and response projection to PUBLIC inventory", () => {
+  const route = readFileSync(
+    resolve(process.cwd(), "app/api/creator-platform/public/[slug]/route.ts"),
+    "utf8",
+  );
+
+  assert.match(route, /AND i\.visibility = 'PUBLIC'/);
+  assert.match(route, /if \(visibility !== "PUBLIC"\) return \[\]/);
 });
 
 test("mapping a public profile does not mutate relationship truth", () => {

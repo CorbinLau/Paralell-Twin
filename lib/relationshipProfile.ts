@@ -162,8 +162,7 @@ const defaultCopy: RelationshipProfileViewModel["copy"] = {
 };
 
 function mediaFromCreator(item: CreatorPublicProfilePayload["content"][number]): RelationshipProfileMedia | null {
-  if (item.visibility !== "PUBLIC" && item.visibility !== "SUBSCRIBER" &&
-      item.visibility !== "SPECIFIC_RELATIONSHIP") return null;
+  if (item.visibility !== "PUBLIC") return null;
   const locked = item.locked || typeof item.mediaReference !== "string";
   return {
     id: item.id,
