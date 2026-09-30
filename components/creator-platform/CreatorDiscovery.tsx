@@ -28,7 +28,7 @@ export default function CreatorDiscovery() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className={styles.panel}>Finding Creators…</div>;
+  if (loading) return <div className={styles.panel} role="status" aria-live="polite">Finding Creators…</div>;
   if (error) return <div className={styles.panel}><p className={styles.error} role="alert">{error}</p></div>;
   if (!creators.length) {
     return (
@@ -41,23 +41,25 @@ export default function CreatorDiscovery() {
   }
 
   return (
-    <div className={styles.discoveryGrid}>
+    <ul className={styles.discoveryGrid} aria-label="Creator profiles">
       {creators.map((creator) => (
-        <Link className={styles.discoveryCard} href={`/c/${creator.slug}`} key={creator.slug}>
-          <div className={styles.discoveryCopy}>
-            <h2>{creator.displayName}</h2>
-            <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
-            <span className={styles.discoveryPresence}>{creator.presenceLine}</span>
-            <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
-          </div>
-          <div className={styles.discoveryImage}>
-            {creator.heroMediaReference
-              ? <img src={creator.heroMediaReference} alt="" />
-              : <div className={styles.discoveryFallback} aria-hidden="true" />}
-            <span className={styles.discoveryImageLabel}>Creator</span>
-          </div>
-        </Link>
+        <li className={styles.discoveryItem} key={creator.slug}>
+          <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
+            <div className={styles.discoveryCopy}>
+              <h2>{creator.displayName}</h2>
+              <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
+              {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
+              <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
+            </div>
+            <div className={styles.discoveryImage}>
+              {creator.heroMediaReference
+                ? <img src={creator.heroMediaReference} alt="" />
+                : <div className={styles.discoveryFallback} aria-hidden="true" />}
+              <span className={styles.discoveryImageLabel}>Creator</span>
+            </div>
+          </Link>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
