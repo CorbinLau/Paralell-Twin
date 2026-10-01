@@ -25,11 +25,10 @@ function CreatorDiscoveryCard({ creator, variant }: { creator: CreatorCard; vari
           <div
             className={`${styles.discoveryFallback} ${styles.discoveryTestVisual}`}
             style={{ "--discover-test-tone": creator.visualTone } as CSSProperties}
+            data-visual-pattern={creator.visualPattern}
             aria-hidden="true"
           >
-            <span className={styles.discoveryTestIdentity}>
-              VT {String(creator.fixtureNumber).padStart(2, "0")}
-            </span>
+            <span className={styles.discoveryTestIdentity}>{creator.identityMark}</span>
           </div>
         ) : creator.heroMediaReference ? (
           <img src={creator.heroMediaReference} alt="" />
@@ -37,17 +36,16 @@ function CreatorDiscoveryCard({ creator, variant }: { creator: CreatorCard; vari
           <div className={styles.discoveryFallback} aria-hidden="true" />
         )}
         <span className={styles.discoveryImageLabel}>Creator</span>
-        {creator.testOnly && <span className={styles.discoveryTestBadge}>TEST ONLY</span>}
       </div>
       <div className={styles.discoveryCopy}>
         <h2>{creator.displayName}</h2>
         <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
         {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
-        <span className={`${styles.discoveryOpen} ${creator.testOnly ? styles.discoveryTestStatus : ""}`}>
-          {creator.testOnly
-            ? "Visual fixture · not interactive"
-            : <>Get to know {creator.displayName} <span aria-hidden="true">↗</span></>}
-        </span>
+        {!creator.testOnly && (
+          <span className={styles.discoveryOpen}>
+            Get to know {creator.displayName} <span aria-hidden="true">↗</span>
+          </span>
+        )}
       </div>
     </>
   );
@@ -68,6 +66,11 @@ function CreatorDiscoveryCard({ creator, variant }: { creator: CreatorCard; vari
       role="listitem"
       data-variant={variant}
       data-test-only={creator.testOnly ? "true" : undefined}
+      style={
+        creator.testOnly
+          ? { "--discover-test-aspect-ratio": creator.visualAspectRatio } as CSSProperties
+          : undefined
+      }
     >
       {card}
     </div>
@@ -129,9 +132,13 @@ export default function CreatorDiscovery() {
     );
   }
 
+  const creatorListLabel = creators.some((creator) => creator.testOnly)
+    ? "Development-only Creator visual fixtures"
+    : "Creator profiles";
+
   return (
     mobileMasonry ? (
-      <div className={styles.discoveryMasonry} role="list" aria-label="Creator profiles">
+      <div className={styles.discoveryMasonry} role="list" aria-label={creatorListLabel}>
         {columns.map((column, columnIndex) => (
           <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
             {column.map(({ creator, variant }) => (
@@ -148,7 +155,7 @@ export default function CreatorDiscovery() {
       <div
         className={styles.discoveryGrid}
         role="list"
-        aria-label="Creator profiles"
+        aria-label={creatorListLabel}
         data-card-count={creators.length}
       >
         {creators.map((creator) => (

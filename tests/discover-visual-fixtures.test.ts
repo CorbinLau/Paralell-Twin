@@ -8,19 +8,31 @@ function source(path: string) {
   return readFileSync(resolve(process.cwd(), path), "utf8");
 }
 
-test("Discover visual fixtures are eight isolated, non-interactive TEST ONLY cards", () => {
+test("Discover visual fixtures are eight isolated, non-interactive development-only cards", () => {
   assert.equal(DISCOVER_VISUAL_TEST_FIXTURES.length, 8);
   assert.equal(
     new Set(DISCOVER_VISUAL_TEST_FIXTURES.map((fixture) => fixture.displayName)).size,
     8,
   );
+  assert.equal(
+    new Set(DISCOVER_VISUAL_TEST_FIXTURES.map((fixture) => fixture.shortLine)).size,
+    8,
+  );
+  assert.equal(
+    new Set(DISCOVER_VISUAL_TEST_FIXTURES.map((fixture) => fixture.visualAspectRatio)).size,
+    8,
+    "each visual fixture should exercise a different public placeholder ratio",
+  );
 
   for (const fixture of DISCOVER_VISUAL_TEST_FIXTURES) {
     assert.equal(fixture.testOnly, true);
-    assert.match(fixture.displayName, /^Visual Test \d{2}$/);
-    assert.match(fixture.shortLine, /TEST ONLY/);
-    assert.match(fixture.presenceLine, /Development visual fixture/);
+    assert.doesNotMatch(fixture.displayName, /^Visual Test \d{2}$/);
+    assert.ok(fixture.shortLine.length > 20);
+    assert.ok(fixture.presenceLine.length > 10);
     assert.match(fixture.visualTone, /^#[0-9a-f]{6}$/i);
+    assert.match(fixture.visualAspectRatio, /^\d+\s*\/\s*\d+$/);
+    assert.ok(fixture.visualPattern >= 0 && fixture.visualPattern <= 3);
+    assert.match(fixture.identityMark, /^[A-Z]{2}$/);
     for (const forbiddenField of [
       "slug",
       "id",
@@ -62,6 +74,8 @@ test("visual fixture mode is explicit Development-only and skips the real Discov
   assert.match(card, /creator\.testOnly\s*\?\s*\(/);
   assert.match(card, /<div className=\{`\$\{styles\.discoveryCard\} \$\{styles\.discoveryTestCard\}`\}>/);
   assert.match(card, /<Link className=\{styles\.discoveryCard\} href=\{`\/c\/\$\{creator\.slug\}`\}>/);
-  assert.match(card, /Visual fixture · not interactive/);
-  assert.match(card, /TEST ONLY/);
+  assert.match(card, /data-test-only=\{creator\.testOnly \? "true" : undefined\}/);
+  assert.match(card, /--discover-test-aspect-ratio":\s*creator\.visualAspectRatio/);
+  assert.match(discovery, /Development-only Creator visual fixtures/);
+  assert.doesNotMatch(card, /TEST ONLY|Visual fixture · not interactive/);
 });

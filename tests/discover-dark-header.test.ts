@@ -18,7 +18,7 @@ test("Discover Dark Header is scoped to the public masthead and keeps navigation
 
   assert.match(styles, /\.discoverPage \.discoverMasthead\s*\{[^}]*color:\s*#F5F0E8;[^}]*background:\s*#151316;/);
   assert.match(styles, /\.discoverPage :global\(\.brand\)\s*\{[^}]*color:\s*#F5F0E8;/);
-  assert.match(styles, /\.discoverPage :global\(\.brand::first-letter\)\s*\{[^}]*color:\s*#C62F68;/);
+  assert.match(styles, /\.discoverPage :global\(\.brand::first-letter\)\s*\{[^}]*color:\s*#F5F0E8;/);
   assert.match(styles, /\.discoverPage :global\(\.kicker\)\s*\{[^}]*color:\s*#C62F68;/);
   assert.match(styles, /\.discoverPage :global\(\.navDiscoverCurrent\)\s*\{[^}]*color:\s*#F5F0E8;/);
   assert.match(styles, /\.discoverPage :global\(\.navDiscoverCreators\)\s*\{[^}]*rgba\(245,240,232,\.72\);/);

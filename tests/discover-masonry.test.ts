@@ -11,7 +11,7 @@ function source(path: string) {
 test("Discover renders a finite list of people linking to their existing Creator profiles", () => {
   const discovery = source("components/creator-platform/CreatorDiscovery.tsx");
 
-  assert.match(discovery, /role="list" aria-label="Creator profiles"/);
+  assert.match(discovery, /role="list" aria-label=\{creatorListLabel\}/);
   assert.match(discovery, /role="listitem"/);
   assert.match(discovery, /distributeCreatorCards\(creators, 2\)/);
   assert.match(discovery, /href=\{`\/c\/\$\{creator\.slug\}`\}/);
@@ -50,7 +50,10 @@ test("Discover uses orderly desktop grids and reserved mobile masonry", () => {
   assert.match(styles, /\.discoveryGrid\[data-card-count="3"\]\s*\{[^}]*repeat\(3,minmax\(0,360px\)\);[^}]*justify-content:\s*center;/);
   assert.match(styles, /\.discoverPage \.heading\s*\{[^}]*margin-bottom:\s*12px;/);
   assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoveryMasonry\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\);/);
-  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoverPage \.heading \{ margin-bottom: 15px; \}/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoverPage \.heading \{ gap: 9px; margin-bottom: 9px; \}/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoverPage :global\(\.navDiscover\) \{ padding: 8px 0 4px; \}/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoverPage \.discoverHero \{ padding-top: 14px; \}/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoverPage \.heading :global\(\.sectionIntro\) \{ font-size: 14px; line-height: 1.36; \}/);
   assert.match(styles, /\.discoveryItem\[data-variant="0"\] \.discoveryImage\s*\{[^}]*height:\s*238px;/);
   assert.match(discovery, /matchMedia\("\(max-width: 680px\)"\)/);
   assert.match(discovery, /distributeCreatorCards\(creators, 2\)/);
