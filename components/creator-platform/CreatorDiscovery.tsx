@@ -90,7 +90,12 @@ export default function CreatorDiscovery() {
         ))}
       </div>
     ) : (
-      <div className={styles.discoveryGrid} role="list" aria-label="Creator profiles">
+      <div
+        className={styles.discoveryGrid}
+        role="list"
+        aria-label="Creator profiles"
+        data-card-count={creators.length}
+      >
         {creators.map((creator) => (
           <CreatorDiscoveryCard key={creator.slug} creator={creator} />
         ))}
