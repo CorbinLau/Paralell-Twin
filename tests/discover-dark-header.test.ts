@@ -86,3 +86,38 @@ test("Full Dark remains Creator identity discovery with unchanged copy and no co
   assert.match(nav, /discoverMode \? "For Creators" : "Founding creators"/);
   assert.doesNotMatch(page + discovery, /<input|<select|role="tab|type="search"|Search Creators|Filters|followers|followerCount|likeCount|privateCount|price|Live/);
 });
+
+test("mobile polish brings photographs forward without clipping Creator identity or shrinking the card tap target", () => {
+  const styles = source("components/creator-platform/platform.module.css");
+  const mobile = styles.slice(
+    styles.indexOf("@media (max-width: 680px)"),
+    styles.indexOf("@media (max-width: 760px)"),
+  );
+  const discovery = source("components/creator-platform/CreatorDiscovery.tsx");
+
+  assert.match(mobile, /\.discoverPage \.discoverHero\s*\{[^}]*padding:\s*12px 20px 10px;/);
+  assert.match(mobile, /\.discoverPage :global\(\.navActions > \.navDiscoverCurrent\)\s*\{[^}]*position:\s*relative;/);
+  assert.match(mobile, /\.discoverPage \.heading h1\s*\{[^}]*margin:\s*1px 0 4px;/);
+  assert.match(mobile, /\.discoverPage \.discoveryCard\s*\{[^}]*border-radius:\s*15px;[^}]*box-shadow:\s*none;/);
+  assert.match(mobile, /\.discoveryCopy\s*\{[^}]*padding:\s*10px 11px 12px;/);
+  assert.match(mobile, /\.discoveryCopy p\s*\{[^}]*font-size:\s*13px;[^}]*line-height:\s*1\.38;/);
+  assert.match(mobile, /\.discoveryPresence\s*\{[^}]*font-size:\s*11px;[^}]*line-height:\s*1\.3;/);
+  assert.match(mobile, /\.discoveryOpen\s*\{[^}]*width:\s*fit-content;[^}]*max-width:\s*100%;[^}]*font-size:\s*11px;[^}]*font-weight:\s*500;/);
+  assert.match(mobile, /\.discoveryImageLabel\s*\{[^}]*padding:\s*3px 6px;[^}]*font-size:\s*8px;[^}]*opacity:\s*\.82;/);
+  assert.match(mobile, /@media \(max-width: 380px\)[\s\S]*\.discoveryCopy\s*\{[^}]*padding:\s*9px 9px 10px;/);
+  assert.doesNotMatch(mobile, /line-clamp|text-overflow|max-height|white-space:\s*nowrap/);
+  assert.match(discovery, /<Link className=\{styles\.discoveryCard\} href=\{`\/c\/\$\{creator\.slug\}`\}>/);
+  assert.match(discovery, /Get to know \{creator\.displayName\}/);
+});
+
+test("mobile polish leaves the product footer intact and adds no development-overlay hiding rules", () => {
+  const footer = source("components/Footer.tsx");
+  const globals = source("app/globals.css");
+  const styles = source("components/creator-platform/platform.module.css");
+
+  assert.match(footer, /<footer className="container footer">\{PRODUCT_BRAND\} · v0\.1<\/footer>/);
+  assert.match(globals, /\.footer\s*\{[^}]*border-top:\s*1px solid var\(--line\)/);
+  assert.doesNotMatch(styles, /nextjs-portal|nextjs-dev|devIndicator|scrollbar-width:\s*none/);
+  const mobile = styles.slice(styles.indexOf("@media (max-width: 680px)"));
+  assert.doesNotMatch(mobile, /:global\(\.footer\)|footer\s*\{/);
+});
