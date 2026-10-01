@@ -209,7 +209,7 @@ export default function ChatPage() {
   }
 
   return (
-    <>
+    <div className="chatExperience">
       <Nav />
       <main className="chatPage">
         <ConversationPresentation
@@ -260,6 +260,6 @@ export default function ChatPage() {
           }
         />
       </main>
-    </>
+    </div>
   );
 }

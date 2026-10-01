@@ -149,7 +149,8 @@ test("the Creator profile keeps the conversation primary while optional commerce
   assert.match(actionBlock, /model\.relationship\.relationshipStarted\s*\?\s*"Continue conversation"\s*:\s*"Start a conversation"/);
   assert.doesNotMatch(actionBlock, /\.entitled/);
   assert.match(profileStyles, /\.treatOffer\s*\{[^}]*box-shadow:\s*none;/);
-  assert.match(profileStyles, /\.treatOffer \.primaryButton\s*\{[^}]*background:\s*rgba\(255,255,255,\.78\)/);
+  assert.match(profileStyles, /\.treatOffer \.primaryButton\s*\{[^}]*background:\s*var\(--surface-raised\)/);
+  assert.match(profileStyles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(profileStyles, /\.publicCard > img\s*\{[^}]*height:\s*clamp\(175px,21vw,240px\)/);
   assert.match(profileStyles, /\.privateCard > img\s*\{[^}]*height:\s*clamp\(155px,20vw,215px\)/);
 });
@@ -167,6 +168,22 @@ test("Creator discovery leads with public relationship context and does not rend
   }
   assert.match(discoveryStyles, /\.discoveryPresence\s*\{\s*display:\s*block;/);
   assert.doesNotMatch(discovery, /subscriberMedia|privateMedia|mediaCount|inventory|catalog/);
+});
+
+test("JUME public surfaces share the warm Mulberry palette and keep chat dark", () => {
+  const globalStyles = source("app/globals.css");
+  const discoveryStyles = source("components/creator-platform/platform.module.css");
+  const profileStyles = source("components/relationship-economy/MiaProfile.module.css");
+
+  assert.match(globalStyles, /--ivory:\s*#f5f0e8/);
+  assert.match(globalStyles, /--bg:\s*var\(--ivory\)/);
+  assert.match(globalStyles, /--mulberry:\s*#7a294e/);
+  assert.match(globalStyles, /--accent:\s*var\(--mulberry\)/);
+  assert.match(globalStyles, /\.chatExperience\s*\{[^}]*--chat-page:\s*#211d20;[^}]*--chat-text:\s*#f5efe8;/);
+  assert.match(globalStyles, /\.chatExperience \.brand\s*\{\s*color:\s*var\(--chat-text\);/);
+  assert.match(discoveryStyles, /\.discoveryCard:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--accent\)/);
+  assert.match(profileStyles, /\.primaryButton\s*\{[^}]*background:\s*var\(--mulberry\)/);
+  assert.match(profileStyles, /@media \(prefers-reduced-motion: reduce\)/);
 });
 
 test("the primary profile action uses relationshipStarted alone and describes its next step", () => {
