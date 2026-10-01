@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { distributeCreatorCards } from "@/lib/creatorDiscoveryMasonry";
 import styles from "./platform.module.css";
+import type { DiscoverVisualTestFixture } from "./discoverVisualTestFixtures";
 
-type CreatorCard = {
+type CreatorProfileCard = {
   displayName: string;
   slug: string;
   shortLine: string;
@@ -13,23 +14,61 @@ type CreatorCard = {
   heroMediaReference: string | null;
 };
 
+type CreatorCard = CreatorProfileCard | DiscoverVisualTestFixture;
+
 function CreatorDiscoveryCard({ creator, variant }: { creator: CreatorCard; variant?: number }) {
+  const cardContent = (
+    <>
+      <div className={styles.discoveryImage}>
+        {creator.testOnly ? (
+          <div
+            className={`${styles.discoveryFallback} ${styles.discoveryTestVisual}`}
+            style={{ "--discover-test-tone": creator.visualTone } as CSSProperties}
+            aria-hidden="true"
+          >
+            <span className={styles.discoveryTestIdentity}>
+              VT {String(creator.fixtureNumber).padStart(2, "0")}
+            </span>
+          </div>
+        ) : creator.heroMediaReference ? (
+          <img src={creator.heroMediaReference} alt="" />
+        ) : (
+          <div className={styles.discoveryFallback} aria-hidden="true" />
+        )}
+        <span className={styles.discoveryImageLabel}>Creator</span>
+        {creator.testOnly && <span className={styles.discoveryTestBadge}>TEST ONLY</span>}
+      </div>
+      <div className={styles.discoveryCopy}>
+        <h2>{creator.displayName}</h2>
+        <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
+        {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
+        <span className={`${styles.discoveryOpen} ${creator.testOnly ? styles.discoveryTestStatus : ""}`}>
+          {creator.testOnly
+            ? "Visual fixture · not interactive"
+            : <>Get to know {creator.displayName} <span aria-hidden="true">↗</span></>}
+        </span>
+      </div>
+    </>
+  );
+
+  const card = creator.testOnly ? (
+    <div className={`${styles.discoveryCard} ${styles.discoveryTestCard}`}>
+      {cardContent}
+    </div>
+  ) : (
+    <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
+      {cardContent}
+    </Link>
+  );
+
   return (
-    <div className={styles.discoveryItem} role="listitem" data-variant={variant}>
-      <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
-        <div className={styles.discoveryImage}>
-          {creator.heroMediaReference
-            ? <img src={creator.heroMediaReference} alt="" />
-            : <div className={styles.discoveryFallback} aria-hidden="true" />}
-          <span className={styles.discoveryImageLabel}>Creator</span>
-        </div>
-        <div className={styles.discoveryCopy}>
-          <h2>{creator.displayName}</h2>
-          <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
-          {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
-          <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
-        </div>
-      </Link>
+    <div
+      className={styles.discoveryItem}
+      role="listitem"
+      data-variant={variant}
+      data-test-only={creator.testOnly ? "true" : undefined}
+    >
+      {card}
     </div>
   );
 }
@@ -51,6 +90,17 @@ export default function CreatorDiscovery() {
   }, []);
 
   useEffect(() => {
+    const testOnlyMode = process.env.NODE_ENV === "development"
+      && new URLSearchParams(window.location.search).get("discover-test-only") === "1";
+
+    if (testOnlyMode) {
+      void import("./discoverVisualTestFixtures")
+        .then(({ DISCOVER_VISUAL_TEST_FIXTURES }) => setCreators(DISCOVER_VISUAL_TEST_FIXTURES))
+        .catch(() => setError("Development visual fixtures are unavailable."))
+        .finally(() => setLoading(false));
+      return;
+    }
+
     void fetch("/api/creator-platform/discover", { cache: "no-store" })
       .then(async (response) => {
         const data = await response.json();
@@ -84,7 +134,11 @@ export default function CreatorDiscovery() {
         {columns.map((column, columnIndex) => (
           <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
             {column.map(({ creator, variant }) => (
-              <CreatorDiscoveryCard key={creator.slug} creator={creator} variant={variant} />
+              <CreatorDiscoveryCard
+                key={creator.testOnly ? `visual-test-${creator.fixtureNumber}` : creator.slug}
+                creator={creator}
+                variant={variant}
+              />
             ))}
           </div>
         ))}
@@ -97,7 +151,10 @@ export default function CreatorDiscovery() {
         data-card-count={creators.length}
       >
         {creators.map((creator) => (
-          <CreatorDiscoveryCard key={creator.slug} creator={creator} />
+          <CreatorDiscoveryCard
+            key={creator.testOnly ? `visual-test-${creator.fixtureNumber}` : creator.slug}
+            creator={creator}
+          />
         ))}
       </div>
     )

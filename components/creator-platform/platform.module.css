@@ -300,6 +300,45 @@
   background: linear-gradient(145deg,#d1bda9,#a58c7c 55%,#62545a);
 }
 .discoveryFallback { width: 100%; height: 100%; background: radial-gradient(circle at 74% 21%,rgba(255,252,247,.72),transparent 23%),linear-gradient(148deg,#d5c3b3,#a28b7c 55%,#66575b); }
+.discoveryTestVisual {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 24% 24%,rgba(245,240,232,.42) 0 2px,transparent 2.5px),
+    radial-gradient(circle at 76% 72%,rgba(245,240,232,.17) 0 14%,transparent 14.5%),
+    linear-gradient(145deg,var(--discover-test-tone),#40313b);
+}
+.discoveryTestIdentity {
+  display: grid;
+  place-items: center;
+  width: min(36%,112px);
+  aspect-ratio: 1;
+  border: 1px solid rgba(245,240,232,.72);
+  border-radius: 50%;
+  color: #F5F0E8;
+  background: rgba(21,19,22,.2);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .1em;
+}
+.discoveryTestBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 6px 8px;
+  border: 1px solid rgba(198,47,104,.78);
+  border-radius: 999px;
+  color: #F5F0E8;
+  background: rgba(21,19,22,.82);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+.discoveryTestCard:hover {
+  transform: none;
+  box-shadow: 0 14px 35px rgba(54,39,39,.055);
+}
+.discoveryTestStatus { color: #716769; font-weight: 650; }
 .discoveryImage img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
 .discoveryCard:hover .discoveryImage img { transform: scale(1.035); }
 .discoveryImageLabel { position: absolute; left: 12px; bottom: 12px; padding: 6px 9px; border: 1px solid rgba(255,252,247,.42); border-radius: 999px; color: white; background: rgba(35,30,31,.54); backdrop-filter: blur(8px); font-size: 10px; }
