@@ -12,6 +12,7 @@ type CreatorProfileCard = {
   shortLine: string;
   presenceLine: string;
   heroMediaReference: string | null;
+  testOnly?: false;
 };
 
 type CreatorCard = CreatorProfileCard | DiscoverVisualTestFixture;
