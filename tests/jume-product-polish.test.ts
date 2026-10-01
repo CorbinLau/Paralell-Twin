@@ -120,6 +120,8 @@ test("free profile content precedes the Treat and the empty state separates a co
 test("public Subscriber entry points lead to Creator discovery rather than prototype chat", () => {
   const home = source("app/page.tsx");
   const nav = source("components/Nav.tsx");
+  const discoverPage = source("app/discover/page.tsx");
+  const platformFrame = source("components/creator-platform/PlatformFrame.tsx");
 
   assert.match(home, /href="\/discover">Discover Creators<\/Link>/);
   assert.doesNotMatch(home, /href="\/chat\/emma"|View prototype chat/);
@@ -132,8 +134,12 @@ test("public Subscriber entry points lead to Creator discovery rather than proto
       heroCtas.indexOf('href="/creator/apply">Become a founding creator</Link>'),
     "Subscriber discovery should precede the Creator application in the landing hero",
   );
-  assert.match(nav, /href="\/discover" className="pill">Discover<\/Link>/);
-  assert.match(nav, /href="\/creator\/apply" className="pill">Founding creators<\/Link>/);
+  assert.match(discoverPage, /navVariant="discover"/);
+  assert.match(discoverPage, /showHeaderAction=\{false\}/);
+  assert.match(platformFrame, /showHeaderAction &&/);
+  assert.match(nav, /discoverMode \? "navDiscoverCurrent" : "pill"/);
+  assert.match(nav, /discoverMode \? "For Creators" : "Founding creators"/);
+  assert.match(nav, /discoverMode \? "navDiscoverAuth" : "pill"/);
   assert.match(nav, /SignInButton/);
   assert.match(nav, /UserButton/);
 });
@@ -155,13 +161,13 @@ test("the Creator profile keeps the conversation primary while optional commerce
   assert.match(profileStyles, /\.privateCard > img\s*\{[^}]*height:\s*clamp\(155px,20vw,215px\)/);
 });
 
-test("Creator discovery leads with public relationship context and does not render a media catalog", () => {
+test("Creator discovery leads with public photography and retains relationship context", () => {
   const discovery = source("components/creator-platform/CreatorDiscovery.tsx");
   const discoveryStyles = source("components/creator-platform/platform.module.css");
   const copyIndex = discovery.indexOf('<div className={styles.discoveryCopy}>');
   const imageIndex = discovery.indexOf('<div className={styles.discoveryImage}>');
 
-  assert.ok(copyIndex >= 0 && imageIndex > copyIndex, "Creator context should precede the supporting hero image");
+  assert.ok(imageIndex >= 0 && copyIndex > imageIndex, "Creator photography should lead each profile card");
   assert.match(discovery, /href=\{`\/c\/\$\{creator\.slug\}`\}/);
   for (const field of ["creator.displayName", "creator.shortLine", "creator.presenceLine", "creator.heroMediaReference"]) {
     assert.ok(discovery.includes(field), `Discovery should use the existing public field ${field}`);

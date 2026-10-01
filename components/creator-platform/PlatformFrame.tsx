@@ -10,16 +10,20 @@ export default function PlatformFrame({
   description,
   children,
   audience = "creator",
+  navVariant = "standard",
+  showHeaderAction = true,
 }: {
   eyebrow?: string;
   title: string;
   description?: string;
   children: React.ReactNode;
   audience?: "creator" | "subscriber";
+  navVariant?: "standard" | "discover";
+  showHeaderAction?: boolean;
 }) {
   return (
     <>
-      <Nav />
+      <Nav variant={navVariant} />
       <main className="container section">
         <header className={styles.heading}>
           <div>
@@ -27,12 +31,14 @@ export default function PlatformFrame({
             <h1>{title}</h1>
             {description && <p className="sectionIntro">{description}</p>}
           </div>
-          <Link
-            className={audience === "creator" ? "button secondary" : styles.quietLink}
-            href={audience === "creator" ? "/discover" : "/creator/apply"}
-          >
-            {audience === "creator" ? "Discover Creators" : "For Creators: apply"}
-          </Link>
+          {showHeaderAction && (
+            <Link
+              className={audience === "creator" ? "button secondary" : styles.quietLink}
+              href={audience === "creator" ? "/discover" : "/creator/apply"}
+            >
+              {audience === "creator" ? "Discover Creators" : "For Creators: apply"}
+            </Link>
+          )}
         </header>
         {audience === "creator" && <CreatorStudioNavigation />}
         {children}

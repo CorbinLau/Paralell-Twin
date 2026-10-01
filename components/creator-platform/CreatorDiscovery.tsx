@@ -13,22 +13,40 @@ type CreatorCard = {
   heroMediaReference: string | null;
 };
 
+function CreatorDiscoveryCard({ creator, variant }: { creator: CreatorCard; variant?: number }) {
+  return (
+    <div className={styles.discoveryItem} role="listitem" data-variant={variant}>
+      <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
+        <div className={styles.discoveryImage}>
+          {creator.heroMediaReference
+            ? <img src={creator.heroMediaReference} alt="" />
+            : <div className={styles.discoveryFallback} aria-hidden="true" />}
+          <span className={styles.discoveryImageLabel}>Creator</span>
+        </div>
+        <div className={styles.discoveryCopy}>
+          <h2>{creator.displayName}</h2>
+          <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
+          {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
+          <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
+        </div>
+      </Link>
+    </div>
+  );
+}
+
 export default function CreatorDiscovery() {
   const [creators, setCreators] = useState<CreatorCard[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [columnCount, setColumnCount] = useState(3);
+  const [mobileMasonry, setMobileMasonry] = useState(false);
 
   useEffect(() => {
-    const compact = window.matchMedia("(max-width: 420px)");
-    const tablet = window.matchMedia("(max-width: 900px)");
-    const updateColumnCount = () => setColumnCount(compact.matches ? 1 : tablet.matches ? 2 : 3);
-    updateColumnCount();
-    compact.addEventListener("change", updateColumnCount);
-    tablet.addEventListener("change", updateColumnCount);
+    const mobile = window.matchMedia("(max-width: 680px)");
+    const updateLayout = () => setMobileMasonry(mobile.matches);
+    updateLayout();
+    mobile.addEventListener("change", updateLayout);
     return () => {
-      compact.removeEventListener("change", updateColumnCount);
-      tablet.removeEventListener("change", updateColumnCount);
+      mobile.removeEventListener("change", updateLayout);
     };
   }, []);
 
@@ -44,8 +62,8 @@ export default function CreatorDiscovery() {
   }, []);
 
   const columns = useMemo(
-    () => distributeCreatorCards(creators, columnCount),
-    [creators, columnCount],
+    () => distributeCreatorCards(creators, 2),
+    [creators],
   );
 
   if (loading) return <div className={styles.panel} role="status" aria-live="polite">Finding Creators…</div>;
@@ -61,29 +79,22 @@ export default function CreatorDiscovery() {
   }
 
   return (
-    <div className={styles.discoveryGrid} role="list" aria-label="Creator profiles">
-      {columns.map((column, columnIndex) => (
-        <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
-          {column.map(({ creator, variant }) => (
-            <div className={styles.discoveryItem} key={creator.slug} role="listitem" data-variant={variant}>
-              <Link className={styles.discoveryCard} href={`/c/${creator.slug}`}>
-                <div className={styles.discoveryCopy}>
-                  <h2>{creator.displayName}</h2>
-                  <p>{creator.shortLine || `A little about ${creator.displayName}, shared on their terms.`}</p>
-                  {creator.presenceLine && <span className={styles.discoveryPresence}>{creator.presenceLine}</span>}
-                  <span className={styles.discoveryOpen}>Get to know {creator.displayName} <span aria-hidden="true">↗</span></span>
-                </div>
-                <div className={styles.discoveryImage}>
-                  {creator.heroMediaReference
-                    ? <img src={creator.heroMediaReference} alt="" />
-                    : <div className={styles.discoveryFallback} aria-hidden="true" />}
-                  <span className={styles.discoveryImageLabel}>Creator</span>
-                </div>
-              </Link>
-            </div>
-          ))}
-        </div>
-      ))}
-    </div>
+    mobileMasonry ? (
+      <div className={styles.discoveryMasonry} role="list" aria-label="Creator profiles">
+        {columns.map((column, columnIndex) => (
+          <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
+            {column.map(({ creator, variant }) => (
+              <CreatorDiscoveryCard key={creator.slug} creator={creator} variant={variant} />
+            ))}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className={styles.discoveryGrid} role="list" aria-label="Creator profiles">
+        {creators.map((creator) => (
+          <CreatorDiscoveryCard key={creator.slug} creator={creator} />
+        ))}
+      </div>
+    )
   );
 }

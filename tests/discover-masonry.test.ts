@@ -13,7 +13,7 @@ test("Discover renders a finite list of people linking to their existing Creator
 
   assert.match(discovery, /role="list" aria-label="Creator profiles"/);
   assert.match(discovery, /role="listitem"/);
-  assert.match(discovery, /distributeCreatorCards\(creators, columnCount\)/);
+  assert.match(discovery, /distributeCreatorCards\(creators, 2\)/);
   assert.match(discovery, /href=\{`\/c\/\$\{creator\.slug\}`\}/);
   for (const field of ["creator.displayName", "creator.shortLine", "creator.presenceLine"]) {
     assert.ok(discovery.includes(field), `Creator identity context should include ${field}`);
@@ -22,33 +22,38 @@ test("Discover renders a finite list of people linking to their existing Creator
   assert.doesNotMatch(discovery, /IntersectionObserver|Load more|infinite scroll|subscriberMedia|privateMedia|mediaCount/);
 });
 
-test("Creator cards form a stable column-major waterfall at desktop, tablet, and mobile widths", () => {
+test("mobile Creator masonry distributes cards across two stable columns", () => {
   const creators = ["mira", "owen", "avery", "sasha", "jules"];
-  const projected = (columnCount: number) =>
-    distributeCreatorCards(creators, columnCount).map((column) => column.map((entry) => entry.creator));
+  const mobileColumns = distributeCreatorCards(creators, 2);
+  const projected = mobileColumns.map((column) => column.map((entry) => entry.creator));
 
-  assert.deepEqual(projected(3), [["mira", "sasha"], ["owen", "jules"], ["avery"]]);
-  assert.deepEqual(projected(2), [["mira", "avery", "jules"], ["owen", "sasha"]]);
-  assert.deepEqual(projected(1), [creators]);
+  assert.deepEqual(projected, [["mira", "avery", "jules"], ["owen", "sasha"]]);
   assert.deepEqual(
-    distributeCreatorCards(creators, 3).flat().map((entry) => entry.variant),
-    [0, 3, 1, 0, 2],
-    "image heights retain a varied pattern across separate columns",
+    mobileColumns.flat().map((entry) => entry.variant),
+    [0, 2, 0, 1, 3],
+    "mobile image heights retain a varied pattern across both columns",
   );
   assert.throws(() => distributeCreatorCards(creators, 0), RangeError);
 });
 
-test("Discover masonry uses responsive staggered Creator cards without feed-style motion", () => {
+test("Discover uses orderly desktop grids and reserved mobile masonry", () => {
   const styles = source("components/creator-platform/platform.module.css");
   const discovery = source("components/creator-platform/CreatorDiscovery.tsx");
 
   assert.match(styles, /\.discoveryGrid\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\);/);
-  assert.match(styles, /\.discoveryColumn\s*\{[^}]*display:\s*grid;[^}]*gap:\s*17px;/);
-  assert.match(styles, /\.discoveryItem\[data-variant="0"\] \.discoveryImage\s*\{[^}]*height:\s*310px;/);
-  assert.match(styles, /@media \(max-width: 900px\) \{\s*\.discoveryGrid\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\);/);
-  assert.match(styles, /\.discoveryGrid\s*\{\s*grid-template-columns:\s*1fr;/);
-  assert.match(discovery, /matchMedia\("\(max-width: 420px\)"\)/);
-  assert.match(discovery, /matchMedia\("\(max-width: 900px\)"\)/);
+  assert.match(styles, /\.discoveryGrid\s*\{[^}]*align-items:\s*stretch;/);
+  assert.match(styles, /@media \(min-width: 1440px\) \{\s*\.discoveryGrid\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\);/);
+  assert.match(styles, /@media \(min-width: 681px\) and \(max-width: 899px\) \{\s*\.discoveryGrid\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\);/);
+  assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoveryMasonry\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\);/);
+  assert.match(styles, /\.discoveryItem\[data-variant="0"\] \.discoveryImage\s*\{[^}]*height:\s*238px;/);
+  assert.match(discovery, /matchMedia\("\(max-width: 680px\)"\)/);
+  assert.match(discovery, /distributeCreatorCards\(creators, 2\)/);
+  assert.match(discovery, /creators\.map\(\(creator\) =>/);
+  assert.ok(
+    discovery.indexOf('<div className={styles.discoveryImage}>') <
+      discovery.indexOf('<div className={styles.discoveryCopy}>'),
+    "Creator photography should lead each profile card",
+  );
   assert.match(styles, /\.discoveryCard:focus-visible/);
   assert.match(styles, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(discovery, /role="status"/);
