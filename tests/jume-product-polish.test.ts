@@ -187,7 +187,7 @@ test("JUME public surfaces share the warm Mulberry palette and keep chat dark", 
   assert.match(globalStyles, /--accent:\s*var\(--mulberry\)/);
   assert.match(globalStyles, /\.chatExperience\s*\{[^}]*--chat-page:\s*#211d20;[^}]*--chat-text:\s*#f5efe8;/);
   assert.match(globalStyles, /\.chatExperience \.brand\s*\{\s*color:\s*var\(--chat-text\);/);
-  assert.match(discoveryStyles, /\.discoveryCard:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--accent\)/);
+  assert.match(discoveryStyles, /\.discoveryCard:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--discover-accent\)/);
   assert.match(profileStyles, /\.primaryButton\s*\{[^}]*background:\s*var\(--mulberry\)/);
   assert.match(profileStyles, /@media \(prefers-reduced-motion: reduce\)/);
 });

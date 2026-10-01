@@ -19,20 +19,20 @@ test("Discover Dark Header is scoped to the public masthead and keeps navigation
   assert.match(styles, /\.discoverPage \.discoverMasthead\s*\{[^}]*color:\s*#F5F0E8;[^}]*background:\s*#151316;/);
   assert.match(styles, /\.discoverPage :global\(\.brand\)\s*\{[^}]*color:\s*#F5F0E8;/);
   assert.match(styles, /\.discoverPage :global\(\.brand::first-letter\)\s*\{[^}]*color:\s*#F5F0E8;/);
-  assert.match(styles, /\.discoverPage :global\(\.kicker\)\s*\{[^}]*color:\s*#C62F68;/);
+  assert.match(styles, /\.discoverPage :global\(\.kicker\)\s*\{[^}]*color:\s*var\(--discover-accent\);/);
   assert.match(styles, /\.discoverPage :global\(\.navDiscoverCurrent\)\s*\{[^}]*color:\s*#F5F0E8;/);
   assert.match(styles, /\.discoverPage :global\(\.navDiscoverCreators\)\s*\{[^}]*rgba\(245,240,232,\.72\);/);
   assert.match(styles, /\.discoverPage :global\(\.navDiscoverAuth\)\s*\{[^}]*color:\s*#F5F0E8;/);
   assert.match(styles, /\.discoverPage \.heading h1\s*\{[^}]*color:\s*#F5F0E8;/);
   assert.match(styles, /\.discoverPage \.heading :global\(\.sectionIntro\)\s*\{[^}]*color:\s*rgba\(245,240,232,\.78\);/);
-  assert.match(styles, /\.discoverPage :global\(\.navDiscoverCurrent:focus-visible\)[\s\S]*outline: 3px solid #C62F68/);
+  assert.match(styles, /\.discoverPage :global\(\.navDiscoverCurrent:focus-visible\)[\s\S]*outline: 3px solid var\(--discover-accent\)/);
 });
 
 test("mobile Discover keeps only navigation on the dark header and uses Raspberry accents", () => {
   const styles = source("components/creator-platform/platform.module.css");
 
   assert.match(styles, /\.discoverPage\s*\{\s*--discover-accent:\s*#C62F68;\s*\}/);
-  assert.match(styles, /\.discoverPage \.discoveryOpen\s*\{[^}]*color:\s*var\(--discover-accent\);/);
+  assert.match(styles, /\.discoveryOpen\s*\{[^}]*color:\s*var\(--discover-accent\);/);
   assert.match(styles, /\.discoveryCard:focus-visible\s*\{[^}]*var\(--discover-accent\)/);
   assert.match(styles, /\.discoverPage :global\(\.navDiscoverCurrent::after\)\s*\{[^}]*background:\s*var\(--discover-accent\);/);
 
