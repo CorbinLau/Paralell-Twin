@@ -164,6 +164,7 @@
 .applicationSteps strong { color: #514454; }
 .applicationFormHeading h2 { margin: 8px 0; color: #514454; font-size: clamp(25px,4vw,34px); }
 .applicationFormHeading p { margin: 0 0 20px; }
+.discoverPage { --discover-accent: #C62F68; }
 .discoverPage :global(main.container.section) {
   width: min(1360px, calc(100% - 40px));
   padding: 0 0 72px;
@@ -185,7 +186,7 @@
 }
 .discoverPage :global(.brand) { color: #F5F0E8; }
 .discoverPage :global(.brand::first-letter) { color: #F5F0E8; }
-.discoverPage :global(.kicker) { color: #C62F68; }
+.discoverPage :global(.kicker) { color: var(--discover-accent); }
 .discoverPage :global(.navActions) {
   display: flex;
   flex-wrap: wrap;
@@ -211,7 +212,7 @@
   left: 4px;
   height: 2px;
   border-radius: 2px;
-  background: #C62F68;
+  background: var(--discover-accent);
   content: "";
 }
 .discoverPage :global(.navDiscoverCreators) {
@@ -245,7 +246,7 @@
 .discoverPage :global(.navDiscoverCreators:focus-visible),
 .discoverPage :global(.navDiscoverAuth:focus-visible) {
   border-radius: 999px;
-  outline: 3px solid #C62F68;
+  outline: 3px solid var(--discover-accent);
   outline-offset: 3px;
 }
 .discoverPage .heading { gap: 20px; margin-bottom: 12px; }
@@ -291,7 +292,7 @@
   transition: transform .18s ease,box-shadow .18s ease;
 }
 .discoveryCard:hover { transform: translateY(-3px); box-shadow: 0 19px 42px rgba(54,39,39,.11); }
-.discoveryCard:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.discoveryCard:focus-visible { outline: 3px solid var(--discover-accent); outline-offset: 3px; }
 .discoveryImage {
   position: relative;
   flex: none;
@@ -355,7 +356,7 @@
 .discoveryCopy h2 { margin: 0; color: #2d2728; font-size: 22px; line-height: 1.14; }
 .discoveryCopy p { margin: 7px 0 8px; color: #716769; font-family: Georgia,serif; font-size: 15px; line-height: 1.45; }
 .discoveryPresence { display: block; color: var(--muted); font-size: 12px; }
-.discoveryOpen { display: inline-block; margin-top: auto; padding-top: 12px; color: var(--accent); font-size: 12px; font-weight: 700; }
+.discoveryOpen { display: inline-block; margin-top: auto; padding-top: 12px; color: var(--discover-accent); font-size: 12px; font-weight: 700; }
 @media (min-width: 1440px) {
   .discoveryGrid { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .discoveryGrid[data-card-count="3"] {
@@ -378,15 +379,49 @@
   .discoveryImage { height: 245px; }
 }
 @media (max-width: 680px) {
-  .discoverPage :global(.navDiscover) { padding: 8px 0 4px; }
-  .discoverPage .discoverHero { padding-top: 14px; }
-  .discoverPage .heading { gap: 9px; margin-bottom: 9px; }
-  .discoverPage .heading h1 {
-    margin: 1px 0 4px;
-    font-size: clamp(34px, 8vw, 44px);
-    line-height: .98;
+  .discoverPage .discoverMasthead {
+    color: var(--text);
+    background: transparent;
+    border-radius: 0;
   }
-  .discoverPage .heading :global(.sectionIntro) { font-size: 14px; line-height: 1.36; }
+  .discoverPage :global(.navDiscover) {
+    width: 100%;
+    min-height: 100px;
+    margin: 0;
+    padding: 12px clamp(16px, 5vw, 24px);
+    column-gap: 12px;
+    row-gap: 4px;
+    background: #151316;
+  }
+  .discoverPage :global(.navActions) {
+    width: auto;
+    flex: 0 1 auto;
+    justify-content: flex-end;
+    gap: clamp(7px, 2vw, 12px);
+    margin-left: auto;
+  }
+  .discoverPage .discoverHero {
+    width: 100%;
+    margin: 0;
+    padding: 16px 20px 8px;
+    color: #282326;
+    background: #F5F0E8;
+  }
+  .discoverPage .heading { display: block; gap: 0; margin-bottom: 8px; }
+  .discoverPage .heading h1 {
+    margin: 2px 0 5px;
+    color: #282326;
+    font-size: clamp(32px, 8vw, 42px);
+    line-height: 1;
+    letter-spacing: -.04em;
+  }
+  .discoverPage .heading :global(.sectionIntro) {
+    max-width: 650px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.36;
+  }
   .discoveryGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   .discoveryMasonry { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   .discoveryColumn { gap: 12px; }
@@ -404,8 +439,8 @@
   .discoveryImageLabel { left: 9px; bottom: 9px; padding: 5px 7px; font-size: 9px; }
 }
 @media (max-width: 520px) {
-  .discoverPage :global(.navDiscover) { flex-wrap: wrap; row-gap: 2px; padding: 6px 0 3px; }
-  .discoverPage :global(.navActions) { width: 100%; justify-content: flex-start; gap: 13px; }
+  .discoverPage :global(.navDiscover) { flex-wrap: wrap; row-gap: 4px; padding: 12px 16px; }
+  .discoverPage :global(.navActions) { width: auto; justify-content: flex-end; gap: 8px; }
 }
 @media (max-width: 380px) {
   .discoveryImage { height: 180px; }
