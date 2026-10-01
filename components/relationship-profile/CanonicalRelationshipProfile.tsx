@@ -105,7 +105,7 @@ export default function CanonicalRelationshipProfile({
     : "Start a conversation";
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.productionPage}`}>
       {model.relationship.developmentPreview && (
         <p className={styles.loading} role="status">
           Development Subscriber preview. Actions are separate from a linked Subscriber account.

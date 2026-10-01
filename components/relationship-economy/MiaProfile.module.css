@@ -281,3 +281,323 @@
   .primaryButton:hover:not(:disabled),
   .giftButton:hover { transform: none; }
 }
+
+/*
+ * Canonical production profile theme.
+ * Keep this block scoped: this module also styles frozen economy prototypes.
+ */
+.productionPage {
+  --ink: var(--jume-text);
+  --ink-soft: var(--jume-text);
+  --charcoal: var(--jume-text);
+  --muted: var(--jume-muted);
+  --accent: var(--jume-accent);
+  --mulberry: var(--jume-accent);
+  --mulberry-dark: var(--jume-accent-hover);
+  --mulberry-light: var(--jume-accent-hover);
+  --line: var(--jume-line);
+  --surface-raised: var(--jume-surface-raised);
+  --surface-soft: var(--jume-surface);
+  --surface-tinted: var(--jume-surface-raised);
+  width: min(1280px, calc(100% - 48px));
+  padding: 22px 0 88px;
+  color: var(--jume-text);
+  font-family: var(--jume-font-body);
+}
+.productionPage .loading,
+.productionPage .error {
+  color: var(--jume-muted);
+}
+.productionPage .error { color: var(--jume-danger); }
+.productionPage .hero {
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, .88fr);
+  gap: clamp(32px, 6vw, 82px);
+  padding: 22px clamp(18px, 3vw, 38px) 26px 22px;
+  border: 1px solid var(--jume-line);
+  border-radius: 30px;
+  background: var(--jume-surface);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, .22);
+  backdrop-filter: none;
+}
+.productionPage .heroImage {
+  border-radius: 22px;
+  box-shadow: 0 16px 45px rgba(0, 0, 0, .22);
+}
+.productionPage .imageCaption {
+  border-color: rgba(245, 240, 232, .22);
+  color: var(--jume-text);
+  background: rgba(21, 19, 22, .68);
+}
+.productionPage .heroCopy { padding: 25px 0; }
+.productionPage .eyebrow {
+  color: var(--jume-muted);
+  font-size: 10px;
+  letter-spacing: .17em;
+}
+.productionPage .heroCopy h1,
+.productionPage .sectionHeading h2,
+.productionPage .giftIntro h2,
+.productionPage .relationshipStarted h2,
+.productionPage .treatOffer h2,
+.productionPage .relationshipStory h2,
+.productionPage .subscriptionSheet h2 {
+  color: var(--jume-text);
+  font-family: var(--jume-font-editorial);
+  font-weight: 500;
+  letter-spacing: -.035em;
+}
+.productionPage .heroCopy h1 {
+  margin-top: 18px;
+  font-size: clamp(57px, 7vw, 92px);
+  line-height: .94;
+}
+.productionPage .verified {
+  background: var(--jume-accent);
+}
+.productionPage .location,
+.productionPage .presence,
+.productionPage .tenure,
+.productionPage .relationshipNote,
+.productionPage .sectionHeading > p,
+.productionPage .mediaCaption p,
+.productionPage .mediaCaption > span,
+.productionPage .privateFootnote,
+.productionPage .relationshipStarted p,
+.productionPage .giftIntro p,
+.productionPage .relationshipPassage,
+.productionPage .renewalDisclosure,
+.productionPage .mockNotice,
+.productionPage .appearanceDisclosure {
+  color: var(--jume-muted);
+}
+.productionPage .bio {
+  color: var(--jume-text);
+  font-family: var(--jume-font-editorial);
+  font-size: clamp(23px, 3vw, 32px);
+  line-height: 1.38;
+}
+.productionPage .presence > span {
+  background: var(--jume-success);
+  box-shadow: 0 0 0 5px rgba(170, 197, 176, .12);
+}
+.productionPage .primaryButton {
+  min-height: 50px;
+  color: var(--jume-text);
+  background: var(--jume-accent);
+  box-shadow: 0 9px 24px rgba(198, 47, 104, .18);
+}
+.productionPage .primaryButton:hover:not(:disabled) {
+  background: var(--jume-accent-hover);
+  box-shadow: 0 12px 27px rgba(198, 47, 104, .2);
+}
+.productionPage .primaryButton:focus-visible,
+.productionPage .giftButton:focus-visible,
+.productionPage .controlButtons button:focus-visible,
+.productionPage .lockedCard:focus-visible,
+.productionPage .giftToggle:focus-visible,
+.productionPage .closeButton:focus-visible {
+  outline: 3px solid var(--jume-focus);
+  outline-offset: 3px;
+}
+.productionPage .relationshipNote { max-width: 420px; }
+.productionPage .mediaSection { padding: 46px 0 8px; }
+.productionPage .emptyMediaState,
+.productionPage .publicCard,
+.productionPage .privateCard,
+.productionPage .relationshipStarted,
+.productionPage .treatOffer,
+.productionPage .giftSection,
+.productionPage .relationshipStory,
+.productionPage .demoControls,
+.productionPage .subscriptionSheet {
+  border-color: var(--jume-line);
+  color: var(--jume-text);
+  background: var(--jume-surface);
+  box-shadow: none;
+}
+.productionPage .emptyMediaState {
+  border-radius: 20px;
+}
+.productionPage .emptyMediaState p,
+.productionPage .mediaCaption h3,
+.productionPage .privateCard .mediaCaption strong {
+  color: var(--jume-text);
+}
+.productionPage .sectionHeading h2,
+.productionPage .giftIntro h2 {
+  font-size: clamp(31px, 4vw, 45px);
+}
+.productionPage .publicGrid { gap: 18px; }
+.productionPage .publicCard,
+.productionPage .privateCard {
+  overflow: hidden;
+  border-radius: 19px;
+  background: var(--jume-surface-raised);
+}
+.productionPage .mediaCaption { padding: 16px 18px 19px; }
+.productionPage .mediaCaption h3 {
+  font-family: var(--jume-font-editorial);
+  font-weight: 500;
+}
+.productionPage .lockedCard:hover .lockOverlay {
+  background: linear-gradient(180deg, rgba(21, 19, 22, .08), rgba(21, 19, 22, .78));
+}
+.productionPage .lockOverlay {
+  background: linear-gradient(180deg, rgba(21, 19, 22, .10), rgba(21, 19, 22, .72));
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .55);
+}
+.productionPage .lockOverlay strong {
+  font-family: var(--jume-font-editorial);
+  font-weight: 500;
+}
+.productionPage .privateCard .mediaCaption { background: var(--jume-surface-raised); }
+.productionPage .duration { background: rgba(21, 19, 22, .78); }
+.productionPage .heroPlaceholder,
+.productionPage .previewArt {
+  background: linear-gradient(145deg, #625960, #403a40 55%, #292428);
+}
+.productionPage .previewArtAlt {
+  background: linear-gradient(145deg, #72656a, #484046 55%, #292428);
+}
+.productionPage .relationshipStarted,
+.productionPage .treatOffer {
+  border-radius: 20px;
+}
+.productionPage .relationshipStarted h2,
+.productionPage .treatOffer h2 {
+  font-size: clamp(27px, 3.5vw, 38px);
+}
+.productionPage .treatOffer {
+  margin-top: 22px;
+  padding: clamp(20px, 3vw, 30px);
+  background: var(--jume-surface-raised);
+}
+.productionPage .treatOffer .primaryButton {
+  border-color: var(--jume-line);
+  color: var(--jume-text);
+  background: var(--jume-control);
+}
+.productionPage .treatOffer .primaryButton:hover:not(:disabled) {
+  border-color: var(--jume-accent);
+  background: var(--jume-surface);
+}
+.productionPage .treatQuote,
+.productionPage .treatPrice,
+.productionPage .treatPrice span,
+.productionPage .priceBlock strong,
+.productionPage .priceBlock strong span,
+.productionPage .sheetIntro {
+  color: var(--jume-text);
+  font-family: var(--jume-font-editorial);
+}
+.productionPage .treatQuote {
+  color: var(--jume-muted);
+  font-size: 19px;
+}
+.productionPage .unavailableTreat {
+  border-color: var(--jume-line);
+  color: var(--jume-muted);
+  background: var(--jume-surface);
+}
+.productionPage .giftSection { background: var(--jume-surface); }
+.productionPage .giftIntro h2 {
+  font-family: var(--jume-font-body);
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.productionPage .giftToggle,
+.productionPage .controlButtons button,
+.productionPage .closeButton {
+  border-color: var(--jume-line);
+  color: var(--jume-text);
+  background: var(--jume-control);
+}
+.productionPage .giftToggle:hover,
+.productionPage .controlButtons button:hover:not(:disabled),
+.productionPage .closeButton:hover {
+  border-color: var(--jume-accent);
+  background: var(--jume-surface-raised);
+}
+.productionPage .giftGrid { gap: 10px; }
+.productionPage .giftButton {
+  border-color: var(--jume-line);
+  color: var(--jume-text);
+  background: var(--jume-surface-raised);
+}
+.productionPage .giftButton:hover {
+  border-color: var(--jume-accent);
+  background: var(--jume-control);
+}
+.productionPage .giftButton > span:last-child { color: var(--jume-muted); }
+.productionPage .giftNotice { color: var(--jume-success); }
+.productionPage .relationshipStory {
+  max-width: 740px;
+  margin: 38px auto 30px;
+  padding: clamp(25px, 4vw, 40px);
+  border-radius: 20px;
+  background: var(--jume-surface);
+  text-align: left;
+}
+.productionPage .relationshipStory h2 {
+  font-size: clamp(30px, 4vw, 42px);
+}
+.productionPage .relationshipStory > p {
+  max-width: 600px;
+  margin-left: 0;
+  color: var(--jume-muted);
+  font-family: var(--jume-font-body);
+  font-size: 15px;
+  line-height: 1.7;
+}
+.productionPage .relationshipStory .storyAside { font-size: 13px; }
+.productionPage .demoControls { border-style: dashed; }
+.productionPage .demoControls > div:first-child > strong { color: var(--jume-text); }
+.productionPage .modalBackdrop {
+  background: rgba(10, 9, 11, .76);
+  backdrop-filter: blur(10px);
+}
+.productionPage .subscriptionSheet {
+  border-radius: 25px;
+  background: var(--jume-surface-raised);
+  box-shadow: 0 30px 100px rgba(0, 0, 0, .48);
+}
+.productionPage .subscriptionSheet h2 {
+  font-size: clamp(35px, 7vw, 47px);
+  line-height: 1.05;
+}
+.productionPage .sheetIntro { font-size: 20px; }
+.productionPage .priceBlock strong { font-weight: 500; }
+.productionPage .closeButton {
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+}
+.productionPage .controlButtons .resetButton {
+  color: var(--jume-accent-text);
+  border-color: var(--jume-line);
+}
+@media (max-width: 820px) {
+  .productionPage .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    padding: 17px 17px 27px;
+    border-radius: 25px;
+  }
+  .productionPage .heroCopy { padding: 5px 5px 8px; }
+  .productionPage .heroCopy h1 { font-size: 62px; }
+  .productionPage .mediaSection { padding-top: 36px; }
+}
+@media (max-width: 430px) {
+  .productionPage {
+    width: min(100% - 24px, 1120px);
+    padding-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .productionPage .primaryButton,
+  .productionPage .giftToggle,
+  .productionPage .giftButton { transition: none; }
+  .productionPage .primaryButton:hover:not(:disabled),
+  .productionPage .giftButton:hover { transform: none; }
+}

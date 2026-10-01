@@ -176,16 +176,16 @@ test("Creator discovery leads with public photography and retains relationship c
   assert.doesNotMatch(discovery, /subscriberMedia|privateMedia|mediaCount|inventory|catalog/);
 });
 
-test("JUME public surfaces share the warm Mulberry palette and keep chat dark", () => {
+test("JUME public surfaces share the dark palette and preserve legacy study primitives", () => {
   const globalStyles = source("app/globals.css");
   const discoveryStyles = source("components/creator-platform/platform.module.css");
   const profileStyles = source("components/relationship-economy/MiaProfile.module.css");
 
   assert.match(globalStyles, /--ivory:\s*#f5f0e8/);
-  assert.match(globalStyles, /--bg:\s*var\(--ivory\)/);
+  assert.match(globalStyles, /--bg:\s*var\(--jume-page\)/);
   assert.match(globalStyles, /--mulberry:\s*#7a294e/);
-  assert.match(globalStyles, /--accent:\s*var\(--mulberry\)/);
-  assert.match(globalStyles, /\.chatExperience\s*\{[^}]*--chat-page:\s*#211d20;[^}]*--chat-text:\s*#f5efe8;/);
+  assert.match(globalStyles, /--accent:\s*var\(--jume-accent\)/);
+  assert.match(globalStyles, /\.chatExperience\s*\{[^}]*--chat-page:\s*var\(--jume-page\);[^}]*--chat-text:\s*var\(--jume-text\);/);
   assert.match(globalStyles, /\.chatExperience \.brand\s*\{\s*color:\s*var\(--chat-text\);/);
   assert.match(discoveryStyles, /\.discoveryCard:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--discover-accent\)/);
   assert.match(profileStyles, /\.primaryButton\s*\{[^}]*background:\s*var\(--mulberry\)/);

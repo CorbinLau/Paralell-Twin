@@ -116,7 +116,7 @@ test("mobile polish leaves the product footer intact and adds no development-ove
   const styles = source("components/creator-platform/platform.module.css");
 
   assert.match(footer, /<footer className="container footer">\{PRODUCT_BRAND\} · v0\.1<\/footer>/);
-  assert.match(globals, /\.footer\s*\{[^}]*border-top:\s*1px solid var\(--line\)/);
+  assert.match(globals, /\.footer\s*\{[^}]*border-top:\s*1px solid var\(--jume-line\)/);
   assert.doesNotMatch(styles, /nextjs-portal|nextjs-dev|devIndicator|scrollbar-width:\s*none/);
   const mobile = styles.slice(styles.indexOf("@media (max-width: 680px)"));
   assert.doesNotMatch(mobile, /:global\(\.footer\)|footer\s*\{/);

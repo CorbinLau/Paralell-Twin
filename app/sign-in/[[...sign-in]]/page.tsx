@@ -1,4 +1,5 @@
 import { SignIn } from "@clerk/nextjs";
+import { jumeAuthAppearance } from "@/components/jumeAuthAppearance";
 
 export default function SignInPage() {
   return (
@@ -7,6 +8,7 @@ export default function SignInPage() {
         routing="path"
         path="/sign-in"
         appearance={{
+          ...jumeAuthAppearance,
           elements: {
             footerAction: { display: "none" },
             socialButtons: { display: "none" },
