@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   assertIsolatedEntitlementQuery,
@@ -54,6 +55,14 @@ test("isolated entitlement SQL guard rejects unsafe and unsupported requests bef
     "SELECT custom_reader() FROM creators",
     "SELECT 'secret'::public.custom_type FROM creators",
     'SELECT id FROM "creators"',
+    "SELECT * FROM subscribers UNION TABLE public.subscribers",
+    "SELECT * FROM subscribers INTERSECT TABLE public.subscribers",
+    "SELECT * FROM subscribers EXCEPT TABLE public.subscribers",
+    "SELECT * FROM subscribers UNION (TABLE public.subscribers)",
+    "SELECT id FROM subscribers WHERE id IN (TABLE public.subscribers)",
+    "SELECT * FROM subscribers UNION SELECT * FROM subscribers",
+    "DELETE FROM creators USING subscribers, public.creators",
+    "SELECT c.id FROM creators c JOIN subscribers s ON true, public.creators p",
   ];
   for (const sql of forbiddenQueries) {
     assert.throws(() => assertIsolatedEntitlementQuery(sql), Error, sql);
@@ -75,4 +84,15 @@ test("synthetic entitlement media is deterministic in-memory checkerboard PNG da
   assert.equal(SYNTHETIC_ENTITLEMENT_MEDIA_CHECKSUM, SYNTHETIC_ENTITLEMENT_MEDIA_SHA256);
   assert.match(SYNTHETIC_ENTITLEMENT_MEDIA_PROVENANCE, /generated in memory/i);
   assert.match(SYNTHETIC_ENTITLEMENT_MEDIA_PROVENANCE, /no external input or assets/i);
+});
+
+test("reassignment database coverage requires isolated Development opt-in and an independent pool", () => {
+  const source = readFileSync("tests/subscriber-b-reassignment-transaction.test.ts", "utf8");
+  const guard = readFileSync("tests/support/isolatedEntitlementDb.ts", "utf8");
+  assert.match(source, /process\.env\.ENTITLEMENT_ISOLATED_DB_TEST !== "1"/);
+  assert.ok(source.indexOf("assertIsolatedEntitlementDevelopmentEnvironment();") < source.indexOf("new Pool("));
+  assert.match(source, /new Pool\(\{ connectionString: process\.env\.DATABASE_URL/);
+  assert.doesNotMatch(source, /\bgetDb\b/);
+  assert.match(guard, /process\.env\.NODE_ENV === "production" \|\| isDeploymentEnvironment\(\)/);
+  assert.match(guard, /if \(!process\.env\.REPLIT_DEV_DOMAIN\)/);
 });

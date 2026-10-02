@@ -13,11 +13,15 @@ Run in the Development workspace only:
 ```sh
 ENTITLEMENT_ISOLATED_DB_TEST=1 npx tsx --test \
   tests/isolated-entitlement-integration.test.ts \
-  tests/isolated-entitlement-safety.test.ts
+  tests/isolated-entitlement-safety.test.ts \
+  tests/subscriber-b-reassignment.test.ts \
+  tests/subscriber-b-reassignment-transaction.test.ts
 ```
 
 The opt-in also requires the Development domain and refuses production/published
 runtime signals. It does not use `REPLIT_ENVIRONMENT` to identify a deployment.
+The reassignment transaction tests use the same guard and a separate pool;
+they never run merely because `DATABASE_URL` is present.
 
 The test connects through the existing Development PostgreSQL configuration,
 but **never uses its public application tables or existing records**:
@@ -30,7 +34,8 @@ but **never uses its public application tables or existing records**:
   so a PUBLISHED test profile cannot enter the application's discovery.
 - The query guard accepts only supported DML on the nine verified temp tables.
   It rejects explicit schema references, unapproved functions, multi-statements,
-  comments, transaction control and DDL from production-query callers.
+  comments, transaction control, DDL, TABLE shorthand, set operations and
+  unsupported USING forms from production-query callers.
 - Brand-new run/row IDs and synthetic identity context; no real Clerk identity,
   session cookie, token or authentication override.
 - Scenario writes are inside a rollback-only transaction. Cleanup checks zero

@@ -99,7 +99,7 @@ export async function readSubscriberBReassignmentPreflight(client: PoolClient, u
   return evaluateSubscriberBReassignment(await readState(client, userId), identityFingerprint(userId));
 }
 
-/** Internal single-row update, called only after the authenticated production preflight. */
+/** Internal single-row update, called only after the authenticated Development preflight. */
 export async function updateSubscriberBAccountLink(client: PoolClient, source: Link, userId: string) {
   if (source.creator_id !== null || !source.subscriber_id || !source.created_at_exact) {
     throw new ReassignmentOperationError("UPDATE_ROW_MISMATCH");

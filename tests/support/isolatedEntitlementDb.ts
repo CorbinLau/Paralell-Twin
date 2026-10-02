@@ -28,6 +28,9 @@ const forbiddenWords = new Set([
   "LISTEN", "LOAD", "LOCK", "MERGE", "NOTIFY", "PREPARE", "REASSIGN", "REFRESH",
   "REINDEX", "RESET", "REVOKE", "ROLLBACK", "SAVEPOINT", "SECURITY",
   "TRUNCATE", "UNLISTEN", "VACUUM",
+  // The guarded production queries do not need these relation-bearing forms.
+  // Reject them rather than let shorthand or DELETE USING lists evade FROM checks.
+  "TABLE", "UNION", "INTERSECT", "EXCEPT", "USING",
 ]);
 const forbiddenFunctions = new Set([
   "DBLINK", "LO_CREATE", "LO_EXPORT", "LO_IMPORT", "LO_UNLINK", "LO_WRITE",
@@ -382,9 +385,7 @@ async function verifyEmptyTables(client: PoolClient, tables: Iterable<string>): 
   }
 }
 
-export async function withIsolatedEntitlementDb<T>(
-  callback: (db: IsolatedEntitlementQueryable) => Promise<T>,
-): Promise<{ result: T; cleanup: IsolatedEntitlementCleanupProof }> {
+export function assertIsolatedEntitlementDevelopmentEnvironment(): void {
   if (process.env.ENTITLEMENT_ISOLATED_DB_TEST !== "1") {
     throw new Error("Isolated entitlement database tests require ENTITLEMENT_ISOLATED_DB_TEST=1");
   }
@@ -401,8 +402,13 @@ export async function withIsolatedEntitlementDb<T>(
   if (!connectionString) {
     throw new Error("DATABASE_URL is required for isolated entitlement database tests");
   }
+}
 
-  const pool = new Pool({ connectionString, max: 2, allowExitOnIdle: true });
+export async function withIsolatedEntitlementDb<T>(
+  callback: (db: IsolatedEntitlementQueryable) => Promise<T>,
+): Promise<{ result: T; cleanup: IsolatedEntitlementCleanupProof }> {
+  assertIsolatedEntitlementDevelopmentEnvironment();
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 2, allowExitOnIdle: true });
   let client: PoolClient | undefined;
   let observer: PoolClient | undefined;
   let transactionStarted = false;

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { types, type PoolClient } from "pg";
-import { getDb } from "../lib/db";
+import { Pool, types, type PoolClient } from "pg";
+import { assertIsolatedEntitlementDevelopmentEnvironment } from "./support/isolatedEntitlementDb";
 import {
   assertReassignmentSnapshotsPreserved, updateSubscriberBAccountLink,
   type SubscriberBReassignmentState,
@@ -57,12 +57,15 @@ test("an unconfirmed COMMIT is not mislabeled as a confirmed non-commit", async 
   assert.ok(discarded);
 });
 
-// Only this file's focused database run needs DATABASE_URL. Every query is scoped
-// to connection-local temporary tables: public schema and live fixtures are never read or written.
+// Explicit isolated Development opt-in, never the application-global pool.
+// Every query is scoped to connection-local temporary tables: public schema and
+// live fixtures are never read or written.
 test("real PostgreSQL reassignment transactions on synthetic session-local records", {
-  skip: !process.env.DATABASE_URL ? "Database unavailable; run this focused file with Development DB configured." : false,
+  skip: process.env.ENTITLEMENT_ISOLATED_DB_TEST !== "1"
+    ? "NOT RUN: opt in with ENTITLEMENT_ISOLATED_DB_TEST=1 in the Development workspace." : false,
 }, async (t) => {
-  const pool = getDb();
+  assertIsolatedEntitlementDevelopmentEnvironment();
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 1, allowExitOnIdle: true });
   try {
     const cases = ["success", "zero_rows", "verification_failure", "uniqueness_failure", "rollback_failure", "baseline_stop"] as const;
     for (const mode of cases) {
