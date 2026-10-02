@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { readSubscriberBPreflight } from "@/lib/subscriberBLinkPreflight";
+import { readSubscriberBReassignmentPreflight } from "@/lib/subscriberBReassignment";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,10 @@ export async function GET() {
   const client = await getDb().connect();
   try {
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-    const report = await readSubscriberBPreflight(client, userId);
+    const report = {
+      ...await readSubscriberBPreflight(client, userId),
+      reassignment: await readSubscriberBReassignmentPreflight(client, userId),
+    };
     await client.query("COMMIT");
     console.info("[dev-subscriber-b-link-preflight]", JSON.stringify(report));
     return NextResponse.json(report, {

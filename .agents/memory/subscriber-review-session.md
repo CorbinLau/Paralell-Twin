@@ -16,3 +16,9 @@ Protected Media manual review uses a separate identity-and-relationship prefligh
 **Why:** The older Mira review needs a clean conversation baseline, while the media test needs only the existing linked Subscriber identity and beta-b relationship. Sharing the cookie mechanism is safe; sharing that clean-state gate blocks the unrelated test.
 
 **How to apply:** For future media-only review entry, validate the beta-b Creator operator, Subscriber B link, and exact existing relationship without reading or changing messages. Reuse `createDevSubscriberReviewToken` and its cookie diagnostics; do not loosen `readSubscriberReviewPreflight`.
+
+Do not assume a previously supplied “intended” Clerk user ID is the identity currently signed in to the browser. A fingerprint mismatch can mean two valid Development identities, not broken Clerk authentication.
+
+**Why:** An earlier intended identity owned Subscriber B while the actual browser identity was unlinked; the normal duplicate-link STOP was consequently mistaken for an authentication problem.
+
+**How to apply:** Reconcile the real `/account` fingerprint with the persistent binding first. Any explicitly approved fixture transfer must obtain its target from the authenticated request; do not infer an ID from a fingerprint or substitute a Creator review session.

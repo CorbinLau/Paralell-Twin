@@ -4,6 +4,7 @@ import { getDb } from "@/lib/db";
 import {
   CREATOR_A_ID,
   CREATOR_B_ID,
+  RELATIONSHIP_A_ID,
   SUBSCRIBER_A_ID,
   SUBSCRIBER_B_ID,
   identityFingerprint,
@@ -13,6 +14,7 @@ import {
   readSubscriberBPreflight,
   verifySubscriberBLink,
 } from "@/lib/subscriberBLinkPreflight";
+import { reassignSubscriberBLink, SUBSCRIBER_B_REASSIGNMENT_TARGET } from "@/lib/subscriberBReassignment";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +38,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ status: "STOP", linkCreated: false }, { status: 403 });
   }
 
-  let body: { expectedFingerprint?: unknown };
+  let body: { expectedFingerprint?: unknown; action?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -44,6 +46,12 @@ export async function POST(request: Request) {
   }
   if (typeof body.expectedFingerprint !== "string" || !/^[a-f0-9]{16}$/.test(body.expectedFingerprint)) {
     return NextResponse.json({ status: "STOP", linkCreated: false }, { status: 400 });
+  }
+  if (body.action !== undefined && body.action !== "reassign") {
+    return NextResponse.json({ status: "STOP", linkCreated: false }, { status: 400 });
+  }
+  if (body.action === "reassign" && body.expectedFingerprint !== SUBSCRIBER_B_REASSIGNMENT_TARGET) {
+    return NextResponse.json({ status: "STOP", linkCreated: false, linkReassigned: false }, { status: 409 });
   }
 
   const { userId } = await auth();
@@ -72,12 +80,34 @@ export async function POST(request: Request) {
       "SELECT id FROM creators WHERE id = ANY($1::text[]) ORDER BY id FOR SHARE",
       [[CREATOR_A_ID, CREATOR_B_ID]],
     );
-    await client.query(
-      `SELECT r.id FROM relationships r
-       JOIN creators c ON c.id = r.creator_id
-       WHERE r.id = $1 FOR SHARE OF r, c`,
-      [RELATIONSHIP_B_ID],
-    );
+    if (body.action === "reassign") {
+      await client.query(
+        `SELECT r.id FROM relationships r
+         JOIN creators c ON c.id = r.creator_id
+         WHERE r.id = ANY($1::text[]) OR r.subscriber_id = $2 FOR SHARE OF r, c`,
+        [[RELATIONSHIP_A_ID, RELATIONSHIP_B_ID], SUBSCRIBER_B_ID],
+      );
+    } else {
+      await client.query(
+        `SELECT r.id FROM relationships r
+         JOIN creators c ON c.id = r.creator_id
+         WHERE r.id = $1 FOR SHARE OF r, c`,
+        [RELATIONSHIP_B_ID],
+      );
+    }
+
+    if (body.action === "reassign") {
+      const report = await reassignSubscriberBLink(client, userId);
+      if (report.status !== "REASSIGNED") {
+        await client.query("ROLLBACK");
+        inTransaction = false;
+        return NextResponse.json(report, { status: 409, headers: { "Cache-Control": "no-store" } });
+      }
+      await client.query("COMMIT");
+      inTransaction = false;
+      console.info("[dev-subscriber-b-link-reassigned]", JSON.stringify(report));
+      return NextResponse.json(report, { headers: { "Cache-Control": "no-store" } });
+    }
 
     const preflight = await readSubscriberBPreflight(client, userId);
     if (
