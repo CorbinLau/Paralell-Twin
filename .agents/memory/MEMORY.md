@@ -15,3 +15,4 @@
 - [PostgreSQL timestamp precision](postgres-timestamp-precision.md) — exact write guards must preserve microseconds; pg Date round-trips truncate them to milliseconds.
 - [Entitlement test isolation](entitlement-test-isolation.md) — beta ownership is not synthetic provenance; never publish shared fixtures just to test subscription gates.
 - [Deployment signals](replit-deployment-signals.md) — the agent workspace runtime label can say production; use documented deployment/domain signals for guards.
+- [SQL scanner disposition](security-scan-disposition.md) — pg-express can flag literal parameterized SQL; report raw scanner labels separately from manual review.
