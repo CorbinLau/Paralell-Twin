@@ -137,34 +137,41 @@ export default function CreatorDiscovery() {
     : "Creator profiles";
 
   return (
-    mobileMasonry ? (
-      <div className={styles.discoveryMasonry} role="list" aria-label={creatorListLabel}>
-        {columns.map((column, columnIndex) => (
-          <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
-            {column.map(({ creator, variant }) => (
-              <CreatorDiscoveryCard
-                key={creator.testOnly ? `visual-test-${creator.fixtureNumber}` : creator.slug}
-                creator={creator}
-                variant={variant}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-    ) : (
-      <div
-        className={styles.discoveryGrid}
-        role="list"
-        aria-label={creatorListLabel}
-        data-card-count={creators.length}
-      >
-        {creators.map((creator) => (
-          <CreatorDiscoveryCard
-            key={creator.testOnly ? `visual-test-${creator.fixtureNumber}` : creator.slug}
-            creator={creator}
-          />
-        ))}
-      </div>
-    )
+    <>
+      {creators.some((creator) => creator.testOnly) && (
+        <p className={styles.visualTestNotice} role="status">
+          TEST ONLY · Development visual fixtures · {creators.length} synthetic Creators · no real Creator data
+        </p>
+      )}
+      {mobileMasonry ? (
+        <div className={styles.discoveryMasonry} role="list" aria-label={creatorListLabel}>
+          {columns.map((column, columnIndex) => (
+            <div className={styles.discoveryColumn} key={columnIndex} role="presentation">
+              {column.map(({ creator, variant }) => (
+                <CreatorDiscoveryCard
+                  key={creator.testOnly ? `visual-test-${creator.fixtureNumber}` : creator.slug}
+                  creator={creator}
+                  variant={variant}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div
+          className={styles.discoveryGrid}
+          role="list"
+          aria-label={creatorListLabel}
+          data-card-count={creators.length}
+        >
+          {creators.map((creator) => (
+            <CreatorDiscoveryCard
+              key={creator.testOnly ? `visual-test-${creator.fixtureNumber}` : creator.slug}
+              creator={creator}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

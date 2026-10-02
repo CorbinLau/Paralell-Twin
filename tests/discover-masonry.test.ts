@@ -42,12 +42,16 @@ test("Discover uses orderly desktop grids and reserved mobile masonry", () => {
 
   assert.match(styles, /\.discoveryGrid\s*\{[^}]*grid-template-columns:\s*repeat\(3,minmax\(0,1fr\)\);/);
   assert.match(styles, /\.discoveryGrid\s*\{[^}]*align-items:\s*stretch;/);
-  assert.match(styles, /@media \(min-width: 1440px\) \{\s*\.discoveryGrid\s*\{[^}]*repeat\(4,minmax\(0,1fr\)\);/);
+  // Two half-tracks per identity card preserve three/four visible columns
+  // while allowing incomplete rows to be centered without stretched cards.
+  assert.match(styles, /@media \(min-width: 900px\) \{[\s\S]*?\.discoveryGrid\s*\{[^}]*repeat\(6,minmax\(0,1fr\)\);/);
+  assert.match(styles, /@media \(min-width: 1440px\) \{[\s\S]*?\.discoveryGrid\s*\{[^}]*repeat\(8,minmax\(0,1fr\)\);/);
   assert.match(styles, /@media \(min-width: 681px\) and \(max-width: 899px\) \{\s*\.discoveryGrid\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\);/);
   assert.match(styles, /\.discoveryItem\s*\{[^}]*max-width:\s*360px;[^}]*justify-self:\s*center;/);
-  assert.match(styles, /\.discoveryGrid\[data-card-count="1"\]\s*\{[^}]*minmax\(0,360px\);[^}]*justify-content:\s*center;/);
-  assert.match(styles, /\.discoveryGrid\[data-card-count="2"\]\s*\{[^}]*repeat\(2,minmax\(0,360px\)\);[^}]*justify-content:\s*center;/);
-  assert.match(styles, /\.discoveryGrid\[data-card-count="3"\]\s*\{[^}]*repeat\(3,minmax\(0,360px\)\);[^}]*justify-content:\s*center;/);
+  assert.match(styles, /\.discoveryGrid > \.discoveryItem\s*\{[^}]*grid-column:\s*span 2;[^}]*max-width:\s*344px;/);
+  assert.match(styles, /\.discoveryGrid > \.discoveryItem:last-child:nth-child\(3n \+ 1\)\s*\{[^}]*grid-column:\s*3 \/ span 2;/);
+  assert.match(styles, /\.discoveryGrid > \.discoveryItem:nth-last-child\(2\):nth-child\(3n \+ 1\)\s*\{[^}]*grid-column:\s*2 \/ span 2;/);
+  assert.match(styles, /\.discoveryGrid > \.discoveryItem:nth-last-child\(3\):nth-child\(4n \+ 1\)\s*\{[^}]*grid-column:\s*2 \/ span 2;/);
   assert.match(styles, /\.discoverPage \.heading\s*\{[^}]*margin-bottom:\s*12px;/);
   assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoveryMasonry\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\);/);
   assert.match(styles, /@media \(max-width: 680px\) \{[\s\S]*\.discoverPage \.heading \{ display: block; gap: 0; margin-bottom: 6px; \}/);

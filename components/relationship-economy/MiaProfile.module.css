@@ -310,9 +310,9 @@
 }
 .productionPage .error { color: var(--jume-danger); }
 .productionPage .hero {
-  grid-template-columns: minmax(0, 1.12fr) minmax(300px, .88fr);
-  gap: clamp(32px, 6vw, 82px);
-  padding: 22px clamp(18px, 3vw, 38px) 26px 22px;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  gap: clamp(34px, 5.2vw, 72px);
+  padding: 26px clamp(22px, 3.2vw, 42px) 30px 26px;
   border: 1px solid var(--jume-line);
   border-radius: 30px;
   background: var(--jume-surface);
@@ -320,15 +320,22 @@
   backdrop-filter: none;
 }
 .productionPage .heroImage {
+  height: clamp(420px, 42vw, 560px);
   border-radius: 22px;
   box-shadow: 0 16px 45px rgba(0, 0, 0, .22);
+}
+.productionPage .heroPlaceholder {
+  height: clamp(420px, 42vw, 560px);
 }
 .productionPage .imageCaption {
   border-color: rgba(245, 240, 232, .22);
   color: var(--jume-text);
   background: rgba(21, 19, 22, .68);
 }
-.productionPage .heroCopy { padding: 25px 0; }
+.productionPage .heroCopy {
+  max-width: 570px;
+  padding: 14px 0;
+}
 .productionPage .eyebrow {
   color: var(--jume-muted);
   font-size: 10px;
@@ -347,10 +354,13 @@
   letter-spacing: -.035em;
 }
 .productionPage .heroCopy h1 {
-  margin-top: 18px;
-  font-size: clamp(57px, 7vw, 92px);
-  line-height: .94;
+  margin-top: 13px;
+  font-size: clamp(54px, 6.2vw, 82px);
+  line-height: .98;
+  letter-spacing: -.045em;
 }
+.productionPage .personality { margin-top: 11px; }
+.productionPage .location { margin: 10px 0 18px; }
 .productionPage .verified {
   background: var(--jume-accent);
 }
@@ -371,24 +381,26 @@
   color: var(--jume-muted);
 }
 .productionPage .bio {
+  max-width: 520px;
   color: var(--jume-text);
   font-family: var(--jume-font-editorial);
-  font-size: clamp(23px, 3vw, 32px);
-  line-height: 1.38;
+  font-size: clamp(22px, 2.5vw, 29px);
+  line-height: 1.45;
 }
+.productionPage .presence { margin-top: 19px; }
 .productionPage .presence > span {
   background: var(--jume-success);
   box-shadow: 0 0 0 5px rgba(170, 197, 176, .12);
 }
 .productionPage .primaryButton {
-  min-height: 50px;
+  min-height: 48px;
   color: var(--jume-text);
   background: var(--jume-accent);
-  box-shadow: 0 9px 24px rgba(198, 47, 104, .18);
+  box-shadow: 0 5px 15px rgba(198, 47, 104, .12);
 }
 .productionPage .primaryButton:hover:not(:disabled) {
   background: var(--jume-accent-hover);
-  box-shadow: 0 12px 27px rgba(198, 47, 104, .2);
+  box-shadow: 0 7px 18px rgba(198, 47, 104, .16);
 }
 .productionPage .primaryButton:focus-visible,
 .productionPage .giftButton:focus-visible,
@@ -399,8 +411,15 @@
   outline: 3px solid var(--jume-focus);
   outline-offset: 3px;
 }
-.productionPage .relationshipNote { max-width: 420px; }
-.productionPage .mediaSection { padding: 46px 0 8px; }
+.productionPage .relationshipNote { max-width: 440px; margin-top: 15px; }
+.productionPage .mediaSection { padding: 43px 0 8px; }
+.productionPage .hero + .mediaSection {
+  margin-top: 20px;
+  padding-top: 35px;
+  border-top: 1px solid var(--jume-line);
+}
+.productionPage .hero + .mediaSection .sectionHeading { margin-bottom: 25px; }
+.productionPage .hero + .mediaSection .sectionHeading h2 { margin-top: 10px; }
 .productionPage .emptyMediaState,
 .productionPage .publicCard,
 .productionPage .privateCard,
@@ -584,9 +603,15 @@
     padding: 17px 17px 27px;
     border-radius: 25px;
   }
-  .productionPage .heroCopy { padding: 5px 5px 8px; }
-  .productionPage .heroCopy h1 { font-size: 62px; }
+  .productionPage .heroImage,
+  .productionPage .heroPlaceholder { height: min(95vw, 450px); }
+  .productionPage .heroCopy { max-width: none; padding: 5px 5px 8px; }
+  .productionPage .heroCopy h1 { font-size: clamp(46px, 8vw, 62px); }
   .productionPage .mediaSection { padding-top: 36px; }
+  .productionPage .hero + .mediaSection {
+    margin-top: 10px;
+    padding-top: 30px;
+  }
 }
 @media (max-width: 430px) {
   .productionPage {
