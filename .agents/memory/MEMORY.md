@@ -13,3 +13,5 @@
 - [Hydrated timestamp formatting](timestamp-hydration.md) — pin locale and timezone for server-rendered fixtures to prevent hydration mismatches.
 - [Frozen CSS inheritance](frozen-css-inheritance.md) — token restoration alone cannot preserve frozen references during a global theme pass; specificity and new declarations also matter.
 - [PostgreSQL timestamp precision](postgres-timestamp-precision.md) — exact write guards must preserve microseconds; pg Date round-trips truncate them to milliseconds.
+- [Entitlement test isolation](entitlement-test-isolation.md) — beta ownership is not synthetic provenance; never publish shared fixtures just to test subscription gates.
+- [Deployment signals](replit-deployment-signals.md) — the agent workspace runtime label can say production; use documented deployment/domain signals for guards.

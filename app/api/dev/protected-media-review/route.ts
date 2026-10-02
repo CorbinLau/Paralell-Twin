@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import type { PoolClient } from "pg";
 import { getDb } from "@/lib/db";
 import {
+  insertDevelopmentReviewSubscription,
+  endDevelopmentReviewSubscription,
+} from "@/lib/developmentReviewSubscriptionStore";
+import {
   CREATOR_B_FINGERPRINT,
   CREATOR_B_ID,
   identityFingerprint,
@@ -234,19 +238,14 @@ export async function POST(request: Request) {
         creatorPublicationStatus: report.target.creator_publication_status,
         contentPublicationState: report.target.publication_state,
       }));
-      await client.query(
-        `INSERT INTO relationship_subscriptions
-          (id, creator_id, subscriber_id, relationship_id, status, monthly_price_cents, currency)
-         VALUES ($1, $2, $3, $4, 'ACTIVE', $5, $6)`,
-        [
-          DEV_PROTECTED_MEDIA_REVIEW.subscriptionId,
-          DEV_PROTECTED_MEDIA_REVIEW.creatorId,
-          DEV_PROTECTED_MEDIA_REVIEW.subscriberId,
-          DEV_PROTECTED_MEDIA_REVIEW.relationshipId,
-          report.target.monthly_price_cents,
-          report.target.currency,
-        ],
-      );
+      await insertDevelopmentReviewSubscription(client, {
+        id: DEV_PROTECTED_MEDIA_REVIEW.subscriptionId,
+        creatorId: DEV_PROTECTED_MEDIA_REVIEW.creatorId,
+        subscriberId: DEV_PROTECTED_MEDIA_REVIEW.subscriberId,
+        relationshipId: DEV_PROTECTED_MEDIA_REVIEW.relationshipId,
+        monthlyPriceCents: report.target.monthly_price_cents,
+        currency: report.target.currency,
+      });
       const profileUpdate = await client.query(
         "UPDATE creator_profiles SET publication_status = 'PUBLISHED' WHERE creator_id = $1 AND publication_status = 'DRAFT'",
         [DEV_PROTECTED_MEDIA_REVIEW.creatorId],
@@ -273,16 +272,11 @@ export async function POST(request: Request) {
         ],
       );
     } else if (action === "deactivate" && report.state === "ACTIVE") {
-      await client.query(
-        `UPDATE relationship_subscriptions
-         SET status = 'ENDED', ended_at = now(), updated_at = now()
-         WHERE id = $1 AND creator_id = $2 AND subscriber_id = $3 AND status = 'ACTIVE'`,
-        [
-          DEV_PROTECTED_MEDIA_REVIEW.subscriptionId,
-          DEV_PROTECTED_MEDIA_REVIEW.creatorId,
-          DEV_PROTECTED_MEDIA_REVIEW.subscriberId,
-        ],
-      );
+      await endDevelopmentReviewSubscription(client, {
+        id: DEV_PROTECTED_MEDIA_REVIEW.subscriptionId,
+        creatorId: DEV_PROTECTED_MEDIA_REVIEW.creatorId,
+        subscriberId: DEV_PROTECTED_MEDIA_REVIEW.subscriberId,
+      });
     } else if (action === "restore" && (report.state === "ACTIVE" || report.state === "INACTIVE")) {
       const deletion = await client.query(
         `DELETE FROM relationship_subscriptions

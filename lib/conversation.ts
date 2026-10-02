@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { Pool } from "pg";
 import { getDb } from "./db";
 import { isRelevantHumanMemory } from "./humanMemory";
 import { hasCanonConflict } from "./humanMemory";
@@ -73,8 +74,11 @@ function toLiveMessage(row: MessageRow): LiveMessage {
   };
 }
 
-export async function getLiveMessages(relationshipId: string): Promise<LiveMessage[]> {
-  const result = await getDb().query<MessageRow>(
+export async function getLiveMessages(
+  relationshipId: string,
+  db: Pick<Pool, "query"> = getDb(),
+): Promise<LiveMessage[]> {
+  const result = await db.query<MessageRow>(
     `SELECT id, role, source, content, created_at, delivery_payload FROM conversation_messages
      WHERE relationship_id = $1 ORDER BY message_order`,
     [relationshipId],
@@ -158,8 +162,9 @@ export async function getChatExchangeByRequestId(
   relationshipId: string,
   requestId: string,
   question: string,
+  db: Pick<Pool, "query"> = getDb(),
 ): Promise<ChatExchange | null> {
-  const result = await getDb().query<MessageRow & {
+  const result = await db.query<MessageRow & {
     question: string;
     reply_id: string;
     reply_content: string;

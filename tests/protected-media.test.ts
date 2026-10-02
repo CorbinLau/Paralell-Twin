@@ -219,7 +219,9 @@ test("protected media endpoint denies before opening the storage stream", () => 
 
   assert.ok(decision >= 0 && decision < denial);
   assert.ok(denial < stream);
-  assert.match(route, /FROM relationship_subscriptions/);
+  const store = readFileSync(resolve(process.cwd(), "lib/protectedMediaAccessStore.ts"), "utf8");
+  assert.match(route, /getProtectedMediaActor\(userId, row.creator_id\)/);
+  assert.match(store, /FROM relationship_subscriptions/);
 });
 
 test("public media is public-safe only while both content and Creator are published", () => {

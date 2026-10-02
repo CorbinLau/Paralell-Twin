@@ -190,7 +190,9 @@ test("route, schema, PATCH, projection, and tenant guards encode the approved li
   assert.match(route, /ignoreNotFound: true/);
   assert.match(route, /WHERE id=\$14 AND creator_id=\$15 AND deletion_requested_at IS NULL/);
   assert.match(route, /deletion_requested_at !== null/);
-  assert.match(mediaRoute, /ci\.deletion_requested_at/);
+  const mediaStore = readFileSync(resolve(process.cwd(), "lib/protectedMediaAccessStore.ts"), "utf8");
+  assert.match(mediaRoute, /getProtectedMediaRecord\(mediaId\)/);
+  assert.match(mediaStore, /ci\.deletion_requested_at/);
   assert.match(publicRoute, /i\.deletion_requested_at IS NULL/);
   assert.match(schema, /deletion_requested_at timestamptz/);
   assert.match(schema, /REFERENCES creator_content_items \(id, creator_id\) ON DELETE CASCADE/);

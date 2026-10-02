@@ -1,4 +1,5 @@
 import { getDb } from "./db";
+import type { Pool } from "pg";
 import type { SubscriptionProjection } from "./creatorPlatform";
 import {
   decideProtectedMediaAccess,
@@ -75,6 +76,7 @@ function subscriberActor(
 export async function reauthorizeHistoricalMediaMessages(
   messages: LiveMessage[],
   scope: SubscriberConversationMediaScope,
+  db?: Pick<Pool, "query">,
 ): Promise<LiveMessage[]> {
   const mediaIds = [...new Set(messages.flatMap((message) =>
     message.delivery?.mediaId ? [message.delivery.mediaId] : [],
@@ -86,8 +88,9 @@ export async function reauthorizeHistoricalMediaMessages(
     return projectHistoricalMediaMessages(messages, [], subscriberActor(scope, []));
   }
 
+  const source = db ?? getDb();
   const [mediaResult, subscriptionResult] = await Promise.all([
-    getDb().query<HistoricalMediaAccessRow>(
+    source.query<HistoricalMediaAccessRow>(
       `SELECT pm.id, pm.creator_id, ci.visibility, ci.publication_state,
               ci.deletion_requested_at, ci.specific_relationship_id,
               cp.publication_status AS creator_publication_status
@@ -98,7 +101,7 @@ export async function reauthorizeHistoricalMediaMessages(
        WHERE pm.id = ANY($1::uuid[]) AND pm.creator_id = $2`,
       [validMediaIds, scope.creatorId],
     ),
-    getDb().query<SubscriptionProjection>(
+    source.query<SubscriptionProjection>(
       `SELECT creator_id AS "creatorId", subscriber_id AS "subscriberId", status
        FROM relationship_subscriptions
        WHERE creator_id = $1 AND subscriber_id = $2`,
@@ -125,7 +128,8 @@ export async function reauthorizeHistoricalMediaMessages(
 export async function reauthorizeHistoricalMediaExchange<T extends { messages: LiveMessage[] }>(
   exchange: T,
   scope: SubscriberConversationMediaScope,
+  db?: Pick<Pool, "query">,
 ): Promise<T> {
-  const messages = await reauthorizeHistoricalMediaMessages(exchange.messages, scope);
+  const messages = await reauthorizeHistoricalMediaMessages(exchange.messages, scope, db);
   return { ...exchange, messages };
 }
