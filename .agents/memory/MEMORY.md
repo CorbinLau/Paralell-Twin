@@ -12,3 +12,4 @@
 - [JUME conversation design status](conversation-design-system-v1.md) — both conversation studies are frozen; v1 remains development-only guidance.
 - [Hydrated timestamp formatting](timestamp-hydration.md) — pin locale and timezone for server-rendered fixtures to prevent hydration mismatches.
 - [Frozen CSS inheritance](frozen-css-inheritance.md) — token restoration alone cannot preserve frozen references during a global theme pass; specificity and new declarations also matter.
+- [PostgreSQL timestamp precision](postgres-timestamp-precision.md) — exact write guards must preserve microseconds; pg Date round-trips truncate them to milliseconds.

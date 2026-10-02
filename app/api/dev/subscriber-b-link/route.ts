@@ -15,6 +15,7 @@ import {
   verifySubscriberBLink,
 } from "@/lib/subscriberBLinkPreflight";
 import { reassignSubscriberBLink, SUBSCRIBER_B_REASSIGNMENT_TARGET } from "@/lib/subscriberBReassignment";
+import { runSubscriberBReassignmentTransaction } from "@/lib/subscriberBReassignmentTransaction";
 
 export const dynamic = "force-dynamic";
 
@@ -67,6 +68,44 @@ export async function POST(request: Request) {
   }
 
   const client = await getDb().connect();
+  if (body.action === "reassign") {
+    const outcome = await runSubscriberBReassignmentTransaction(client, async (setStage) => {
+      setStage("LOCK_FIXTURES");
+      await client.query(
+        "SELECT id FROM subscribers WHERE id = ANY($1::text[]) ORDER BY id FOR SHARE",
+        [[SUBSCRIBER_A_ID, SUBSCRIBER_B_ID]],
+      );
+      await client.query(
+        "SELECT id FROM creators WHERE id = ANY($1::text[]) ORDER BY id FOR SHARE",
+        [[CREATOR_A_ID, CREATOR_B_ID]],
+      );
+      await client.query(
+        `SELECT r.id FROM relationships r JOIN creators c ON c.id = r.creator_id
+         WHERE r.id = ANY($1::text[]) OR r.subscriber_id = $2 FOR SHARE OF r, c`,
+        [[RELATIONSHIP_A_ID, RELATIONSHIP_B_ID], SUBSCRIBER_B_ID],
+      );
+      const report = await reassignSubscriberBLink(client, userId, setStage);
+      return { commit: report.status === "REASSIGNED", report };
+    });
+    if (outcome.kind === "failed") {
+      console.error("[dev-subscriber-b-reassignment-failed]", outcome.diagnostic);
+      return NextResponse.json(
+        {
+          status: "ERROR", linkCreated: false, linkReassigned: false,
+          authenticatedIdentityFingerprint: userFingerprint, subscriberLinkFingerprint: null,
+          role: null, checks: { reassignmentTransactionCompleted: false }, diagnostic: outcome.diagnostic,
+        },
+        { status: 500, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (outcome.kind === "committed") {
+      console.info("[dev-subscriber-b-link-reassigned]", JSON.stringify(outcome.report));
+    }
+    return NextResponse.json(outcome.report, {
+      status: outcome.kind === "committed" ? 200 : 409, headers: { "Cache-Control": "no-store" },
+    });
+  }
+
   let inTransaction = false;
   try {
     await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
@@ -80,34 +119,12 @@ export async function POST(request: Request) {
       "SELECT id FROM creators WHERE id = ANY($1::text[]) ORDER BY id FOR SHARE",
       [[CREATOR_A_ID, CREATOR_B_ID]],
     );
-    if (body.action === "reassign") {
-      await client.query(
-        `SELECT r.id FROM relationships r
-         JOIN creators c ON c.id = r.creator_id
-         WHERE r.id = ANY($1::text[]) OR r.subscriber_id = $2 FOR SHARE OF r, c`,
-        [[RELATIONSHIP_A_ID, RELATIONSHIP_B_ID], SUBSCRIBER_B_ID],
-      );
-    } else {
-      await client.query(
-        `SELECT r.id FROM relationships r
-         JOIN creators c ON c.id = r.creator_id
-         WHERE r.id = $1 FOR SHARE OF r, c`,
-        [RELATIONSHIP_B_ID],
-      );
-    }
-
-    if (body.action === "reassign") {
-      const report = await reassignSubscriberBLink(client, userId);
-      if (report.status !== "REASSIGNED") {
-        await client.query("ROLLBACK");
-        inTransaction = false;
-        return NextResponse.json(report, { status: 409, headers: { "Cache-Control": "no-store" } });
-      }
-      await client.query("COMMIT");
-      inTransaction = false;
-      console.info("[dev-subscriber-b-link-reassigned]", JSON.stringify(report));
-      return NextResponse.json(report, { headers: { "Cache-Control": "no-store" } });
-    }
+    await client.query(
+      `SELECT r.id FROM relationships r
+       JOIN creators c ON c.id = r.creator_id
+       WHERE r.id = $1 FOR SHARE OF r, c`,
+      [RELATIONSHIP_B_ID],
+    );
 
     const preflight = await readSubscriberBPreflight(client, userId);
     if (

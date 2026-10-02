@@ -4,6 +4,7 @@ import {
   RELATIONSHIP_A_ID, SUBSCRIBER_A_ID, SUBSCRIBER_B_ID, identityFingerprint,
 } from "./subscriberALinkPreflight";
 import { RELATIONSHIP_B_ID, SUBSCRIBER_A_LINK_FINGERPRINT } from "./subscriberBLinkPreflight";
+import { ReassignmentOperationError, type ReassignmentStage } from "./subscriberBReassignmentTransaction";
 
 export const SUBSCRIBER_B_REASSIGNMENT_TARGET = "7680fd4990b10c0a";
 const SOURCE_FINGERPRINT = "38177b32f7f2a9d3";
@@ -16,6 +17,7 @@ type Link = {
   subscriber_id: string | null;
   fingerprint: string;
   created_at: Date | string;
+  created_at_exact: string;
 };
 type Relationship = { id: string; creator_id: string; subscriber_id: string; slug: string };
 export type SubscriberBReassignmentState = {
@@ -25,7 +27,7 @@ export type SubscriberBReassignmentState = {
 };
 
 async function readState(client: PoolClient, userId: string): Promise<SubscriberBReassignmentState> {
-  const projection = `auth_user_id, creator_id, subscriber_id, created_at,
+  const projection = `auth_user_id, creator_id, subscriber_id, created_at, created_at::text AS created_at_exact,
     substring(encode(sha256(convert_to(auth_user_id, 'UTF8')), 'hex') FROM 1 FOR 16) AS fingerprint`;
   const links = await client.query<Link>(
     `SELECT ${projection} FROM account_links
@@ -97,32 +99,52 @@ export async function readSubscriberBReassignmentPreflight(client: PoolClient, u
   return evaluateSubscriberBReassignment(await readState(client, userId), identityFingerprint(userId));
 }
 
+/** Internal single-row update, called only after the authenticated production preflight. */
+export async function updateSubscriberBAccountLink(client: PoolClient, source: Link, userId: string) {
+  if (source.creator_id !== null || !source.subscriber_id || !source.created_at_exact) {
+    throw new ReassignmentOperationError("UPDATE_ROW_MISMATCH");
+  }
+  const updated = await client.query<Link>(
+    `UPDATE account_links SET auth_user_id = $1
+     WHERE auth_user_id = $2 AND subscriber_id = $3 AND creator_id IS NULL AND created_at = $4::timestamptz
+     RETURNING auth_user_id, creator_id, subscriber_id, created_at, created_at::text AS created_at_exact`,
+    [userId, source.auth_user_id, source.subscriber_id, source.created_at_exact],
+  );
+  if (updated.rows.length !== 1 || updated.rows[0].auth_user_id !== userId ||
+      updated.rows[0].subscriber_id !== source.subscriber_id || updated.rows[0].creator_id !== null ||
+      updated.rows[0].created_at_exact !== source.created_at_exact) {
+    throw new ReassignmentOperationError("UPDATE_ROW_MISMATCH");
+  }
+}
+
+export function assertReassignmentSnapshotsPreserved(
+  before: SubscriberBReassignmentState, after: SubscriberBReassignmentState, subscriberId: string,
+) {
+  const preservedLinks = (state: SubscriberBReassignmentState) =>
+    state.links.filter((link) => link.subscriber_id !== subscriberId);
+  if (JSON.stringify(preservedLinks(before)) !== JSON.stringify(preservedLinks(after)) ||
+      JSON.stringify(before.relationships) !== JSON.stringify(after.relationships)) {
+    throw new ReassignmentOperationError("VERIFICATION_FAILED");
+  }
+}
+
 /** Must run inside the route's locked SERIALIZABLE transaction. Throws to roll back on any drift. */
-export async function reassignSubscriberBLink(client: PoolClient, userId: string) {
+export async function reassignSubscriberBLink(
+  client: PoolClient, userId: string, setStage: (stage: ReassignmentStage) => void = () => {},
+) {
   if (process.env.NODE_ENV !== "development") throw new Error("Development only.");
+  setStage("READ_BASELINE");
   const before = await readState(client, userId);
   const preflight = evaluateSubscriberBReassignment(before, identityFingerprint(userId));
   if (preflight.status !== "PASS") return preflight;
 
   const source = before.links.find((link) => link.subscriber_id === SUBSCRIBER_B_ID)!;
-  const updated = await client.query<Link>(
-    `UPDATE account_links SET auth_user_id = $1
-     WHERE auth_user_id = $2 AND subscriber_id = $3 AND creator_id IS NULL AND created_at = $4
-     RETURNING auth_user_id, creator_id, subscriber_id, created_at`,
-    [userId, source.auth_user_id, SUBSCRIBER_B_ID, source.created_at],
-  );
-  if (updated.rows.length !== 1 || updated.rows[0].auth_user_id !== userId ||
-      updated.rows[0].subscriber_id !== SUBSCRIBER_B_ID || updated.rows[0].creator_id !== null) {
-    throw new Error("Reassignment did not update exactly the audited link.");
-  }
+  setStage("UPDATE_ACCOUNT_LINK");
+  await updateSubscriberBAccountLink(client, source, userId);
+  setStage("VERIFY_UPDATE");
   const after = await readState(client, userId);
   const verification = evaluateSubscriberBReassignment(after, identityFingerprint(userId));
-  const preservedLinks = (state: SubscriberBReassignmentState) =>
-    state.links.filter((link) => link.subscriber_id !== SUBSCRIBER_B_ID);
-  if (verification.status !== "LINKED" ||
-      JSON.stringify(preservedLinks(before)) !== JSON.stringify(preservedLinks(after)) ||
-      JSON.stringify(before.relationships) !== JSON.stringify(after.relationships)) {
-    throw new Error("Reassignment verification failed.");
-  }
+  if (verification.status !== "LINKED") throw new ReassignmentOperationError("VERIFICATION_FAILED");
+  assertReassignmentSnapshotsPreserved(before, after, SUBSCRIBER_B_ID);
   return { ...verification, status: "REASSIGNED" as const, linkReassigned: true };
 }

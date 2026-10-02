@@ -10,6 +10,10 @@ type ReassignmentReport = {
   subscriberLinkFingerprint: string | null;
   checks: Record<string, boolean>;
   linkReassigned: boolean;
+  diagnostic?: {
+    stage: string; reason: string; sqlState: string | null;
+    rollback: string; discardConnection: boolean; commitOutcome: string;
+  };
 };
 type OperatorReport = {
   status: string;
@@ -191,6 +195,16 @@ export default function SubscriberBLinkOperatorFlow() {
         <div style={{ marginTop: "1.5rem" }}>
           <h3>Existing Subscriber B reassignment</h3>
           <p>Reassignment preflight: {reassignment.status}</p>
+          {reassignment.diagnostic && (
+            <p role="alert">
+              Failure stage: {reassignment.diagnostic.stage}; reason: {reassignment.diagnostic.reason};
+              SQLSTATE: {reassignment.diagnostic.sqlState ?? "not provided"};
+              rollback: {reassignment.diagnostic.rollback};
+              connection discarded: {reassignment.diagnostic.discardConnection ? "yes" : "no"}.
+              {reassignment.diagnostic.commitOutcome === "unknown" &&
+                " Commit outcome is unknown. Do not retry; run a fresh read-only preflight first."}
+            </p>
+          )}
           <p>Signed-in fingerprint: <code>{reassignment.authenticatedIdentityFingerprint}</code></p>
           <p>Current Subscriber B link: <code>{reassignment.subscriberLinkFingerprint ?? "missing"}</code></p>
           {reassignment.role === "subscriber" && <p>Current signed-in account: Subscriber B</p>}
