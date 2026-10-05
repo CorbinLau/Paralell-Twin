@@ -1,10 +1,15 @@
-import type { Pool } from "pg";
 import { getDb } from "./db";
 import type { ProtectedMediaActor } from "./protectedMedia";
 
-type AccessQueryable = Pick<Pool, "query">;
+type AccessQueryable = {
+  query<T = Record<string, unknown>>(sql: string, values?: unknown[]): Promise<{ rows: T[] }>;
+};
 
 export type ProtectedMediaRow = {
+  media_type: string;
+  twin_permission: string;
+  routing_status: string;
+  voice_delivery_available: boolean;
   id: string;
   creator_id: string;
   content_item_id: string;
@@ -18,11 +23,30 @@ export type ProtectedMediaRow = {
   creator_publication_status: string | null;
 };
 
+export const protectedVoiceAvailabilitySql = `EXISTS (
+  SELECT 1 FROM conversation_messages vm
+  JOIN relationships vr ON vr.id = vm.relationship_id
+  JOIN creator_media_assets va ON va.id::text = vm.delivery_payload->>'libraryAssetId'
+  WHERE vm.relationship_id = ci.specific_relationship_id AND vr.creator_id = pm.creator_id
+    AND vm.role = 'creator' AND vm.source = 'human'
+    AND vm.delivery_payload->>'modality' = 'RECORDED_VOICE'
+    AND vm.delivery_payload->>'voiceProvenance' = 'CREATOR_PERSONALLY_RECORDED'
+    AND vm.delivery_payload->'voice'->>'version' = 'VOICE_DELIVERY_V1'
+    AND vm.delivery_payload->>'mediaId' = pm.id::text
+    AND va.creator_id = pm.creator_id AND va.media_type = 'RECORDED_VOICE'
+    AND va.subscriber_scope = 'SPECIFIC_SUBSCRIBER' AND va.subscriber_id = vr.subscriber_id
+    AND va.active = true AND va.twin_delivery_allowed = false AND va.reuse_allowed = false
+    AND va.storage_reference = '/api/media/' || pm.id::text
+    AND ci.media_type = 'RECORDED_VOICE' AND pm.mime_type = 'audio/wav'
+)`;
+
 // Query injection selects a connection, never an identity or an authorization override.
 // The HTTP caller still obtains the user ID from the existing authentication layer.
 export async function getProtectedMediaRecord(mediaId: string, db: AccessQueryable = getDb()) {
   const result = await db.query<ProtectedMediaRow>(
     `SELECT pm.id, pm.creator_id, pm.content_item_id, pm.storage_object_key,
+            pm.media_type, ci.twin_permission, ci.routing_status,
+            ${protectedVoiceAvailabilitySql} AS voice_delivery_available,
             pm.mime_type, pm.size_bytes, ci.visibility, ci.publication_state,
             ci.deletion_requested_at, ci.specific_relationship_id,
             cp.publication_status AS creator_publication_status

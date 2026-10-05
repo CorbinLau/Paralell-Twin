@@ -1,3 +1,4 @@
+import { validateProtectedAudio } from "./protectedAudio";
 import type { CreatorContentVisibility, CreatorTwinPermission, SubscriptionProjection } from "./creatorPlatform";
 
 export const PROTECTED_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -9,6 +10,7 @@ const protectedMediaTypes = {
   "image/webp": { extension: "webp", mediaType: "PHOTO" },
   "video/mp4": { extension: "mp4", mediaType: "VIDEO" },
   "video/webm": { extension: "webm", mediaType: "VIDEO" },
+  "audio/wav": { extension: "wav", mediaType: "RECORDED_VOICE" },
 } as const;
 
 const imageExtensions: Record<string, string> = {
@@ -28,7 +30,7 @@ export type ProtectedMediaValidation =
     ok: true;
     mimeType: keyof typeof protectedMediaTypes;
     extension: string;
-    mediaType: "PHOTO" | "VIDEO";
+    mediaType: "PHOTO" | "VIDEO" | "RECORDED_VOICE";
   }
   | { ok: false; reason: "unsupported_mime_type" | "invalid_signature" | "invalid_size" };
 
@@ -71,6 +73,7 @@ export function validateProtectedImage(
 }
 
 export function detectProtectedMediaMime(bytes: Uint8Array): string | null {
+  if (validateProtectedAudio("audio/wav", bytes.byteLength, bytes).ok) return "audio/wav";
   const imageMime = detectProtectedImageMime(bytes);
   if (imageMime) return imageMime;
   if (
@@ -193,6 +196,10 @@ export function isProtectedMediaContentTypeCompatible(
 }
 
 export type ProtectedMediaAccessRecord = {
+  mediaType?: string;
+  twinPermission?: string;
+  routingStatus?: string;
+  voiceDeliveryAvailable?: boolean;
   creatorId: string;
   visibility: CreatorContentVisibility;
   publicationState: string;
@@ -227,6 +234,11 @@ export function decideProtectedMediaAccess(
   record: ProtectedMediaAccessRecord,
   actor: ProtectedMediaActor,
 ): ProtectedMediaDecision {
+  if (record.mediaType === "RECORDED_VOICE" && (record.visibility !== "SPECIFIC_RELATIONSHIP" ||
+      !record.specificRelationshipId || record.twinPermission !== "HUMAN_ONLY" ||
+      record.routingStatus !== "INACTIVE" || record.voiceDeliveryAvailable !== true)) {
+    return { allowed: false, reasonCode: "unsupported_audience" };
+  }
   if (actor.creatorId === record.creatorId) return { allowed: true, reasonCode: "creator_owner" };
   if (record.deletionRequestedAt !== null) return { allowed: false, reasonCode: "deletion_requested" };
   if (record.publicationState !== "PUBLISHED" || record.creatorPublicationStatus !== "PUBLISHED") {

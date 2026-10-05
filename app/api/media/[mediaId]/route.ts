@@ -52,6 +52,8 @@ export async function GET(_request: Request, context: { params: Promise<{ mediaI
 
     const decision = decideProtectedMediaAccess({
       creatorId: row.creator_id,
+      mediaType: row.media_type, twinPermission: row.twin_permission, routingStatus: row.routing_status,
+      voiceDeliveryAvailable: row.voice_delivery_available,
       visibility: row.visibility,
       publicationState: row.publication_state,
       deletionRequestedAt: row.deletion_requested_at,
@@ -67,7 +69,7 @@ export async function GET(_request: Request, context: { params: Promise<{ mediaI
           : "ANONYMOUS";
     auditAccess(row, actorType, decision);
     if (!decision.allowed) return notFound();
-    if (!["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"].includes(row.mime_type)) return notFound();
+    if (!["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "audio/wav"].includes(row.mime_type)) return notFound();
 
     const objectStream = getProtectedMediaStorage().downloadAsStream(row.storage_object_key);
     if (process.env.NODE_ENV === "development") {
