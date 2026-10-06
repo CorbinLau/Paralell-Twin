@@ -1,0 +1,268 @@
+Proceed with FINAL MESSAGES VOICE UI V1 DEVELOPMENT ACCEPTANCE.
+
+The human operator is now successfully authenticated in the current Development Preview browser.
+
+Authenticated operator fingerprint visible in the browser:
+8b5140631824660a
+
+This is the approved JUME OPERATOR identity.
+
+IMPORTANT:
+The Account Access / historical Beta-B preflight page may show STOP for this operator because the operator intentionally has NO JUME account_links row.
+
+That is expected.
+
+Do NOT create an account link for the operator.
+Do NOT use the historical Beta-B review path.
+Do NOT repair Beta-B fixtures.
+
+Use ONLY the new dedicated JUME Voice acceptance review endpoint:
+
+POST /api/dev/jume-voice-acceptance-review/session
+
+The Development flag is already enabled:
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED=true
+
+The operator is already authenticated through real Clerk in the current Development Preview.
+
+AUTHORITATIVE EXISTING ACCEPTANCE FIXTURE
+
+Creator:
+pilot-creator-6225c368-946b-4609-a7c3-413f6e84054b
+
+Creator slug:
+jume-voice-acceptance-105ff501
+
+Authorized Subscriber:
+pilot-subscriber-90aa7421-90b8-4e7b-b6d7-37975d33c5cf
+
+Relationship:
+jume-voice-acceptance-64dae753-7caf-4f94-9fec-ac7cdc811904
+
+Existing accepted Voice message:
+24ed3e1b-c183-435a-9d2d-d512e4f0282c
+
+Existing protected Voice media:
+6fa195de-a2c3-4da3-8ca9-c6db5b141702
+
+Do not create any new fixture data.
+
+PHASE 1 — SUBSCRIBER REVIEW ENTRY
+
+Using the CURRENT authenticated browser context, enter:
+
+POST /api/dev/jume-voice-acceptance-review/session
+
+JSON:
+{
+  "action": "enter",
+  "role": "voice_subscriber"
+}
+
+Use normal same-origin browser credentials.
+
+Verify the review session is active and resolves ONLY to the fixed authorized synthetic Subscriber.
+
+Do not expose cookie contents or authentication tokens.
+
+Open:
+
+/chat/jume-voice-acceptance-105ff501
+
+SUBSCRIBER UI ACCEPTANCE
+
+Verify the existing Voice message:
+
+24ed3e1b-c183-435a-9d2d-d512e4f0282c
+
+Check all of the following:
+
+- appears exactly once
+- correct chronological position
+- remains one normal conversation message
+- normal Creator identity/avatar
+- no separate Twin/AI/Human correspondent
+- visually integrated with existing conversation bubbles
+- play/pause control present
+- duration visible
+- `Personally recorded` displayed subtly
+- NO transcript control because transcript status is NOT_PROVIDED
+- no empty transcript region
+- no raw provenance
+- no protected-media ID displayed
+- no library asset ID displayed
+- no storage URL displayed
+- no download control
+- no waveform
+- no playback-speed control
+
+Verify surrounding existing Text/PHOTO/VIDEO messages remain unchanged in:
+- order
+- clustering
+- identity
+- presentation
+
+SUBSCRIBER PLAYBACK ACCEPTANCE
+
+Click Play exactly once.
+
+Verify the browser requests:
+
+/api/media/6fa195de-a2c3-4da3-8ca9-c6db5b141702
+
+Verify:
+
+- HTTP 200
+- Content-Type audio/wav
+- protected same-origin endpoint
+- player enters playing state
+- play/pause UI responds correctly
+- media remains inline
+- no public App Storage URL is exposed
+- existing Subscriber relationship/protected-media authorization is what grants access
+
+The accepted WAV fixture is intentionally silent.
+
+Do NOT judge success by audible sound.
+Use network/media/player state.
+
+PHASE 2 — EXIT SUBSCRIBER REVIEW
+
+Exit the dedicated JUME Voice review session using its existing exit action.
+
+Verify the review session is no longer active before changing roles.
+
+PHASE 3 — CREATOR REVIEW ENTRY
+
+Using the same authenticated JUME OPERATOR browser context, enter:
+
+POST /api/dev/jume-voice-acceptance-review/session
+
+JSON:
+{
+  "action": "enter",
+  "role": "voice_creator"
+}
+
+Verify the review session resolves ONLY to the fixed synthetic Voice Creator.
+
+Open:
+
+/creator/relationships/jume-voice-acceptance-64dae753-7caf-4f94-9fec-ac7cdc811904
+
+CREATOR UI ACCEPTANCE
+
+Verify the SAME existing Voice message:
+
+24ed3e1b-c183-435a-9d2d-d512e4f0282c
+
+Check:
+
+- appears exactly once
+- correct chronological position/alignment
+- uses the shared Voice player
+- duration visible
+- `Personally recorded` displayed subtly
+- no transcript control
+- no empty transcript region
+- no raw provenance
+- no protected-media/library/storage implementation details
+- no waveform
+- no playback-speed control
+- surrounding conversation remains intact
+
+Attempt Creator playback through the existing protected endpoint if existing authorization permits it.
+
+Do NOT broaden or change authorization if playback is denied.
+
+Record the actual result.
+
+PHASE 4 — RESPONSIVE ACCEPTANCE
+
+If browser viewport resizing is supported, inspect the Voice message at:
+
+1. current desktop width
+2. narrow/mobile-like width
+
+Verify:
+
+- no horizontal overflow
+- play/pause remains usable
+- duration remains readable
+- `Personally recorded` remains secondary/subtle
+- no empty transcript space
+- Voice message remains visually integrated with conversation
+- surrounding bubbles do not break
+
+PHASE 5 — CLEANUP
+
+Exit the voice_creator review session.
+
+Verify the dedicated JUME Voice review session is inactive.
+
+Keep the human Clerk operator signed in if normal browser state does so.
+
+Do not delete or modify the operator.
+
+STRICT NO-MUTATION BOUNDARY
+
+Do NOT:
+
+- modify source
+- modify tests
+- modify schema
+- modify database
+- create/update account_links
+- create/recreate Beta-B fixtures
+- modify Clerk users
+- modify Clerk configuration
+- expose passwords, tokens, or cookie contents
+- upload another Voice
+- create another message
+- modify App Storage
+- modify authorization
+- rerun Creator-Recorded Voice backend E2E
+- invoke a model
+- implement synthetic Voice
+- deploy
+- touch Production
+- run npm audit fix
+- fix creator-platform-readiness.test.ts
+- commit or push yet
+
+The only temporary state mutation permitted is creation and removal of the signed Development review-session cookie through the already-approved dedicated endpoint.
+
+REPORT ACTUAL EVIDENCE
+
+Report:
+
+1. Human JUME OPERATOR authentication confirmed
+2. voice_subscriber review entry result
+3. Subscriber page route
+4. Voice message rendering evidence
+5. Subscriber protected-media request status/content type
+6. Subscriber playback/player-state result
+7. Subscriber review exit result
+8. voice_creator review entry result
+9. Creator page route
+10. Creator Voice rendering evidence
+11. Creator playback result
+12. Desktop responsive result
+13. Narrow/mobile responsive result
+14. Final review-session cleanup result
+15. Confirmation no source/DB/schema/Clerk/Storage/Production mutation occurred
+16. Any UI defect observed
+
+Do not return another implementation or preflight report.
+
+If every required acceptance criterion passes, end exactly:
+
+MESSAGES_VOICE_UI_V1_ACCEPTED
+
+If the UI is reachable but a Voice UI requirement fails, end exactly:
+
+MESSAGES_VOICE_UI_V1_UI_ISSUE_FOUND
+
+If acceptance cannot actually be executed despite the authenticated operator, end exactly:
+
+MESSAGES_VOICE_UI_V1_ACCEPTANCE_BLOCKED
