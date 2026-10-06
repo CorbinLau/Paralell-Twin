@@ -1,0 +1,138 @@
+We have now confirmed the root cause of the JUME Voice Acceptance operator failure:
+
+- The current JUME Replit Preview uses the Replit-managed Users & Auth → Development identity store.
+- The historical Creator A identity exists in this store.
+- The previously created "JUME OPERATOR" belongs to a different Clerk instance and must never be used.
+- The application currently has /sign-in but no usable sign-up path because sign-up is intentionally hidden.
+- We need exactly one new dedicated operator identity created inside THIS application's actual Development Clerk identity store.
+
+Implement the smallest temporary Development-only signup path for this purpose.
+
+GOAL
+
+Allow the human operator to create exactly one new Clerk account through the current JUME Preview so that the account is guaranteed to belong to the same Development identity store used by the application.
+
+This is NOT a product signup feature.
+
+REQUIREMENTS
+
+1. Development only.
+
+The temporary signup route must be inaccessible outside:
+
+NODE_ENV === "development"
+
+Production must fail closed / return 404.
+
+2. Use the application's EXISTING ClerkProvider and existing Clerk configuration.
+
+Do not:
+- add another Clerk application
+- add another Clerk instance
+- change CLERK_PUBLISHABLE_KEY
+- change CLERK_SECRET_KEY
+- change Replit managed auth configuration
+- connect the external Clerk instance
+- create users through an unrelated Clerk Dashboard
+
+3. Add the smallest possible temporary route, preferably:
+
+/dev/operator-sign-up
+
+using Clerk's normal SignUp component.
+
+It must create the account through the SAME Clerk client already used by the JUME application.
+
+4. This route exists only to create the dedicated Development acceptance operator.
+
+Do not expose it in:
+- navigation
+- homepage
+- Discover
+- Creator UI
+- Subscriber UI
+- Production
+
+5. Do not modify:
+
+- Creator A
+- existing account_links
+- creators
+- subscribers
+- relationships
+- voice_creator
+- voice_subscriber
+- Voice records
+- protected media
+- Storage
+- schema
+- Production
+- existing authentication semantics
+
+6. Do NOT authorize the new user as JUME operator yet.
+
+Do NOT change:
+
+JUME_VOICE_ACCEPTANCE_OPERATOR_FINGERPRINT
+
+during this step.
+
+First the human must successfully create and authenticate the new account.
+
+7. Do not run Voice acceptance.
+Do not call the review-entry POST.
+Do not create a review cookie.
+
+8. Preserve all existing Development review harness security.
+
+9. Run only focused checks necessary to prove:
+
+- the temporary route compiles;
+- it is reachable in Development;
+- it uses the existing ClerkProvider/configuration;
+- Production path remains unavailable/fail-closed;
+- existing sign-in behavior is unchanged.
+
+Do not run npm audit fix.
+
+AFTER IMPLEMENTATION
+
+Give the human exact instructions:
+
+1. Open the current JUME Preview.
+2. Navigate to:
+
+/dev/operator-sign-up
+
+3. Create a NEW test account using an email address not already present in Replit Users & Auth → Development.
+
+Do NOT use:
+- corbin0903@gmail.com
+- jelly.fu.0208@gmail.com
+- beme.edu@gmail.com
+- corbinlau0903@gmail.com
+
+4. Complete Clerk verification if required.
+
+5. Confirm the browser is signed in.
+
+6. Return to:
+
+Replit → Users & Auth → Users → Development
+
+and verify that the new user appears there with a recent Last logged in timestamp.
+
+At that point STOP.
+
+Do not calculate or pin the fingerprint until the human confirms the new user exists in the correct Development store.
+
+Report:
+- files changed;
+- exact temporary route;
+- Development guard;
+- tests/checks performed;
+- confirmation that no existing identity or JUME data was modified.
+
+End exactly:
+
+JUME_DEV_OPERATOR_SIGNUP_READY
