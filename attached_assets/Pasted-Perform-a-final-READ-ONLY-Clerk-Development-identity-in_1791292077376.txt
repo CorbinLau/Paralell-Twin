@@ -1,0 +1,97 @@
+Perform a final READ-ONLY Clerk Development identity/instance reconciliation for JUME Voice Acceptance.
+
+Do not modify source, environment variables, Clerk users, Clerk configuration, database, Storage, Production, Git, or the Voice acceptance harness.
+
+Known evidence:
+
+1. Clerk Dashboard currently shows a Development user:
+
+   Display name:
+   JUME OPERATOR
+
+   Clerk User ID:
+   user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+   Primary verified email:
+   corbin0903@gmail.com
+
+   Status:
+   Never active
+
+   OAuth page:
+   No active OAuth grants
+
+2. The dedicated JUME Voice acceptance harness correctly pins the full SHA-256 fingerprint for that User ID:
+
+   ef2b305b4c254ed3257a3a927dc83cf25473a9cd0ae20c1abdab0087473b60c9
+
+3. However, when the human signs into the JUME Development Preview using:
+
+   corbin0903@gmail.com
+
+   the browser-side Clerk SDK reports that same email but the authenticated Clerk user fingerprint is:
+
+   8b5140631824660a8d1fa091eec4a90b0c6a933bc189f12891634e2a01155452
+
+4. That fingerprint corresponds to the repository's historical Creator A identity, not JUME OPERATOR.
+
+5. Therefore the Preview browser is definitely NOT authenticating as the pinned JUME OPERATOR, even though Clerk client-side reports the same email.
+
+6. The JUME OPERATOR Dashboard record remains "Never active", strongly confirming that the recent Preview logins did not activate that record.
+
+Task:
+
+A. Identify every Clerk application/instance identifier that can be safely derived WITHOUT printing secret key values:
+   - from the Development publishable key, extract only any non-secret instance/frontend hostname or instance identifier that is intentionally encoded in the publishable key, if supported;
+   - from runtime/Clerk SDK configuration;
+   - from Replit managed Clerk metadata;
+   - from source configuration.
+
+Do NOT print CLERK_SECRET_KEY or full sensitive credential material.
+
+B. Determine whether the JUME Development Preview is definitely using the same Clerk Development instance represented by the Dashboard screenshots, or whether there is evidence of two different Clerk Development instances/configurations.
+
+C. Search the repository read-only for:
+   - historical Creator A Clerk identity setup;
+   - CREATOR_A_FINGERPRINT;
+   - any old Clerk publishable-key/instance references;
+   - account-link provisioning documentation;
+   - any test/review fixture that could explain why the human email became associated with Creator A.
+
+D. Determine whether a single Clerk instance could contain two distinct users associated with the same primary email under the current Clerk configuration, or whether the evidence instead implies different Clerk instances / historical identity migration.
+
+Do not change Clerk settings to test this.
+
+E. Inspect whether VITE_CLERK_PUBLISHABLE_KEY, CLERK_PUBLISHABLE_KEY, middleware, ClerkProvider, or Replit managed integration could cause client and server/browser contexts to reference different Clerk instances.
+
+Do not reveal full key values. Compare safe fingerprints or non-secret instance identifiers only.
+
+F. Do NOT query or mutate the JUME database unless absolutely necessary. This diagnosis is primarily about Clerk identity/instance configuration.
+
+G. Do NOT:
+   - change the operator fingerprint;
+   - authorize the historical Creator A as operator;
+   - delete or merge Clerk users;
+   - change email addresses;
+   - reset passwords;
+   - create users or sessions;
+   - run the Voice acceptance POST;
+   - create review cookies;
+   - modify the Development flag;
+   - touch Production.
+
+Report:
+
+1. Clerk instance used by Development Preview, using only safe non-secret identifiers.
+2. Clerk instance represented by available Replit/managed configuration, if determinable.
+3. Whether SAME_INSTANCE is proven, DIFFERENT_INSTANCE is proven, or INSTANCE_MATCH_INCONCLUSIVE.
+4. What historical Creator A represents and why its fingerprint appears in the Preview session.
+5. Whether duplicate same-email users inside one instance are technically plausible under the observed configuration.
+6. The single most likely root cause.
+7. The smallest safe corrective action.
+
+End with exactly one of:
+
+JUME_CLERK_SAME_INSTANCE_IDENTITY_CONFLICT
+JUME_CLERK_DIFFERENT_INSTANCE_CONFIRMED
+JUME_CLERK_INSTANCE_RECONCILIATION_INCOMPLETE
