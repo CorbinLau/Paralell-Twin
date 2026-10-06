@@ -33,3 +33,8 @@ externalPort = 80
 
 [objectStorage]
 defaultBucketID = "replit-objstore-71d93c76-7b3f-45b4-9571-2f6da20c9e1c"
+
+[userenv]
+
+[userenv.development]
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED = "true"
