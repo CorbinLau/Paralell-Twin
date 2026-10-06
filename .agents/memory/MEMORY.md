@@ -2,6 +2,7 @@
 - [Canon authority across reply stages](canon-authority.md) — editable identity must govern generation, response checks, fallbacks, and memory context together.
 - [Next build/dev cache collision](next-build-dev-cache.md) — a production build can invalidate live Next.js dev chunks; restart and smoke-test afterward.
 - [Managed Clerk in Next.js](managed-clerk-next.md) — Replit-provisioned key names differ from Next defaults; avoid dynamic secret-key middleware options and old Clerk UI components.
+- [JUME Voice operator identity](jume-voice-operator-identity.md) — pin only a dedicated human operator from this Repl’s Development tenant, never a synthetic actor or another instance’s account.
 - [Creator content permissions](creator-content-permissions.md) — keep audience and Twin autonomy separate; legacy Human-only audience means Creator-only visibility.
 - [App Storage provisioning](app-storage-provisioning.md) — the Replit object-storage SDK needs a project bucket created in App Storage; installing the package alone does not provision one.
 - [Creator sentiment provenance](creator-sentiment-provenance.md) — require human Creator evidence and distinguish real offline commitments from hypothetical travel talk.

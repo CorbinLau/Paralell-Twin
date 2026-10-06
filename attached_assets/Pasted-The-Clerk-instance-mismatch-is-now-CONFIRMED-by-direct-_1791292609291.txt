@@ -1,0 +1,101 @@
+The Clerk instance mismatch is now CONFIRMED by direct human inspection.
+
+Authoritative evidence:
+
+The Replit project itself, under:
+
+Users & Auth → Development
+
+shows the actual Development identity store used by JUME Preview.
+
+It contains:
+
+- corbin0903@gmail.com
+- an existing historical Clerk user whose current Preview session hashes to:
+  8b5140631824660a8d1fa091eec4a90b0c6a933bc189f12891634e2a01155452
+- this user has a recent "Last logged in" timestamp
+
+This is the historical Creator A identity.
+
+The separately viewed Clerk Dashboard record:
+
+JUME OPERATOR
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+corbin0903@gmail.com
+Never active
+
+belongs to a different Clerk instance and MUST NOT be used by this Replit Development acceptance harness.
+
+Goal:
+
+Prepare the smallest safe correction to the Development-only JUME Voice Acceptance operator identity.
+
+Constraints:
+
+1. Do NOT authorize the historical Creator A identity as the acceptance operator.
+2. Do NOT modify or delete Creator A.
+3. Do NOT modify existing Creator/Subscriber synthetic acceptance actors.
+4. Do NOT modify account_links, relationships, Voice records, protected media, Storage, schema, or Production.
+5. Do NOT touch Production Clerk/Auth.
+6. Do NOT change the role model:
+   human operator remains separate from:
+   - voice_creator
+   - voice_subscriber
+7. Do NOT run Voice UI acceptance yet.
+8. Do NOT run the acceptance POST until the new operator identity is confirmed.
+9. Do NOT expose passwords, tokens, cookies, secret keys, or session material.
+
+First inspect the current Development-only operator harness implementation and determine exactly what must change to replace the invalid cross-instance pinned operator with a dedicated operator from THIS Replit project's actual Users & Auth → Development identity store.
+
+Preferred correction:
+
+Create or use a NEW dedicated Development-only operator identity in the CURRENT Replit Clerk Development instance, using an email address that is not already present in this Development user list.
+
+Do not reuse:
+- corbin0903@gmail.com
+- jelly.fu.0208@gmail.com
+- beme.edu@gmail.com
+- corbinlau0903@gmail.com
+or any existing Development identity.
+
+If the available Replit/Clerk tooling cannot safely create that user without human interaction, STOP and give the human the exact minimal UI steps to create it in:
+
+Replit → Users & Auth → Development
+
+After creation, we need only:
+
+- the new non-secret Clerk User ID;
+- its full SHA-256 fingerprint;
+- confirmation that it belongs to THIS Development identity store.
+
+Then update ONLY the Development-only JUME Voice Acceptance harness's pinned operator fingerprint to that new fingerprint.
+
+Preserve:
+- Development-only gate;
+- JUME_DEV_ACCEPTANCE_REVIEW_ENABLED exact true requirement;
+- same-origin protection;
+- real Clerk authentication;
+- strict voice_creator / voice_subscriber role allowlist;
+- signed HttpOnly review cookie;
+- fixture preflight;
+- downstream Creator/Subscriber/protected-media authorization;
+- Production fail-closed behavior.
+
+Add/update focused tests only if required by the fingerprint change.
+
+Do not weaken authorization merely to make acceptance pass.
+
+Report:
+
+1. Whether a dedicated operator already exists in the CURRENT Replit Development identity store.
+2. If not, whether safe automated creation is available.
+3. If human creation is required, give exact minimal steps and STOP before modifying the harness.
+4. If an operator can be safely established, report its non-secret Clerk User ID and calculated SHA-256 fingerprint.
+5. State exactly which harness constant/file would need updating.
+6. Confirm historical Creator A remains untouched and unauthorized as operator.
+
+End with exactly one of:
+
+JUME_VOICE_OPERATOR_HUMAN_CREATION_REQUIRED
+JUME_VOICE_OPERATOR_READY_TO_PIN
+JUME_VOICE_OPERATOR_CORRECTION_BLOCKED
