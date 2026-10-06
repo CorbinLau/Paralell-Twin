@@ -1,0 +1,197 @@
+Resume the blocked JUME Voice Acceptance operator reconciliation.
+
+The human has now manually confirmed the newly created dedicated operator in:
+
+Replit → Users & Auth → Users → Development
+
+The exact non-secret Clerk User ID shown for that newly created operator is:
+
+user_3KK5DhjaFD7I5bgSzvn5uPhgTq5
+
+Treat this human confirmation as authoritative evidence that this User ID belongs to the CURRENT Replit-managed Development identity store used by the JUME Preview.
+
+Do NOT perform any further operator discovery.
+
+GOAL
+
+Calculate the exact full SHA-256 fingerprint of this Clerk User ID, verify that it is distinct from all excluded identities, update ONLY the dedicated JUME Voice Acceptance operator pin, and verify the harness.
+
+Do NOT run final Voice UI acceptance yet.
+
+PHASE 1 — CALCULATE AND VERIFY
+
+Using a deterministic local SHA-256 implementation, calculate:
+
+SHA256("user_3KK5DhjaFD7I5bgSzvn5uPhgTq5")
+
+Use the exact UTF-8 string above with:
+- no whitespace;
+- no newline;
+- no quotes included in the hashed value.
+
+Report the full lowercase 64-character hexadecimal digest as:
+
+NEW_OPERATOR_FINGERPRINT
+
+Then verify that it is NOT equal to:
+
+1. The stale cross-instance operator fingerprint:
+
+ef2b305b4c254ed3257a3a927dc83cf25473a9cd0ae20c1abdab0087473b60c9
+
+2. Historical Creator A:
+
+8b5140631824660a8d1fa091eec4a90b0c6a933bc189f12891634e2a01155452
+
+Also compare against the fixed Clerk User IDs for:
+- voice_creator;
+- voice_subscriber;
+- unauthorized synthetic subscriber;
+
+using the same SHA-256 algorithm.
+
+The dedicated operator must be distinct from all of them.
+
+Do not expose any passwords, tokens, cookies, sessions, or secret keys.
+
+PHASE 2 — UPDATE ONLY THE PIN
+
+If and only if all identity-separation checks pass:
+
+Update:
+
+JUME_VOICE_ACCEPTANCE_OPERATOR_FINGERPRINT
+
+in:
+
+lib/jumeVoiceAcceptanceReviewSession.ts
+
+to the new full SHA-256 fingerprint.
+
+Do not change any other authorization semantics.
+
+Preserve:
+- NODE_ENV Development-only enforcement;
+- exact JUME_DEV_ACCEPTANCE_REVIEW_ENABLED=true requirement;
+- real Clerk auth();
+- same-origin protection;
+- strict voice_creator / voice_subscriber role allowlist;
+- signed HttpOnly review cookie;
+- four-hour expiry;
+- fixed synthetic actor mapping;
+- exact account-link and relationship preflight;
+- downstream Creator/Subscriber/protected-media authorization;
+- Production fail-closed behavior.
+
+The human operator must NOT receive a JUME account_link.
+
+PHASE 3 — VERIFY TEMPORARY SIGNUP REMOVAL
+
+The temporary route was already removed:
+
+app/dev/operator-sign-up/[[...operator-sign-up]]/page.tsx
+
+Verify it remains absent.
+
+Do not recreate it.
+
+PHASE 4 — TEST
+
+Run the focused deterministic review harness tests, including:
+
+- new operator accepted;
+- stale cross-instance operator rejected;
+- historical Creator A rejected;
+- arbitrary authenticated identity rejected;
+- voice_creator role accepted only through the operator;
+- voice_subscriber role accepted only through the operator;
+- malformed/unexpected roles rejected;
+- Development flag enforcement;
+- Production fail-closed behavior;
+- same-origin enforcement;
+- review cookie signing/verification;
+- actor isolation;
+- protected-media authorization regression where relevant.
+
+Also run:
+
+npx tsc --noEmit
+
+git diff --check
+
+Do not run npm audit fix.
+
+PHASE 5 — DEVELOPMENT RUNTIME
+
+Because the operator pin changed, restart only the existing Development runtime using the existing workflow.
+
+Verify:
+- Next.js reaches Ready;
+- GET / returns normally;
+- GET /sign-in remains available;
+- /dev/operator-sign-up remains unavailable.
+
+Do NOT:
+- enter voice_subscriber;
+- enter voice_creator;
+- call the acceptance POST;
+- create a review cookie;
+- request protected Voice media;
+- upload Voice;
+- create a message;
+- run final Messages Voice UI acceptance.
+
+STRICT NON-GOALS
+
+Do not modify:
+- schema;
+- database data;
+- account_links;
+- Creator A;
+- voice_creator;
+- voice_subscriber;
+- unauthorized subscriber;
+- relationship fixture;
+- Voice records;
+- protected media;
+- Storage;
+- Clerk users;
+- Clerk configuration;
+- Clerk keys;
+- Production;
+- Messages UI;
+- Voice implementation;
+- synthetic Voice;
+- deployment.
+
+FINAL REPORT
+
+Report:
+
+1. Confirmed new operator Clerk User ID.
+2. Exact new full SHA-256 fingerprint.
+3. Separation results versus:
+   - stale operator;
+   - Creator A;
+   - voice_creator;
+   - voice_subscriber;
+   - unauthorized synthetic subscriber.
+4. Exact source file changed.
+5. Confirmation only the operator pin changed for the harness.
+6. Confirmation temporary signup route remains absent.
+7. Focused test results.
+8. TypeScript result.
+9. git diff --check result.
+10. Development runtime result.
+11. Confirmation no review session/cookie was created and final Voice UI acceptance was NOT run.
+12. Confirmation DB, Storage, Clerk configuration/users, Production and JUME data were untouched.
+
+If any identity comparison fails, STOP before changing the pin.
+
+End exactly one of:
+
+JUME_VOICE_OPERATOR_RECONCILED
+
+or
+
+JUME_VOICE_OPERATOR_RECONCILIATION_BLOCKED
