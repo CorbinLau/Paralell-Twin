@@ -1,0 +1,97 @@
+Perform a READ-ONLY diagnosis of the JUME Development Clerk sign-in/session issue.
+
+Current observed evidence:
+
+- A human created a Development Clerk user named JUME OPERATOR.
+- The intended operator Clerk user is the one whose full SHA-256 fingerprint is already pinned by the dedicated JUME Voice acceptance harness.
+- The human reset that user's password in Clerk Dashboard.
+- In a fresh Chrome Incognito window, the human opened the JUME Development Preview `/sign-in`, entered the JUME OPERATOR email and the newly reset password, and completed the apparent sign-in flow.
+- The browser returned to the JUME application.
+- However, in that same browser context:
+
+    window.Clerk exists,
+    but after `await window.Clerk.load()`,
+    `window.Clerk.user?.id` is absent.
+
+  The browser-side diagnostic therefore returned:
+
+    NO_AUTHENTICATED_CLERK_USER
+
+- Clerk Dashboard also still shows no Last signed in timestamp for JUME OPERATOR.
+- Do not assume the human failed to enter the credentials correctly.
+- Do not run the Voice acceptance POST again yet.
+
+Goal:
+
+Determine why the apparent successful `/sign-in` flow does not result in an active Clerk user/session in the JUME Development Preview.
+
+READ ONLY ONLY.
+
+Do NOT:
+- modify source
+- modify Clerk configuration
+- create/delete/update Clerk users
+- create/revoke Clerk sessions
+- modify environment variables
+- modify `.replit`
+- modify database data or schema
+- query or rebuild the Voice acceptance fixture unless strictly necessary to understand Clerk initialization
+- touch Storage
+- touch Production
+- deploy
+- commit or push
+- expose Clerk user IDs, cookies, session IDs, tokens, secrets, passwords, or OTPs
+
+Inspect:
+
+1. `app/sign-in/[[...sign-in]]/page.tsx`
+   - how `<SignIn>` is configured
+   - routing mode
+   - redirect / fallback redirect behavior
+   - whether sign-up/social/password behavior is customized
+
+2. Root Clerk integration:
+   - `ClerkProvider`
+   - middleware
+   - Clerk environment-variable names used by this repository
+   - whether the browser bundle and server are using the same Development Clerk instance
+
+3. Determine whether the current `/sign-in` implementation can visually return the user to JUME without an active Clerk session.
+
+4. Inspect relevant Development runtime logs for the most recent sign-in navigation only if this can be done without exposing credentials/tokens.
+
+5. Inspect whether the JUME home page's avatar / Account UI is conditional on actual Clerk authentication or can render when unauthenticated. Explain why the page appeared signed in even though `window.Clerk.user` was absent.
+
+6. Check whether Clerk middleware/session handling covers the Development Preview hostname correctly.
+
+7. Check for any mismatch between:
+   - publishable key expected by the client
+   - secret key expected by the server
+   - repository-specific `CLERK_PUBLISHABLE_KEY` handling
+   - standard `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
+   - Development Preview runtime environment
+
+Do not print secret values. Report only whether each relevant key exists, which variable name the code consumes, and whether the client/server appear to belong to the same Clerk Development instance.
+
+8. Determine the smallest evidence-backed root cause or, if not yet determinable, the smallest safe next human diagnostic.
+
+Do not change anything even if the fix appears obvious.
+
+Report:
+
+A. `/sign-in` implementation
+B. ClerkProvider/client initialization
+C. server-side Clerk initialization
+D. middleware/session handling
+E. whether home-page Account/avatar proves authentication
+F. whether client and server appear to use the same Clerk Development instance
+G. most likely reason `window.Clerk.user` is absent after the apparent sign-in
+H. smallest safe next step
+
+End with exactly one:
+
+JUME_CLERK_SESSION_ROOT_CAUSE_FOUND
+
+or
+
+JUME_CLERK_SESSION_DIAGNOSIS_INCOMPLETE
