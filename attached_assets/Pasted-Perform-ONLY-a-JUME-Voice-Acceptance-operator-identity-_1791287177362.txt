@@ -1,0 +1,136 @@
+Perform ONLY a JUME Voice Acceptance operator identity verification.
+
+Do NOT enter voice_subscriber or voice_creator.
+Do NOT create a review session.
+Do NOT run UI acceptance.
+Do NOT modify source, database, Clerk, schema, Storage, environment variables, or Production.
+
+AUTHORITATIVE HUMAN OPERATOR
+
+Clerk Development User ID:
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+Display name:
+JUME OPERATOR
+
+Login email:
+corbin0903@gmail.com
+
+The dedicated JUME Voice acceptance harness was implemented to authorize this operator using its SHA-256 identity fingerprint rather than storing the raw Clerk User ID.
+
+The human has now explicitly signed in through the Development /sign-in flow using the JUME OPERATOR email and password.
+
+IMPORTANT
+
+A historical Account Access / Beta-B development page currently displays:
+
+Authenticated identity fingerprint:
+8b5140631824660a
+
+Do NOT assume that this historical page is authoritative for the dedicated JUME Voice acceptance harness.
+
+We need to determine exactly what that fingerprint represents and whether the dedicated JUME Voice acceptance operator is configured correctly.
+
+TASK
+
+1. Inspect the current implementation, especially:
+
+- lib/jumeVoiceAcceptanceReviewSession.ts
+- app/api/dev/jume-voice-acceptance-review/session/route.ts
+
+and any directly referenced fingerprint helper necessary to understand the calculation.
+
+2. Using the SAME fingerprint algorithm used by the application, calculate the expected non-secret fingerprint for this exact Clerk Development User ID:
+
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+Report the expected fingerprint.
+
+3. Report the exact operator fingerprint currently pinned by the dedicated JUME Voice acceptance implementation.
+
+Do not expose the raw Clerk User ID from source if the implementation intentionally stores only its fingerprint; the authoritative User ID has already been supplied in this instruction solely for verification.
+
+4. Compare:
+
+A. calculated fingerprint for:
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+B. fingerprint pinned by the dedicated JUME Voice acceptance harness
+
+C. historical Account Access page fingerprint:
+8b5140631824660a
+
+State clearly whether A = B, A = C, or neither.
+
+5. Determine what `8b5140631824660a` represents in the current repository.
+
+Specifically check whether it corresponds to:
+- historical CREATOR_A_FINGERPRINT
+- the new JUME OPERATOR
+- both due to the same fingerprint calculation
+- or something else
+
+Do not guess.
+
+6. If the dedicated JUME Voice acceptance route supports a safe read-only/preflight GET that does NOT create a review session or cookie, use it only if the currently authenticated Preview browser context is actually available to you.
+
+If the Agent workspace cannot observe or reuse the already-authenticated Preview browser session, say:
+
+CURRENT_BROWSER_SESSION_NOT_OBSERVABLE
+
+Do not simulate authentication.
+Do not create a Clerk session.
+Do not use credentials.
+Do not call the review-entry POST.
+
+7. Confirm that the JUME OPERATOR:
+
+- does not require a JUME account_links row
+- is only authorization to activate the Development acceptance harness
+- must remain separate from voice_creator and voice_subscriber synthetic review targets
+
+8. Confirm the current Development flag status if it can be read without mutation:
+
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED=true
+
+9. Make ZERO changes.
+
+Do NOT:
+- edit source
+- edit tests
+- edit .replit
+- change environment variables
+- create account_links
+- create review cookies
+- create Clerk sessions
+- enter a review role
+- access protected Voice media
+- run UI acceptance
+- mutate database
+- modify Storage
+- deploy
+- commit
+- push
+- touch Production
+
+REPORT
+
+Return:
+
+1. calculated JUME OPERATOR fingerprint
+2. fingerprint pinned by dedicated Voice acceptance harness
+3. meaning of 8b5140631824660a
+4. comparison result
+5. whether the current authenticated browser session is observable
+6. Development flag status
+7. confirmation operator requires no account_links
+8. confirmation zero changes were made
+9. exact next action based on the result
+
+End with exactly one:
+
+JUME_OPERATOR_SESSION_CONFIRMED
+
+JUME_OPERATOR_SESSION_MISMATCH
+
+JUME_OPERATOR_SESSION_NOT_OBSERVABLE
