@@ -1,0 +1,117 @@
+Diagnose ONLY the 403 STOP returned by the dedicated JUME Voice Acceptance review endpoint.
+
+CURRENT OBSERVED EVIDENCE
+
+A human used the actual Development Preview browser and executed:
+
+POST /api/dev/jume-voice-acceptance-review/session
+
+with:
+
+{
+  "action": "enter",
+  "role": "voice_subscriber"
+}
+
+The browser received:
+
+HTTP 403
+{
+  "status": "STOP"
+}
+
+No review role was entered.
+
+AUTHORITATIVE OPERATOR
+
+Clerk Development User ID:
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+Expected full SHA-256 operator fingerprint:
+ef2b305b4c254ed3257a3a927dc83cf25473a9cd0ae20c1abdab0087473b60c9
+
+The dedicated harness is already confirmed to pin exactly that fingerprint.
+
+The historical fingerprint:
+8b5140631824660a
+
+belongs to the old CREATOR_A_FINGERPRINT path and is NOT authoritative for this harness.
+
+Development flag is confirmed:
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED=true
+
+TASK
+
+Perform a READ-ONLY diagnosis of exactly which fail-closed condition can produce the observed HTTP 403 {"status":"STOP"}.
+
+Inspect:
+
+- app/api/dev/jume-voice-acceptance-review/session/route.ts
+- lib/jumeVoiceAcceptanceReviewSession.ts
+- directly referenced helpers only as necessary
+
+Trace the POST request gate-by-gate in execution order.
+
+Report:
+
+1. Every condition that can return HTTP 403 + {"status":"STOP"} for:
+   action="enter"
+   role="voice_subscriber"
+
+2. Which conditions have already been ruled out by the known evidence.
+
+3. Which condition or conditions remain plausible.
+
+4. Whether the endpoint can distinguish:
+   - wrong authenticated Clerk operator
+   - same-origin failure
+   - Development flag failure
+   - synthetic actor/account-link validation failure
+   - acceptance relationship validation failure
+   - token/session creation failure
+   - any other gate
+
+5. Determine whether actor/account-link/relationship preflight happens before or after operator authorization.
+
+6. If Development database state can be checked READ-ONLY without changing anything, verify:
+   - fixed voice_creator account link
+   - fixed voice_subscriber account link
+   - exact acceptance relationship
+   - Creator ownership
+   Do not repair anything.
+
+7. Do NOT attempt authentication.
+Do NOT create a Clerk session.
+Do NOT enter a review role.
+Do NOT call the mutating review-entry POST.
+Do NOT create a review cookie.
+Do NOT modify source.
+Do NOT modify tests.
+Do NOT modify .replit.
+Do NOT modify environment variables.
+Do NOT modify database.
+Do NOT modify Clerk.
+Do NOT modify Storage.
+Do NOT deploy.
+Do NOT commit or push.
+Do NOT touch Production.
+
+IMPORTANT
+
+Do not simply report "STOP".
+
+Identify the exact code branch or smallest set of branches that can explain this 403.
+
+If the code intentionally collapses several failures into the same STOP response and the actual failing branch cannot be determined without observing the authenticated browser request, say that explicitly.
+
+Do not weaken any security gate and do not propose bypassing Clerk authentication.
+
+At the end give ONE smallest safe next diagnostic action that the human can perform in the already-authenticated Preview browser, if needed.
+
+End exactly with one:
+
+JUME_VOICE_REVIEW_STOP_CAUSE_IDENTIFIED
+
+JUME_VOICE_REVIEW_STOP_NARROWED
+
+JUME_VOICE_REVIEW_STOP_NOT_DISTINGUISHABLE
