@@ -1,0 +1,192 @@
+Implement the smallest safe Development-only JUME acceptance-operator patch.
+
+AUTHORITATIVE HUMAN OPERATOR
+
+A real human-signable Clerk Development user has now been created manually:
+
+Clerk User ID:
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+Display name:
+JUME OPERATOR
+
+This user exists ONLY to authorize entry into Development acceptance tooling.
+
+It is NOT:
+- a JUME Creator
+- a JUME Subscriber
+- a review target
+- an owner of the Voice acceptance relationship
+
+Do NOT create an account_links row for it.
+
+ARCHITECTURAL CONTRACT
+
+Separate:
+
+1. OPERATOR AUTHORIZATION
+   The real Clerk user who is allowed to activate Development acceptance mode.
+
+2. REVIEW TARGET
+   The fixed synthetic JUME actor used by the application during acceptance.
+
+Required flow:
+
+real Clerk auth as:
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+→ Development-only review entry
+
+→ fixed role:
+   voice_subscriber
+   OR
+   voice_creator
+
+→ existing synthetic target identity resolution
+
+→ normal downstream JUME authorization
+
+The operator must NOT become the resolved JUME actor.
+
+IMPLEMENTATION SCOPE
+
+Make the smallest source change required so that the JUME Voice acceptance path accepts exactly:
+
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+as its authorized human operator.
+
+The historical Beta-B review path must retain its existing behavior and semantics.
+
+Do NOT recreate or repair the missing Beta-B Development fixture.
+
+Likely files:
+
+- app/api/dev/subscriber-review/route.ts
+- lib/devSubscriberReviewSession.ts
+- focused review-session tests
+
+Avoid changing lib/actor.ts unless technically necessary.
+
+SECURITY REQUIREMENTS
+
+The JUME Voice review path must require ALL of:
+
+- NODE_ENV === "development"
+- JUME_DEV_ACCEPTANCE_REVIEW_ENABLED === "true"
+- real Clerk auth()
+- authenticated Clerk user ID exactly equals:
+  user_3KJmgv37wYsDdnasMQt4ybY8NX3
+- same-origin entry
+- signed HttpOnly review cookie
+- existing expiry behavior
+- fixed allowlisted review roles only:
+  voice_subscriber
+  voice_creator
+- exact synthetic target account-link validation
+- exact acceptance relationship validation
+- normal downstream Creator ownership authorization
+- normal downstream Subscriber relationship authorization
+- normal protected-media authorization
+
+Production must fail closed.
+
+Do NOT accept from the request:
+- operator Clerk IDs
+- Creator IDs
+- Subscriber IDs
+- relationship IDs
+- arbitrary target identities
+
+The request may select only the already-fixed allowed role:
+voice_subscriber
+or
+voice_creator.
+
+IMPORTANT OPERATOR RULE
+
+Do NOT require the JUME OPERATOR user to have an account_links row.
+
+The operator authorizes the Development review mechanism.
+The synthetic target actor continues to be validated through its own account link and relationship.
+
+LEGACY BETA-B
+
+Preserve the historical Beta-B path.
+
+Do not change its fingerprint semantics merely to make its currently missing Development fixture pass.
+
+Do not fix:
+tests/creator-platform-readiness.test.ts
+
+That unrelated missing fixture remains separate.
+
+TESTS
+
+Add/update focused tests proving at minimum:
+
+1. Exact JUME OPERATOR can enter voice_subscriber when Development flag is enabled.
+2. Exact JUME OPERATOR can enter voice_creator when Development flag is enabled.
+3. JUME OPERATOR does not require account_links.
+4. Another authenticated Clerk user cannot enter either JUME Voice role.
+5. Missing authentication fails.
+6. Disabled JUME_DEV_ACCEPTANCE_REVIEW_ENABLED fails.
+7. Non-Development/Production fails closed.
+8. Arbitrary/request-supplied actor or relationship IDs remain rejected.
+9. Synthetic target account-link mismatch fails.
+10. Acceptance relationship mismatch fails.
+11. Review cookie remains signed, HttpOnly, and expiring.
+12. Historical Beta-B behavior remains unchanged.
+13. Normal actor/protected-media authorization tests remain passing.
+
+Run focused tests only as necessary plus:
+
+npx tsc --noEmit
+git diff --check
+
+Do NOT run npm audit fix.
+
+STATE BOUNDARIES
+
+Do NOT:
+- mutate database
+- create/modify Clerk users
+- create Clerk sessions
+- modify Clerk configuration
+- modify schema
+- modify App Storage
+- upload Voice
+- create messages
+- rerun Voice backend E2E
+- deploy
+- touch Production
+- modify the JUME OPERATOR account
+- create account_links for JUME OPERATOR
+- run final UI acceptance yet
+
+The Development flag is already enabled:
+
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED=true
+
+Do not broaden its scope.
+
+After implementation, restart the existing Development application workflow if required for source changes.
+
+REPORT
+
+Return:
+
+1. files changed
+2. exact operator authorization behavior
+3. confirmation operator remains separate from review target
+4. security gates retained
+5. focused test results
+6. TypeScript result
+7. diff-check result
+8. Development runtime result
+9. confirmation no DB/Clerk/schema/storage/Production mutation occurred
+10. exact safe next step for human login and final UI acceptance
+
+End exactly:
+
+JUME_HUMAN_ACCEPTANCE_OPERATOR_IMPLEMENTED
