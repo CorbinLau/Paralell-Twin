@@ -5,7 +5,7 @@ import { getDb } from "./db";
 export const JUME_VOICE_ACCEPTANCE_REVIEW_COOKIE = "jume-voice-acceptance-review";
 export const JUME_VOICE_ACCEPTANCE_REVIEW_TTL_SECONDS = 4 * 60 * 60;
 export const JUME_VOICE_ACCEPTANCE_OPERATOR_FINGERPRINT =
-  "ef2b305b4c254ed3257a3a927dc83cf25473a9cd0ae20c1abdab0087473b60c9";
+  "9a271d43ff1ef6603de7896e3305d1cfe74c97686e05d03052fbaaaddda2966e";
 export const JUME_VOICE_ACCEPTANCE_TARGET = {
   creatorId: "pilot-creator-6225c368-946b-4609-a7c3-413f6e84054b",
   creatorSlug: "jume-voice-acceptance-105ff501",
