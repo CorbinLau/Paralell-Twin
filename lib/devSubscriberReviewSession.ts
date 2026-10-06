@@ -7,6 +7,7 @@ import {
   identityFingerprint,
   SUBSCRIBER_B_ID,
 } from "@/lib/subscriberALinkPreflight";
+import { resolveJumeVoiceAcceptanceActor } from "./jumeVoiceAcceptanceReviewSession";
 
 export const DEV_SUBSCRIBER_REVIEW_COOKIE = "dev-subscriber-review";
 export const DEV_SUBSCRIBER_REVIEW_TTL_SECONDS = 4 * 60 * 60;
@@ -182,6 +183,14 @@ export async function diagnoseDevSubscriberReviewSession(operatorUserId: string)
 
 export async function resolveDevSubscriberReviewUserId(operatorUserId: string): Promise<string | null> {
   if (process.env.NODE_ENV !== "development") return null;
+
+  const jumeVoiceReview = await resolveJumeVoiceAcceptanceActor(operatorUserId);
+  if (jumeVoiceReview.status === "INVALID") {
+    throw new InvalidDevSubscriberReviewSessionError(
+      "The Development JUME Voice review session no longer matches its fixed acceptance target.",
+    );
+  }
+  if (jumeVoiceReview.status === "ACTIVE") return jumeVoiceReview.userId;
 
   let token: string | undefined;
   try {
