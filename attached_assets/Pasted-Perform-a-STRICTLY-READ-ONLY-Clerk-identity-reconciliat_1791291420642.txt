@@ -1,0 +1,137 @@
+Perform a STRICTLY READ-ONLY Clerk identity reconciliation for the JUME Voice Acceptance Development environment.
+
+Do not modify source code, tests, environment variables, Clerk users, passwords, sessions, account links, database rows, Storage, Production, deployment, or Git state.
+
+Known evidence:
+
+1. Clerk Dashboard currently shows a Development user:
+
+   Name:
+   JUME OPERATOR
+
+   Email:
+   corbin0903@gmail.com
+
+   Dashboard User ID:
+   user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+2. SHA-256 of that Dashboard User ID was previously calculated as:
+
+   ef2b305b4c254ed3257a3a927dc83cf25473a9cd0ae20c1abdab0087473b60c9
+
+3. The dedicated JUME Voice acceptance harness is pinned to that full fingerprint.
+
+4. In the actual Replit Development Preview browser, after:
+   - fully signing out,
+   - confirming window.Clerk.user was absent,
+   - signing in again with corbin0903@gmail.com and its newly reset password,
+
+   window.Clerk reports:
+
+   CURRENT_EMAIL: corbin0903@gmail.com
+
+   but SHA-256(window.Clerk.user.id) is:
+
+   8b5140631824660a8d1fa091eec4a90b0c6a933bc189f12891634e2a01155452
+
+5. The prefix:
+
+   8b5140631824660a
+
+   is also the repository's historical CREATOR_A_FINGERPRINT.
+
+6. The browser request is same-origin:
+   the POST Request URL host and browser Origin are the same Replit Preview hostname.
+
+7. The JUME Voice review POST therefore currently returns 403 STOP at the operator authorization gate.
+
+Goal:
+
+Determine exactly why the authenticated Clerk user with primary email
+corbin0903@gmail.com hashes to 8b514... while the Dashboard JUME OPERATOR User ID hashes to ef2b....
+
+Read-only investigation only.
+
+Please determine:
+
+A. Which Development Clerk user currently corresponds to the full fingerprint:
+
+8b5140631824660a8d1fa091eec4a90b0c6a933bc189f12891634e2a01155452
+
+If you can determine this safely from Clerk's Development user metadata/API, report:
+- display name
+- primary email
+- whether this is the historical Creator A identity
+- whether it is active
+- whether it has password sign-in enabled
+- whether it has any linked external account
+
+You MAY report Clerk user IDs already explicitly known in this task if necessary for reconciliation, but do not expose tokens, cookies, secrets, passwords, session IDs, JWTs, or API keys.
+
+B. Re-read the current Development Clerk record for:
+
+user_3KJmgv37wYsDdnasMQt4ybY8NX3
+
+Confirm:
+- primary email
+- display name
+- passwordEnabled
+- external accounts
+- active/banned/locked state
+- creation time if available
+- last sign-in time if available
+
+C. Determine whether Clerk currently contains more than one Development user associated in any way with:
+
+corbin0903@gmail.com
+
+Check primary email addresses, secondary email addresses, external identities, and any other non-secret identifier metadata available.
+
+D. Confirm whether the application's Development CLERK_PUBLISHABLE_KEY and CLERK_SECRET_KEY belong to the SAME Clerk Development instance in which the Dashboard JUME OPERATOR exists.
+
+Do NOT print either key.
+
+Use safe metadata such as instance/environment identifiers if available.
+
+E. Recalculate, locally and read-only, SHA-256 for every relevant candidate Clerk User ID and compare against:
+
+Expected dedicated JUME operator:
+ef2b305b4c254ed3257a3a927dc83cf25473a9cd0ae20c1abdab0087473b60c9
+
+Actual Preview session:
+8b5140631824660a8d1fa091eec4a90b0c6a933bc189f12891634e2a01155452
+
+F. Inspect the historical source/config defining CREATOR_A_FINGERPRINT and determine which fixture/user it was originally intended to represent.
+
+Do not change it.
+
+G. Based only on evidence, classify the root cause as one of:
+
+1. SAME_EMAIL_DIFFERENT_CLERK_USERS
+2. DASHBOARD_AND_APP_DIFFERENT_CLERK_INSTANCES
+3. OPERATOR_FINGERPRINT_PINNED_TO_WRONG_USER
+4. HISTORICAL_CREATOR_A_IS_ACTUALLY_THIS_HUMAN_ACCOUNT
+5. OTHER — explain precisely
+6. INSUFFICIENT_EVIDENCE
+
+Important:
+
+Do NOT "fix" the problem.
+Do NOT change the pinned operator fingerprint.
+Do NOT authorize 8b514... merely to make acceptance pass.
+Do NOT delete, merge, update, ban, unlink, or recreate Clerk users.
+Do NOT modify account_links.
+Do NOT run the Voice acceptance POST.
+Do NOT create a review session or cookie.
+Do NOT touch the database except for read-only queries if genuinely required.
+Do NOT touch Production.
+
+Report concise evidence and the smallest safe corrective action after the identity discrepancy is understood.
+
+End with exactly one of:
+
+JUME_CLERK_IDENTITY_RECONCILED
+
+or
+
+JUME_CLERK_IDENTITY_RECONCILIATION_INCOMPLETE
