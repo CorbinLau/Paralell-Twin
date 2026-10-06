@@ -1,0 +1,373 @@
+Proceed with FINAL Messages Voice UI V1 Development acceptance.
+
+AUTHORITATIVE OPERATOR STATE
+
+The JUME Voice Acceptance Development operator reconciliation is CLOSED.
+
+Current dedicated operator:
+
+Clerk User ID:
+user_3KK5DhjaFD7I5bgSzvn5uPhgTq5
+
+Pinned SHA-256 fingerprint:
+9a271d43ff1ef6603de7896e3305d1cfe74c97686e05d03052fbaaaddda2966e
+
+This operator has been manually confirmed by the human to belong to the CURRENT Replit-managed Users & Auth → Development identity store used by the JUME Preview.
+
+The review harness has already been updated and verified.
+
+Do not modify operator identity or fingerprint.
+
+AUTHORITATIVE VOICE FIXTURE
+
+Creator:
+pilot-creator-6225c368-946b-4609-a7c3-413f6e84054b
+
+Authorized Subscriber:
+pilot-subscriber-90aa7421-90b8-4e7b-b6d7-37975d33c5cf
+
+Relationship:
+jume-voice-acceptance-64dae753-7caf-4f94-9fec-ac7cdc811904
+
+Creator profile slug:
+jume-voice-acceptance-105ff501
+
+Existing Voice message:
+24ed3e1b-c183-435a-9d2d-d512e4f0282c
+
+Protected media:
+6fa195de-a2c3-4da3-8ca9-c6db5b141702
+
+Content:
+1e6cb632-d38b-4701-8bb4-9e834a808d42
+
+Library asset:
+42465e1a-c6c9-45ce-8990-8196176a05bf
+
+Existing backend acceptance already proved:
+
+- RECORDED_VOICE
+- CREATOR_PERSONALLY_RECORDED
+- audio/wav
+- SPECIFIC_RELATIONSHIP
+- HUMAN_ONLY
+- routing INACTIVE
+- PUBLISHED
+- 16044 bytes
+- authorized playback 200 audio/wav with exact bytes
+- unauthorized playback 404 relationship_mismatch
+- no unauthorized relationship/subscription created
+- transcript NOT_PROVIDED
+- exactly one Voice record set
+
+CREATOR_RECORDED_VOICE_V1_ACCEPTED is already closed.
+
+Do NOT rerun backend upload acceptance.
+
+CURRENT UI IMPLEMENTATION
+
+Messages Voice UI V1 already implemented:
+
+- shared VoiceMessagePlayer
+- Subscriber conversation integration
+- Creator relationship conversation integration
+- same-origin protected media endpoint
+- deferred audio loading
+- play/pause/loading/error states
+- duration
+- optional transcript
+- Personally recorded indicator only from validated provenance
+- no waveform
+- no playback speed control
+- no download affordance
+
+Previous deterministic UI tests passed.
+This task is the final authenticated browser acceptance only.
+
+IMPORTANT
+
+This is ACCEPTANCE ONLY.
+
+Do not modify source code.
+Do not modify tests.
+Do not modify DB data.
+Do not modify fixtures.
+Do not upload another Voice.
+Do not create another message.
+Do not change Clerk configuration.
+Do not change operator pin.
+Do not change Storage.
+Do not touch Production.
+Do not deploy.
+
+If an actual UI defect or fixture/preflight problem is discovered, STOP and report it.
+Do not repair it during this task.
+
+PRECONDITION
+
+Confirm:
+
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED === "true"
+
+Confirm Development runtime is Ready.
+
+Confirm the browser is authenticated as the dedicated operator whose fingerprint is:
+
+9a271d43ff1ef6603de7896e3305d1cfe74c97686e05d03052fbaaaddda2966e
+
+If the authenticated browser identity does not match this fingerprint:
+
+STOP.
+
+Do NOT authorize another identity.
+
+==================================================
+PHASE 1 — ENTER SUBSCRIBER REVIEW ROLE
+==================================================
+
+Using the existing dedicated JUME Voice Acceptance Development review harness, enter:
+
+voice_subscriber
+
+Use the existing same-origin authenticated review-entry mechanism.
+
+Do not manually fabricate cookies.
+
+Confirm the review session was accepted through the normal harness.
+
+Then open:
+
+/chat/jume-voice-acceptance-105ff501
+
+Verify the existing relationship conversation loads.
+
+SUBSCRIBER ACCEPTANCE CHECKS
+
+Verify visually and functionally:
+
+1. The existing recorded Voice message appears exactly once.
+
+2. It appears in the correct chronological position relative to existing conversation messages.
+
+3. It is presented as a normal JUME message bubble / conversation item, not as a separate media-management object.
+
+4. Creator identity remains the normal Creator identity.
+
+There must be:
+- no Twin avatar;
+- no robot identity;
+- no "AI message";
+- no "Twin active";
+- no second correspondent.
+
+5. Voice is the primary modality.
+
+The player must present the Voice message itself rather than exposing a transcript as the main message.
+
+6. The Voice player exposes the intended minimal controls:
+
+- play/pause;
+- loading state when relevant;
+- duration.
+
+7. Because this fixture has:
+
+transcript = NOT_PROVIDED
+
+there must be NO transcript UI and NO transcript placeholder.
+
+8. The message may show the subtle:
+
+Personally recorded
+
+provenance indicator.
+
+It must NOT expose raw internal provenance strings such as:
+
+CREATOR_PERSONALLY_RECORDED
+
+9. It must NOT expose:
+
+- protected media ID;
+- library asset ID;
+- storage path;
+- bucket;
+- raw MIME metadata;
+- routing mode;
+- HUMAN_ONLY;
+- SPECIFIC_RELATIONSHIP;
+- download control;
+- waveform;
+- playback-speed control.
+
+10. Before pressing Play, verify there is no eager public storage URL exposed by the UI.
+
+11. Press Play once.
+
+Observe the protected media request.
+
+The expected request is:
+
+/api/media/6fa195de-a2c3-4da3-8ca9-c6db5b141702
+
+Expected:
+
+HTTP 200
+Content-Type: audio/wav
+
+The browser must NOT be redirected to a public object-storage URL.
+
+12. Confirm audio playback actually begins.
+
+13. Confirm pause works.
+
+14. Confirm the UI remains stable after play/pause.
+
+15. Inspect desktop layout.
+
+16. Inspect a narrow/mobile-like viewport.
+
+Verify:
+- player remains inside message layout;
+- no horizontal overflow;
+- controls remain usable;
+- provenance text does not break layout;
+- existing conversation bubbles remain intact.
+
+Do not modify viewport-specific code.
+
+==================================================
+PHASE 2 — EXIT SUBSCRIBER REVIEW ROLE
+==================================================
+
+Use the normal review harness exit mechanism.
+
+Confirm subscriber review role is no longer active.
+
+Do not manually delete/fabricate cookies unless the existing harness itself does so.
+
+==================================================
+PHASE 3 — ENTER CREATOR REVIEW ROLE
+==================================================
+
+Using the same authenticated dedicated operator, enter:
+
+voice_creator
+
+through the existing review harness.
+
+Then open:
+
+/creator/relationships/jume-voice-acceptance-64dae753-7caf-4f94-9fec-ac7cdc811904
+
+CREATOR ACCEPTANCE CHECKS
+
+Verify:
+
+1. The same existing recorded Voice message appears exactly once.
+
+2. It is in the correct chronological position.
+
+3. Creator-side alignment and conversation presentation are correct.
+
+4. The same shared Voice player behavior is present.
+
+5. Play/pause works.
+
+6. Duration is displayed appropriately.
+
+7. "Personally recorded" is shown only as the subtle validated provenance indicator.
+
+8. Because transcript is NOT_PROVIDED:
+- no transcript;
+- no transcript placeholder.
+
+9. No raw internal metadata is exposed.
+
+10. No:
+- download control;
+- waveform;
+- playback speed;
+- public storage URL.
+
+11. Playback uses the protected same-origin endpoint.
+
+12. Protected media request succeeds under the Creator review authorization path.
+
+13. Desktop layout is correct.
+
+14. Narrow/mobile-like viewport remains usable with no horizontal overflow or broken bubble geometry.
+
+==================================================
+PHASE 4 — EXIT CREATOR REVIEW ROLE
+==================================================
+
+Use the normal harness exit mechanism.
+
+Confirm the synthetic review role is no longer active.
+
+The browser should return to the normal dedicated operator context.
+
+==================================================
+PHASE 5 — POST-ACCEPTANCE INTEGRITY
+==================================================
+
+Perform only non-mutating verification necessary to establish:
+
+- no new Voice message was created;
+- no new protected media record was created;
+- no new relationship was created;
+- no subscription was created;
+- no unauthorized actor gained access;
+- no source files changed during acceptance;
+- no Production access occurred.
+
+Do not rerun upload acceptance.
+
+Do not perform broad database audits.
+
+If useful, compare the known fixed fixture IDs only.
+
+==================================================
+ACCEPTANCE DECISION
+==================================================
+
+PASS only if BOTH Subscriber and Creator authenticated UI paths satisfy the acceptance criteria and protected Voice playback works through the expected authorization path.
+
+If there is any UI defect, end:
+
+MESSAGES_VOICE_UI_V1_UI_ISSUE_FOUND
+
+If authentication, fixture preflight, runtime, or environment prevents completion, end:
+
+MESSAGES_VOICE_UI_V1_ACCEPTANCE_BLOCKED
+
+If everything passes, end:
+
+MESSAGES_VOICE_UI_V1_ACCEPTED
+
+FINAL REPORT
+
+Report concisely:
+
+1. Dedicated operator fingerprint verified.
+2. Development flag/runtime state.
+3. Subscriber review-role entry result.
+4. Subscriber conversation result.
+5. Voice message exactly-once/order result.
+6. Subscriber playback request/status/content type.
+7. Subscriber play/pause result.
+8. Subscriber transcript/provenance/raw-metadata result.
+9. Subscriber desktop/narrow layout result.
+10. Subscriber review-role exit result.
+11. Creator review-role entry result.
+12. Creator conversation result.
+13. Creator playback authorization/result.
+14. Creator transcript/provenance/raw-metadata result.
+15. Creator desktop/narrow layout result.
+16. Creator review-role exit result.
+17. Post-acceptance integrity result.
+18. Confirmation no source/DB/Storage/Production mutation occurred except normal ephemeral authenticated review-session state.
+19. Final acceptance status.
+
+Do not commit or push anything during this acceptance task.
