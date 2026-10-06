@@ -1,0 +1,152 @@
+We have now manually established the authoritative Replit environment for the existing JUME Voice acceptance fixture.
+
+AUTHORITATIVE ENVIRONMENT:
+
+The CURRENT Replit project is "Parallel Twin".
+
+This is intentional for the remainder of the existing Voice V1 acceptance.
+
+Manual Replit UI evidence confirms that THIS project's:
+
+Users & Auth → Users → Development
+
+contains the existing Development identities and the newly created dedicated Voice acceptance operator:
+
+user_3KK5DhjaFD7I5bgSzvn5uPhgTq5
+
+The separate Replit project named "JUME Voice Acceptance" currently shows Users & Auth as not set up and is NOT the environment that contains the existing acceptance identity state.
+
+Therefore:
+
+DO NOT switch Repls.
+DO NOT create or configure another Clerk instance.
+DO NOT recreate users.
+DO NOT migrate DB or Storage.
+DO NOT touch the separate "JUME Voice Acceptance" Repl.
+
+The current Parallel Twin Repl is now the authoritative environment for completing the already-existing Creator-Recorded Voice V1 acceptance.
+
+THIS TASK IS READ-ONLY.
+
+We need one final preflight before repairing the Development acceptance harness.
+
+Inspect the CURRENT Parallel Twin source and report:
+
+1. The exact existing Development review-session implementation.
+
+Identify:
+- relevant files;
+- routes;
+- current operator authorization mechanism;
+- current role mapping;
+- current Beta-B / CREATOR_B coupling.
+
+2. Determine whether the intended dedicated Voice acceptance harness functionality can be implemented by minimally extending the EXISTING:
+
+lib/devSubscriberReviewSession.ts
+
+and:
+
+app/api/dev/subscriber-review/route.ts
+
+rather than creating a second parallel review subsystem.
+
+Prefer reuse of the existing Development review infrastructure if safe.
+
+3. Identify exactly what is required to allow the dedicated operator:
+
+user_3KK5DhjaFD7I5bgSzvn5uPhgTq5
+
+SHA-256:
+
+9a271d43ff1ef6603de7896e3305d1cfe74c97686e05d03052fbaaaddda2966e
+
+to enter ONLY the fixed:
+
+voice_subscriber
+
+and:
+
+voice_creator
+
+synthetic acceptance roles.
+
+4. Preserve all existing Beta-B review behavior.
+
+The new Voice acceptance path must NOT break, replace, or weaken existing Beta-B isolation/review functionality.
+
+5. Determine whether the existing generic harness already supports multiple review contexts/operators cleanly.
+
+If yes, describe the smallest additive change.
+
+If not, describe the smallest safe separation required.
+
+6. Verify the existing fixed Voice fixture still exists in the current Development DB using READ-ONLY queries only:
+
+Creator:
+pilot-creator-6225c368-946b-4609-a7c3-413f6e84054b
+
+Subscriber:
+pilot-subscriber-90aa7421-90b8-4e7b-b6d7-37975d33c5cf
+
+Relationship:
+jume-voice-acceptance-64dae753-7caf-4f94-9fec-ac7cdc811904
+
+Voice message:
+24ed3e1b-c183-435a-9d2d-d512e4f0282c
+
+Protected media:
+6fa195de-a2c3-4da3-8ca9-c6db5b141702
+
+Do not modify any fixture.
+
+7. Verify App Storage configuration/bucket needed by the existing protected Voice fixture still exists.
+
+READ ONLY.
+
+Do not upload/download media during this preflight.
+
+8. Confirm:
+
+JUME_DEV_ACCEPTANCE_REVIEW_ENABLED
+
+current Development value.
+
+Do not change it.
+
+9. Report whether the current environment contains everything required to restore the dedicated Voice acceptance authorization with a SMALL DEVELOPMENT-ONLY code change.
+
+DO NOT IMPLEMENT IT YET.
+
+Do not:
+- modify source;
+- modify tests;
+- write DB;
+- modify Storage;
+- modify Clerk;
+- create users;
+- modify secrets;
+- touch Production;
+- run acceptance;
+- enter review roles;
+- create cookies;
+- commit;
+- push.
+
+FINAL REPORT
+
+Separate clearly:
+
+A. PRODUCT CODE STATE
+B. VOICE FIXTURE STATE
+C. EXISTING REVIEW HARNESS STATE
+D. DEDICATED OPERATOR GAP
+E. MINIMAL SAFE REPAIR
+
+End exactly one of:
+
+JUME_VOICE_HARNESS_REPAIR_READY
+
+or
+
+JUME_VOICE_HARNESS_REPAIR_BLOCKED
