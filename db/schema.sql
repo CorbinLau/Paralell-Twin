@@ -460,7 +460,7 @@ CREATE TABLE IF NOT EXISTS creator_treats (
 CREATE TABLE IF NOT EXISTS creator_content_items (
   id uuid PRIMARY KEY,
   creator_id text NOT NULL REFERENCES creators(id) ON DELETE CASCADE,
-  media_type text NOT NULL CHECK (media_type IN ('PHOTO', 'VIDEO')),
+  media_type text NOT NULL CHECK (media_type IN ('PHOTO', 'VIDEO', 'RECORDED_VOICE')),
   media_reference text NOT NULL CHECK (length(trim(media_reference)) BETWEEN 1 AND 500),
   caption text NOT NULL DEFAULT '' CHECK (length(caption) <= 500),
   teaser text NOT NULL DEFAULT '' CHECK (length(teaser) <= 500),
@@ -481,6 +481,10 @@ CREATE TABLE IF NOT EXISTS creator_content_items (
   sort_order integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT creator_content_items_recorded_voice_scope_check CHECK (
+    media_type <> 'RECORDED_VOICE' OR (visibility = 'SPECIFIC_RELATIONSHIP'
+      AND specific_relationship_id IS NOT NULL AND twin_permission = 'HUMAN_ONLY' AND routing_status = 'INACTIVE')
+  ),
   CONSTRAINT creator_content_specific_relationship_check CHECK (
     (visibility = 'SPECIFIC_RELATIONSHIP' AND specific_relationship_id IS NOT NULL)
     OR (visibility <> 'SPECIFIC_RELATIONSHIP' AND specific_relationship_id IS NULL)
@@ -536,12 +540,16 @@ CREATE TABLE IF NOT EXISTS creator_protected_media (
   content_item_id uuid NOT NULL UNIQUE,
   storage_object_key text NOT NULL UNIQUE
     CHECK (length(trim(storage_object_key)) BETWEEN 1 AND 500),
-  media_type text NOT NULL CHECK (media_type IN ('PHOTO', 'VIDEO')),
-  mime_type text NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm')),
+  media_type text NOT NULL CHECK (media_type IN ('PHOTO', 'VIDEO', 'RECORDED_VOICE')),
+  mime_type text NOT NULL CHECK (mime_type IN ('image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'audio/wav')),
   original_filename text NOT NULL
     CHECK (length(trim(original_filename)) BETWEEN 1 AND 255),
   size_bytes integer NOT NULL CHECK (size_bytes BETWEEN 1 AND 10485760),
   created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT creator_protected_media_audio_consistency_check CHECK (
+    (media_type = 'RECORDED_VOICE' AND mime_type = 'audio/wav')
+    OR (media_type <> 'RECORDED_VOICE' AND mime_type <> 'audio/wav')
+  ),
   FOREIGN KEY (content_item_id, creator_id)
     REFERENCES creator_content_items (id, creator_id) ON DELETE CASCADE
 );
