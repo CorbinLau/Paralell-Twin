@@ -1,0 +1,89 @@
+JUME — PHASE 2D RESUME
+EXACT UPLOAD ARTIFACT EXCEPTION
+
+Repository: CorbinLau/Paralell-Twin
+Branch: codex/jume-founding-creator-pilot
+
+Expected HEAD:
+5221cb2a8cb11d448129a7d33564c3aa9e224ce9
+
+Required backup:
+refs/heads/backup/jume-local-pre-reconciliation
+
+GitHub commit:
+06ee12b5be780e1d621fcd226abecb1ee9fe82b4
+
+The previous preflight stopped because Replit
+automatically created this untracked instruction file:
+
+attached_assets/Pasted-JUME-PHASE-2D-CONTROLLED-REMOTE-OBJECT-FETCH-AND-ANCEST_1791740243810.txt
+
+PREFLIGHT:
+
+1. Verify active branch and exact HEAD.
+
+2. Verify no staged or unstaged tracked changes.
+
+3. Inspect all untracked paths.
+
+4. Permit ONLY the exact instruction file listed
+   above as a pre-existing untracked artifact.
+
+5. If any additional untracked path exists,
+   STOP and report it.
+
+6. Verify the backup ref exists and points to
+   the exact expected HEAD.
+
+7. Verify origin URL matches:
+   https://github.com/CorbinLau/Paralell-Twin
+
+If any verification fails, STOP.
+
+FETCH:
+
+If and only if all preflight checks pass,
+attempt ONE bounded fetch of the verified
+GitHub commit into:
+
+refs/jume-audit/github-voice-v1
+
+The isolated ref must point to:
+06ee12b5be780e1d621fcd226abecb1ee9fe82b4
+
+Do not update origin tracking refs.
+Do not fetch other branches or tags.
+
+If fetch fails, STOP without retrying.
+
+IF FETCH SUCCEEDS:
+
+1. Verify the fetched commit SHA.
+2. Find the merge base with local HEAD.
+3. List commits unique to each history.
+4. Identify overlapping file changes and
+   potential integration conflicts.
+5. Verify the presence of Relationship
+   Snapshot V1, Creator Attention V1,
+   Creator-recorded Voice Delivery V1,
+   and local Voice Acceptance work.
+6. Recommend an integration strategy.
+
+FINAL VERIFICATION:
+
+Confirm active branch and HEAD unchanged,
+backup ref unchanged, no tracked changes,
+and no new untracked paths beyond the
+preflight-approved instruction artifact.
+
+PROHIBITED:
+
+No pull, push, merge, rebase, cherry-pick,
+reset, checkout, commit or branch switching.
+
+Do not delete or modify the uploaded file.
+Do not modify Git configuration or credentials.
+Do not access databases, storage or Clerk.
+Do not restart workflows or deploy.
+
+Report findings only.
