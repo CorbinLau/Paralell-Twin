@@ -1,0 +1,99 @@
+JUME — PHASE 2D
+CONTROLLED REMOTE OBJECT FETCH AND ANCESTRY AUDIT
+
+Repository: CorbinLau/Paralell-Twin
+Active branch: codex/jume-founding-creator-pilot
+
+Expected local HEAD:
+5221cb2a8cb11d448129a7d33564c3aa9e224ce9
+
+Required backup ref:
+refs/heads/backup/jume-local-pre-reconciliation
+
+Verified GitHub commit:
+06ee12b5be780e1d621fcd226abecb1ee9fe82b4
+
+Known common baseline:
+9e6fab70622e9c69e80d618f65c36170b1974382
+
+OBJECTIVE:
+Retrieve the verified GitHub commit into an isolated
+local reference, then compare Git histories.
+
+AUTHORIZATION:
+One bounded Git fetch is permitted ONLY after
+all preflight checks pass.
+
+STEP 1 — PREFLIGHT
+
+1. Confirm active branch and exact HEAD.
+2. Confirm worktree is clean.
+3. Confirm backup ref exists and points to
+   the exact expected local HEAD.
+4. Confirm origin points to:
+   https://github.com/CorbinLau/Paralell-Twin
+
+If any check fails, STOP.
+
+STEP 2 — ISOLATED FETCH
+
+Attempt one bounded fetch of the exact verified
+GitHub commit into:
+
+refs/jume-audit/github-voice-v1
+
+Use a bounded timeout.
+
+Do not update origin/* tracking refs.
+Do not fetch all branches or tags.
+Do not change the active branch.
+
+If authentication, connectivity, or fetch fails,
+STOP and report the error without retrying.
+
+STEP 3 — VERIFY
+
+If the fetch succeeds:
+
+1. Verify the isolated ref resolves to the exact
+   SHA 06ee12b5be780e1d621fcd226abecb1ee9fe82b4.
+
+2. Identify the merge base between local HEAD
+   and the fetched GitHub commit.
+
+3. Report:
+   - merge-base SHA
+   - commits unique to local history
+   - commits unique to GitHub history
+   - ahead/behind counts
+   - overlapping file changes
+   - potential integration conflicts
+
+4. Check the presence of:
+   - Relationship Snapshot V1
+   - Creator Attention V1
+   - Creator-recorded Voice Delivery V1
+   - Voice Acceptance implementation
+
+5. Recommend an integration strategy,
+   but DO NOT implement it.
+
+STEP 4 — FINAL SAFETY VERIFICATION
+
+Confirm:
+- Active HEAD unchanged
+- Backup ref unchanged
+- Worktree clean
+- No application files modified
+
+PROHIBITED:
+
+No pull, push, merge, rebase, cherry-pick,
+reset, checkout, commit, or branch switching.
+
+No database, App Storage, Clerk, secrets,
+workflow restart, deployment or acceptance tests.
+
+Do not modify Git credentials or configuration.
+
+STOP after the audit report.
