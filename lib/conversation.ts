@@ -1,3 +1,4 @@
+import { parseRecordedVoiceDelivery, type RecordedVoiceDeliveryV1 } from "./recordedVoice";
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { getDb } from "./db";
@@ -15,7 +16,9 @@ import { recordHumanAppearanceEvent } from "./relationshipEvents";
 export type DeliveryPayload = {
   modality: "TEXT" | "SYNTHETIC_VOICE" | "RECORDED_VOICE" | "PHOTO" | "SHORT_VIDEO" | "TEXT_MEDIA" | "VOICE_MEDIA";
   mediaId?: string;
-  voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN";
+  voiceProvenance?: "CREATOR_RECORDED" | "SYNTHETIC_TWIN" | "CREATOR_PERSONALLY_RECORDED";
+  libraryAssetId?: string;
+  voice?: RecordedVoiceDeliveryV1["voice"];
   fixture?: boolean;
   creatorPreview?: boolean;
 };
@@ -48,9 +51,11 @@ type MessageRow = {
   content: string; created_at: Date; delivery_payload?: unknown; message_order?: string;
 };
 
-function parseDelivery(value: unknown): DeliveryPayload | undefined {
+export function parseDelivery(value: unknown): DeliveryPayload | undefined {
   if (!value || typeof value !== "object") return undefined;
   const item = value as Record<string, unknown>;
+  if (item.modality === "RECORDED_VOICE" && item.voiceProvenance === "CREATOR_PERSONALLY_RECORDED") return parseRecordedVoiceDelivery(value);
+  if (item.voiceProvenance === "CREATOR_PRERECORDED" || item.voiceProvenance === "SYNTHETIC_AUTHORIZED" || item.voice) return undefined;
   const modalities = ["TEXT", "SYNTHETIC_VOICE", "RECORDED_VOICE", "PHOTO", "SHORT_VIDEO", "TEXT_MEDIA", "VOICE_MEDIA"];
   if (typeof item.modality !== "string" || !modalities.includes(item.modality)) return undefined;
   return {
@@ -69,7 +74,7 @@ function toLiveMessage(row: MessageRow): LiveMessage {
     text: row.content,
     createdAt: row.created_at.toISOString(),
     source: row.source,
-    parts: splitExpressionMessageUnits(row.content),
+    parts: parseRecordedVoiceDelivery(row.delivery_payload) ? [] : splitExpressionMessageUnits(row.content),
     delivery: parseDelivery(row.delivery_payload),
   };
 }
@@ -335,12 +340,12 @@ export async function persistCreatorRelationshipMessage(
     let row = inserted.rows[0];
     if (!row) {
       const existing = await client.query<MessageRow>(
-        `SELECT id, role, source, content, created_at FROM conversation_messages
+        `SELECT id, role, source, content, created_at, delivery_payload FROM conversation_messages
          WHERE relationship_id = $1 AND request_id = $2::uuid`,
         [relationshipId, requestId],
       );
       row = existing.rows[0];
-      if (!row || row.role !== "creator" || row.source !== "human" || row.content !== content) {
+      if (!row || row.role !== "creator" || row.source !== "human" || row.content !== content || parseRecordedVoiceDelivery(row.delivery_payload)) {
         throw new Error("Creator message request could not be recovered.");
       }
     } else {

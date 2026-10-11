@@ -1,3 +1,4 @@
+import { protectedVoiceAvailabilitySql } from "./protectedMediaAccessStore";
 import { getDb } from "./db";
 import type { Pool } from "pg";
 import type { SubscriptionProjection } from "./creatorPlatform";
@@ -19,6 +20,7 @@ export type HistoricalMediaAccessRecord = ProtectedMediaAccessRecord & {
 };
 
 type HistoricalMediaAccessRow = {
+  media_type: string; twin_permission: string; routing_status: string; voice_delivery_available: boolean;
   id: string;
   creator_id: string;
   visibility: ProtectedMediaAccessRecord["visibility"];
@@ -39,13 +41,18 @@ export function projectHistoricalMediaMessages(
   return messages.map((message) => {
     const delivery = message.delivery;
     const mediaId = delivery?.mediaId;
-    if (!mediaId) return message;
+    if (!mediaId && delivery?.voiceProvenance !== "CREATOR_PERSONALLY_RECORDED") return message;
 
-    const record = recordsById.get(mediaId);
-    if (record && decideProtectedMediaAccess(record, actor).allowed) return message;
+    const record = mediaId ? recordsById.get(mediaId) : undefined;
+    if (record && (delivery?.voiceProvenance !== "CREATOR_PERSONALLY_RECORDED" || record.mediaType === "RECORDED_VOICE") &&
+        decideProtectedMediaAccess(record, actor).allowed) return message;
 
     const redactedDelivery = { ...delivery };
     delete redactedDelivery.mediaId;
+    if (delivery?.voiceProvenance === "CREATOR_PERSONALLY_RECORDED") {
+      delete redactedDelivery.libraryAssetId;
+      delete redactedDelivery.voice;
+    }
     return { ...message, delivery: redactedDelivery };
   });
 }
@@ -81,7 +88,7 @@ export async function reauthorizeHistoricalMediaMessages(
   const mediaIds = [...new Set(messages.flatMap((message) =>
     message.delivery?.mediaId ? [message.delivery.mediaId] : [],
   ))];
-  if (mediaIds.length === 0) return messages;
+  if (mediaIds.length === 0) return projectHistoricalMediaMessages(messages, [], subscriberActor(scope, []));
 
   const validMediaIds = mediaIds.filter((mediaId) => mediaIdPattern.test(mediaId));
   if (validMediaIds.length === 0) {
@@ -92,6 +99,8 @@ export async function reauthorizeHistoricalMediaMessages(
   const [mediaResult, subscriptionResult] = await Promise.all([
     source.query<HistoricalMediaAccessRow>(
       `SELECT pm.id, pm.creator_id, ci.visibility, ci.publication_state,
+              pm.media_type, ci.twin_permission, ci.routing_status,
+              ${protectedVoiceAvailabilitySql} AS voice_delivery_available,
               ci.deletion_requested_at, ci.specific_relationship_id,
               cp.publication_status AS creator_publication_status
        FROM creator_protected_media pm
@@ -111,6 +120,8 @@ export async function reauthorizeHistoricalMediaMessages(
 
   const records = mediaResult.rows.map((row) => ({
     mediaId: row.id,
+    mediaType: row.media_type, twinPermission: row.twin_permission, routingStatus: row.routing_status,
+    voiceDeliveryAvailable: row.voice_delivery_available,
     creatorId: row.creator_id,
     visibility: row.visibility,
     publicationState: row.publication_state,
