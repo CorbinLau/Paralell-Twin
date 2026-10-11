@@ -1,0 +1,110 @@
+JUME V1 — FIX BLOCKING MULTIPART UPLOAD SECURITY ISSUE
+
+APPROVED: Implement the smallest security fix for the Creator-recorded Voice V1 multipart upload route.
+
+Work ONLY in:
+/home/runner/jume-integration-review
+
+Original workspace:
+/home/runner/workspace
+
+The original workspace must remain completely unchanged.
+
+CONTEXT
+
+Final pre-integration audit identified a blocking issue:
+
+The Creator Voice upload route calls request.formData()
+without a dependable total request-body size limit.
+
+Missing or invalid Content-Length can bypass the existing
+preliminary check. The per-file 10 MiB limit does not
+prevent oversized multipart fields or chunked request
+bodies from consuming excessive memory.
+
+REQUIRED FIX
+
+1. Enforce a strict maximum total multipart request-body
+   size BEFORE multipart parsing.
+
+2. The limit must apply to actual bytes received, not
+   merely the Content-Length header.
+
+3. Support requests without Content-Length safely.
+
+4. Reject malformed Content-Length values and oversized
+   requests with an appropriate HTTP response.
+
+5. Read request bodies incrementally with a strict
+   upper bound. Do not buffer an unbounded request.
+
+6. Stop reading and cancel the stream when the total
+   byte limit is exceeded.
+
+7. Preserve the existing 10 MiB maximum Voice file size.
+   Allow only a small, explicitly documented multipart
+   overhead allowance above that limit.
+
+8. Preserve existing authentication, Creator authorization,
+   relationship authorization, MIME validation,
+   provenance checks, and protected storage behavior.
+
+9. Ensure rejected requests never upload an object or
+   create a database record.
+
+10. Do not introduce a new upload subsystem or modify
+    unrelated protected PHOTO/VIDEO behavior.
+
+REGRESSION TESTS
+
+Add focused route-level tests covering:
+
+- Unauthenticated request
+- Unauthorized Creator or relationship
+- Valid multipart request within limits
+- Missing Content-Length with valid bounded body
+- Invalid Content-Length
+- Declared oversized Content-Length
+- Actual body exceeding the limit
+- Chunked or streamed oversized body
+- Oversized extra multipart field
+- File exceeding the 10 MiB file limit
+- Rejected request performs no storage upload
+- Rejected request performs no database write
+- Unauthorized WAV GET never opens storage
+
+Use only in-memory mocks, stubs, and isolated PGlite
+where appropriate.
+
+Do not access real databases, Clerk, or object storage.
+
+VALIDATION
+
+After implementing the fix:
+
+1. Run TypeScript checking.
+2. Run all existing V1 tests.
+3. Run the new route-level regression tests.
+4. Check the staged and unstaged diffs.
+5. Report exact pass/fail/skip counts.
+6. Report the final total-body limit and its enforcement.
+7. Verify the original workspace HEAD remains:
+   43484d4a6a9a1b196d4314818483ec63bef2ec97
+8. Verify the original workspace Git status is clean.
+
+RESTRICTIONS
+
+Do not commit, merge, push, pull, sync, publish,
+deploy, or run persistent database migrations.
+
+Do not change Production or Development services.
+
+Do not modify the original Parallel Twin workspace.
+
+If the safe implementation requires broader architectural
+changes, STOP and report the blocker before proceeding.
+
+DELIVERABLE
+
+Return a concise security-fix report and a GO/NO-GO
+recommendation for creating the local integration commit.
